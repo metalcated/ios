@@ -180,13 +180,14 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         return app[appKey] as? [String: Any]
     }
 
-    /// The engine's backup with these preferences as `app.ios`, beside what else `app` holds,
-    /// pretty-printed as the engine writes it. Bytes that are not a JSON object come back
-    /// as they are.
-    func adding(to bytes: Data, accounts: [Account]) throws -> Data {
+    /// The engine's backup with these preferences as `app.ios`, and the accounts whose images
+    /// load (`imagesIn`) as `app.images`, beside what else `app` holds, pretty-printed as the
+    /// engine writes it. Bytes that are not a JSON object come back as they are.
+    func adding(to bytes: Data, accounts: [Account], imagesIn: Set<Account.ID>) throws -> Data {
         guard var file = try? JSONSerialization.jsonObject(with: bytes) as? [String: Any] else { return bytes }
         var app = file["app"] as? [String: Any] ?? [:]
         app[Self.appKey] = dictionary(accounts: accounts)
+        app[ImageChoices.appKey] = ImageChoices.part(accounts: accounts, on: imagesIn)
         file["app"] = app
         return try JSONSerialization.data(withJSONObject: file, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
     }
@@ -199,7 +200,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
     }
 
     /// A JSON `true` or `false`, never a number.
-    private static func bool(_ value: Any?) -> Bool? {
+    static func bool(_ value: Any?) -> Bool? {
         guard let number = value as? NSNumber, isBoolean(number) else { return nil }
         return number.boolValue
     }

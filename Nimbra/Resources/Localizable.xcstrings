@@ -26217,6 +26217,154 @@
         }
       }
     },
+    "Always load images in" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vždy načítat obrázky v účtech"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indlæs altid billeder i"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bilder immer laden in"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Πάντα φόρτωση εικόνων σε"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cargar siempre las imágenes en"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lataa kuvat aina tileillä"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toujours charger les images dans"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Képek betöltése mindig ezekben a fiókokban"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carica sempre le immagini in"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "常に画像を読み込むアカウント"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지를 항상 불러올 계정"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last alltid inn bilder i"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afbeeldingen altijd laden in"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zawsze wczytuj obrazy na kontach"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sempre carregar imagens em"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Carregar sempre imagens em"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Încarcă mereu imaginile în"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Всегда загружать изображения в аккаунтах"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ngarko gjithmonë imazhet në"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Läs alltid in bilder i"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resimleri her zaman yükleyen hesaplar"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Завжди завантажувати зображення в облікових записах"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "始终载入图片的账户"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一律載入圖片的帳號"
+          }
+        }
+      }
+    },
     "Always show in…" : {
       "comment" : "A thread’s menu: choose the inbox category a sender’s mail always goes to. Also the title of the choice.",
       "localizations" : {
@@ -177173,6 +177321,154 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已隱藏遠端圖片以保護你的隱私。"
+          }
+        }
+      }
+    },
+    "Remote images in these accounts’ mail load even with Load remote images off, except in Spam and Trash." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vzdálené obrázky v poště těchto účtů se načtou i při vypnutých obrázcích, kromě Spamu a Koše."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksterne billeder i mails på disse konti indlæses, selv når billeder er slået fra, undtagen i Spam og Papirkurv."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Externe Bilder in E-Mails dieser Konten werden auch bei ausgeschalteten Bildern geladen, außer im Spam und im Papierkorb."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Οι απομακρυσμένες εικόνες στα μηνύματα αυτών των λογαριασμών φορτώνουν ακόμη κι όταν οι εικόνες είναι απενεργοποιημένες, εκτός από τα Ανεπιθύμητα και τον Κάδο."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las imágenes remotas del correo de estas cuentas se cargan aunque las imágenes estén desactivadas, salvo en Spam y en la papelera."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Näiden tilien viestien etäkuvat latautuvat, vaikka kuvat olisi poistettu käytöstä, paitsi roskapostissa ja roskakorissa."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les images distantes des e-mails de ces comptes se chargent même quand les images sont désactivées, sauf dans Spam et Corbeille."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ezeknek a fiókoknak a leveleiben a távoli képek akkor is betöltődnek, ha a képek ki vannak kapcsolva, kivéve a Spamet és a Kukát."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le immagini remote nella posta di questi account si caricano anche con le immagini disattivate, tranne che nello spam e nel cestino."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "画像をオフにしていても、これらのアカウントのメールでは、迷惑メールとゴミ箱を除いてリモート画像が読み込まれます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이미지가 꺼져 있어도 스팸과 휴지통을 제외하고 이 계정들의 메일에서는 원격 이미지를 불러옵니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eksterne bilder i e-posten til disse kontoene lastes inn selv når bilder er slått av, unntatt i Søppelpost og Papirkurv."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Externe afbeeldingen in de e-mail van deze accounts laden ook als afbeeldingen uit staan, behalve in Spam en Prullenmand."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zdalne obrazy w poczcie tych kont wczytują się nawet przy wyłączonych obrazach, z wyjątkiem Spamu i Kosza."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As imagens remotas dos e-mails destas contas carregam mesmo com as imagens desativadas, exceto no Spam e na Lixeira."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As imagens remotas dos e-mails destas contas carregam mesmo com as imagens desativadas, exceto no Spam e no Lixo."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imaginile externe din mesajele acestor conturi se încarcă chiar și când imaginile sunt dezactivate, cu excepția Spamului și a Coșului de gunoi."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Внешние изображения в почте этих аккаунтов загружаются, даже когда изображения выключены, кроме спама и корзины."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Imazhet në distancë në postën e këtyre llogarive ngarkohen edhe kur imazhet janë të çaktivizuara, përveçse te Spam dhe te Koshi."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Externa bilder i de här kontonas e-post läses in även när bilder är avstängda, utom i Skräppost och Papperskorgen."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Resimler kapalı olsa bile, Spam ve Çöp Kutusu dışında bu hesapların postalarındaki uzak resimler yüklenir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зовнішні зображення в пошті цих облікових записів завантажуються, навіть коли зображення вимкнено, крім спаму й кошика."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即使关闭了图片，这些账户邮件中的远程图片也会载入，垃圾邮件和废纸篓除外。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "即使關閉圖片，這些帳號郵件中的遠端圖片也會載入，垃圾郵件和垃圾桶除外。"
           }
         }
       }

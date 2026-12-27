@@ -4,8 +4,8 @@ import NimbraCore
 #if DEBUG
 /// The demo launch's parity screens, for screenshots: `-InboxFilter unread` (02 · Inbox ·
 /// Unread), `-SubjectOwnLine NO` (02 · Inbox · Subject beside), `-EveryAccount YES`
-/// (06 · Mailboxes · Every account), `-NewestFirst YES`, `-TextSize large`, `-LoadImages off`
-/// (remote images held back), `-ReaderImages off` (none in reader mode) and `-BadgeAllFolders YES`
+/// (06 · Mailboxes · Every account), `-NewestFirst YES`, `-TextSize large`, `-LoadImages on`
+/// (remote images not held back), `-ReaderImages off` (none in reader mode) and `-BadgeAllFolders YES`
 /// (the badge counts all folders) through `SampleSettings`, `-ImagesFrom stripe.com,ana@example.com` (senders whose images
 /// always load) and
 /// `-OpenThread first` (03 · Thread, opened from the Inbox; with `-CloseThread YES`, closed
@@ -19,7 +19,11 @@ extension AppModel {
         if let size = defaults.string(forKey: "TextSize"), let picked = TextSize.allCases.first(where: { "\($0)" == size }) {
             preferences.textSize = picked
         }
-        if defaults.string(forKey: "LoadImages") == "off" { preferences.loadImages = false }
+        if defaults.string(forKey: "LoadImages") == "on" {
+            // For this launch only: never written to this device's own choice.
+            deviceDefaults.register(defaults: [ImageChoices.askedKey: true])
+            preferences.loadImages = true
+        }
         // As `SampleSettings` starts them, so the preferences written back below keep them.
         if defaults.string(forKey: "ReaderImages") == "off" { preferences.readerImages = false }
         if defaults.bool(forKey: "BadgeAllFolders") { preferences.badgeAllFolders = true }

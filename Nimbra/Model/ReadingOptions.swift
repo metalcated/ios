@@ -6,8 +6,9 @@ import NimbraCore
 nonisolated struct ReadingOptions: Equatable, Sendable {
     /// Mail with HTML opens in its original formatting (the web view), else in the reader.
     var originalView = true
-    /// Remote images load in the original view without asking.
-    var loadImages = true
+    /// Remote images load in the original view without asking, in every account
+    /// (`AppModel.imagesIn` has the accounts whose do although it is off).
+    var loadImages = false
     /// Senders and domains whose remote images load although `loadImages` is off, when
     /// their message passed DMARC (`Preferences.imagesFrom`).
     var imagesFrom: [String] = []
