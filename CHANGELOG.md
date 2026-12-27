@@ -112,6 +112,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - **Notifications has Gmail's Social mail too.** With inbox categories on, mail Gmail files in Social and Forums is in Notifications, as on the Mac, and counted there (core 0.1.118).
 - **Muting an account is on its own page as well.** Settings › an account has Mute notifications, and the choice is now part of the settings backup the Mac reads too. The accounts you had switched off stay that way (core 0.1.118).
 - **A warning before your password goes to another organization.** When the mail server listed for an address belongs to someone else, Nimbra names it and asks before sending your password there (core 0.1.118).
+- **Label icons in one color or several, in every theme.** Settings › Appearance › Label icons picks it: each label's tag in Mailboxes, the sidebar and lists of labels in a color of its own, or all in the text's. Until you pick, Mono has them in one color and the other themes in several, as before; a color you gave a label stays. A settings backup carries the choice.
 
 ### Fixed
 - **Adding an account stays open.** A tap beside its page on iPad, or a swipe down, no longer closes it and loses what you typed: its own Close button does. Adding a calendar is the same.

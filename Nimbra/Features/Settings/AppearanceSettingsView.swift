@@ -2,7 +2,7 @@ import NimbraCore
 import SwiftUI
 
 /// 08 · Settings · Appearance: the theme (this iPhone's, light or dark, for the whole app)
-/// and its colours, whether the sidebar is glass (where there is one), what Inbox zero shows
+/// and its colours, those of labels' icons, whether the sidebar is glass (where there is one), what Inbox zero shows
 /// (the sun and the moon, or Classic), the layout (the size of mail text, Inbox type, the
 /// order of a conversation, the subject's line in a list, account colours, senders' pictures)
 /// and how mail is shown: its original formatting, dark emails, remote images, and when a
@@ -12,6 +12,7 @@ struct AppearanceSettingsView: View {
     @AppStorage(Appearance.key) private var appearance = Appearance.system
     @Environment(\.hasSidebar) private var hasSidebar
     @AppStorage(ThemeColors.key) private var colors = ThemeColors.nimbra
+    @AppStorage(LabelIcons.key) private var labelIcons = LabelIcons.theme
     @AppStorage(SidebarLook.transparencyKey) private var sidebarTransparency = SidebarLook.transparencyByDefault
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
     @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
@@ -30,6 +31,13 @@ struct AppearanceSettingsView: View {
                 }
             }
             GroupFootnote("Each comes in light and dark, as Theme picks.")
+            GroupCard {
+                SettingsMenuRow(
+                    title: Text("Label icons"), icon: .tag, divider: false,
+                    options: LabelIcons.Shown.allCases, selection: $labelIcons.shown(in: colors)
+                ) { $0.label }
+            }
+            GroupFootnote("Labels each in their own color, or all in the text’s. A color you gave a label stays.")
             // The tabs of an iPhone have no sidebar to change.
             if hasSidebar {
                 GroupCard {
@@ -121,5 +129,24 @@ struct AppearanceSettingsView: View {
         case .light: [false]
         case .dark: [true]
         }
+    }
+}
+
+private extension LabelIcons.Shown {
+    var label: Text {
+        switch self {
+        case .multicolor: Text("Multicolor")
+        case .oneColor: Text("One color")
+        }
+    }
+}
+
+private extension Binding<LabelIcons> {
+    /// How they show in `theme`, picked in the menu.
+    func shown(in theme: ThemeColors) -> Binding<LabelIcons.Shown> {
+        Binding<LabelIcons.Shown>(
+            get: { wrappedValue.shown(in: theme) },
+            set: { wrappedValue = .picked($0, in: theme) }
+        )
     }
 }

@@ -49,6 +49,43 @@ nonisolated enum ThemeColors: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// The icons of labels in Mailboxes, the sidebar and lists of labels (Settings › Appearance ›
+/// Label icons), as the Mac's Sidebar icons (`SidebarIcons`): in every theme each in a colour
+/// of its own, or all in the text's. A label that was given a colour keeps it. Kept on this
+/// device.
+nonisolated enum LabelIcons: String, Sendable {
+    /// As the theme has them: one colour in Mono, several in the others.
+    case theme
+    case multicolor
+    case oneColor = "one_color"
+
+    /// The `@AppStorage` key.
+    static let key = "LabelIcons"
+
+    /// How they show in `theme`.
+    func shown(in theme: ThemeColors) -> Shown {
+        switch self {
+        case .theme: theme == .mono ? .oneColor : .multicolor
+        case .multicolor: .multicolor
+        case .oneColor: .oneColor
+        }
+    }
+
+    /// What picking `shown` keeps in `theme`: the theme's own where it comes so, so Mono in one
+    /// colour asks nothing of the next theme, as on the Mac.
+    static func picked(_ shown: Shown, in theme: ThemeColors) -> LabelIcons {
+        if LabelIcons.theme.shown(in: theme) == shown { return .theme }
+        return shown == .oneColor ? .oneColor : .multicolor
+    }
+
+    /// The two ways they show, as Settings offers them.
+    enum Shown: CaseIterable, Identifiable, Sendable {
+        case multicolor, oneColor
+
+        var id: Self { self }
+    }
+}
+
 /// One side of a theme's colours, as `0xRRGGBB`.
 nonisolated struct ThemeValues: Sendable {
     /// `bg/list`, `surface/raised`.
@@ -78,14 +115,28 @@ nonisolated struct ThemeColorsTrait: UITraitDefinition {
     static let name = "ThemeColors"
 }
 
+/// How labels' icons show (`LabelIcons`), a trait of every window beside the theme's, so their
+/// tints (`UIColor.labelTints`) change at once too.
+nonisolated struct LabelIconsTrait: UITraitDefinition {
+    static let defaultValue = LabelIcons.theme
+    static let affectsColorAppearance = true
+    static let name = "LabelIcons"
+}
+
 nonisolated extension UITraitCollection {
     var themeColors: ThemeColors { self[ThemeColorsTrait.self] }
+    var labelIcons: LabelIcons { self[LabelIconsTrait.self] }
 }
 
 nonisolated extension UIMutableTraits {
     var themeColors: ThemeColors {
         get { self[ThemeColorsTrait.self] }
         set { self[ThemeColorsTrait.self] = newValue }
+    }
+
+    var labelIcons: LabelIcons {
+        get { self[LabelIconsTrait.self] }
+        set { self[LabelIconsTrait.self] = newValue }
     }
 }
 
@@ -102,10 +153,28 @@ nonisolated struct ThemeColorsKey: EnvironmentKey, UITraitBridgedEnvironmentKey 
     }
 }
 
+/// The same for the labels' icons.
+nonisolated struct LabelIconsKey: EnvironmentKey, UITraitBridgedEnvironmentKey {
+    static let defaultValue = LabelIcons.theme
+
+    static func read(from traitCollection: UITraitCollection) -> LabelIcons {
+        traitCollection.labelIcons
+    }
+
+    static func write(to mutableTraits: inout UIMutableTraits, value: LabelIcons) {
+        mutableTraits.labelIcons = value
+    }
+}
+
 extension EnvironmentValues {
     var themeColors: ThemeColors {
         get { self[ThemeColorsKey.self] }
         set { self[ThemeColorsKey.self] = newValue }
+    }
+
+    var labelIcons: LabelIcons {
+        get { self[LabelIconsKey.self] }
+        set { self[LabelIconsKey.self] = newValue }
     }
 }
 
@@ -168,11 +237,14 @@ nonisolated extension UIColor {
     /// A floating card's shadow, as the Mac's popups cast it (the first-sync card).
     static let shadow = UIColor(resource: ColorResource(name: "Shadow", bundle: .main))
 
-    /// A label's tag tint, by place (violet, amber, rose, sky, mint). Mono tints every
-    /// label with secondary text, as the Mac does.
+    /// A label's tag tint, by place (violet, amber, rose, sky, mint), or secondary text for
+    /// every label where they are in one colour (`LabelIcons`). Mono has no colours of its own
+    /// to give, so its several are Nimbra's, as on the Mac.
     static let labelTints: [UIColor] = [accent, accentAmber, accentRose, accentSky, accentMint].map { tint in
         UIColor { traits in
-            (traits.themeColors == .mono ? textSecondary : tint).resolvedColor(with: traits)
+            let theme = traits.themeColors
+            guard traits.labelIcons.shown(in: theme) == .multicolor else { return textSecondary.resolvedColor(with: traits) }
+            return tint.resolvedColor(with: theme == .mono ? traits.modifyingTraits { $0.themeColors = .nimbra } : traits)
         }
     }
 
