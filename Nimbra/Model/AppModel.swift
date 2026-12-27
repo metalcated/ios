@@ -357,6 +357,8 @@ final class AppModel {
     var accountPhotos: [Account.ID: UIImage] = [:]
     /// Accounts whose photo was asked of the provider in this run.
     @ObservationIgnored var photosAsked: Set<Account.ID> = []
+    /// Whose app password an account signs in with, where its servers take no other.
+    var appPasswords: [Account.ID: AppPasswordProvider] = [:]
     /// Accounts with a picture the user chose (Settings › Accounts offers to remove it).
     var chosenPictures: Set<Account.ID> = []
     /// Microsoft accounts signed in before Nimbra asked for the photo: "Sign in again".

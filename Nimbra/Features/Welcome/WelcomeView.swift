@@ -173,6 +173,9 @@ struct WelcomeView: View {
             if app.offersMailAlone, !app.isSigningIn {
                 MailAloneOffer { signIn(.microsoft, mailAlone: true) }
             }
+            ProviderButton(title: "Scan code from computer") { app.addingAccount = .computer } logo: {
+                Icon(.qr).foregroundStyle(Color.accent)
+            }
             Button("Use another address") { app.addingAccount = .otherAddress }
                 .nimbraText(.bodyMedium)
                 .foregroundStyle(Color.accent)

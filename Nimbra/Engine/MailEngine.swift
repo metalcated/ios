@@ -333,6 +333,12 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Imports a backup: accounts here take what it has, the ones it has a connection for
     /// are added signed out. Disk.
     func importSettingsBackup(bytes: Data) throws -> BackupReview
+    /// Keeps the sign-ins that came with a computer's settings, once those are imported, and
+    /// adds its calendar accounts. Keychain and disk.
+    func keepPhoneSignIns(setup: PhoneSetup) -> PhoneSignIns
+    /// Whose app password an account with its own servers signs in with (Gmail's, Yahoo's,
+    /// AOL's, iCloud's); nil for any other. Memory only.
+    func appPasswordProvider(accountId: String) -> AppPasswordProvider?
 
     // MARK: Spaces
 

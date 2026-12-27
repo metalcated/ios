@@ -194,6 +194,14 @@ nonisolated final class FakeEngine: MailEngine {
         var backupReview: BackupReview?
         /// The bytes last reviewed or imported.
         var backupRead: Data?
+        /// The accounts `importSettingsBackup` adds, when not Gmail ones.
+        var backupKind: NimbraCore.AccountKind = .gmail
+        /// What `keepPhoneSignIns` says, by the addresses of the accounts it signs in to.
+        var phoneSignIns: @Sendable (_ id: (String) -> String?) -> PhoneSignIns = { _ in
+            PhoneSignIns(accounts: [], calendars: [], calendarsToSignIn: [], calendarsLeftOut: [])
+        }
+        /// What `appPasswordProvider` answers, by account.
+        var appPasswords: [String: AppPasswordProvider] = [:]
         // MARK: Account settings
         /// What `roleFolders` answers, by account.
         var roleFolders: [String: [RoleFolder]] = [:]
@@ -363,13 +371,25 @@ nonisolated final class FakeEngine: MailEngine {
             guard let review = state.backupReview else { throw NimbraError.Invalid(message: "This file is not a Nimbra settings backup.") }
             for email in review.added {
                 state.accounts.append(NimbraCore.Account(
-                    id: "added-\(email)", email: email, kind: .gmail, isDefault: false, aliases: [], fastmail: false,
+                    id: "added-\(email)", email: email, kind: state.backupKind, isDefault: false, aliases: [], fastmail: false,
                     jmapPassword: false, replyTo: "", gmailSignature: false
                 ))
             }
             state.templateBook.templates += state.backupTemplates
             return review
         }
+    }
+
+    func keepPhoneSignIns(setup: PhoneSetup) -> PhoneSignIns {
+        try? record("keepPhoneSignIns", "keepPhoneSignIns")
+        return state.withLock { state in
+            let accounts = state.accounts
+            return state.phoneSignIns { email in accounts.first { $0.email == email }?.id }
+        }
+    }
+
+    func appPasswordProvider(accountId: String) -> AppPasswordProvider? {
+        state.withLock { $0.appPasswords[accountId] }
     }
 
     func removeAccount(accountId: String) throws {

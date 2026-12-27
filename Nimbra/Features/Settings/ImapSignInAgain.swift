@@ -59,6 +59,16 @@ struct ImapSignInAgain: View {
                 )
             }
             GroupFootnote("The token is kept in the Keychain on this iPhone.")
+        } else if app.appPasswords[account.id] == .google {
+            GroupCard {
+                NoticeRow(
+                    icon: .key, iconColor: .accent,
+                    text: Text("Google opens this account here with an app password, not its own. Make one in your Google Account, with 2-Step Verification on, and paste it above."),
+                    textColor: .textSecondary,
+                    link: (title: "Make an app password", label: "Make an app password in your Google Account", url: ImapSetup.googleAppPasswords)
+                )
+            }
+            GroupFootnote("The app password is kept in the Keychain on this iPhone.")
         } else if account.kind == .jmap {
             GroupFootnote("The server stopped taking this account’s password. Enter it again, or an app password or API key if your mail service makes them. It is kept in the Keychain on this iPhone.")
         } else {
@@ -73,7 +83,9 @@ struct ImapSignInAgain: View {
     /// A Fastmail account signs in with an API token, not a password.
     private var isToken: Bool { account.kind == .jmap && account.isFastmail }
 
-    private var label: LocalizedStringKey { isToken ? "API token" : "Password" }
+    private var label: LocalizedStringKey {
+        if isToken { "API token" } else if app.appPasswords[account.id] == .google { "App password" } else { "Password" }
+    }
 
     private var eyeLabel: Text {
         switch (isToken, showsPassword) {

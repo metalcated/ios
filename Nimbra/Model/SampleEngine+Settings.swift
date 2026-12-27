@@ -190,6 +190,13 @@ nonisolated extension SampleEngine {
         try reviewSettingsBackup(bytes: bytes)
     }
 
+    /// Nothing is signed in to in the sample.
+    func keepPhoneSignIns(setup: PhoneSetup) -> PhoneSignIns {
+        PhoneSignIns(accounts: [], calendars: [], calendarsToSignIn: [], calendarsLeftOut: [])
+    }
+
+    func appPasswordProvider(accountId: String) -> AppPasswordProvider? { nil }
+
     func signatures(accountId: String) -> [SignatureInfo] {
         settings.withLock { $0.signatures.filter { $0.accountId == accountId } }
     }
