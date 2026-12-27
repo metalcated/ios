@@ -10,7 +10,7 @@ nonisolated struct MailLabel: Identifiable, Hashable, Sendable {
     var color: String?
 
     /// The tint of its tag: its colour, else by place, as the Mac tints its labels
-    /// (violet, amber, rose, sky, mint, then again; Mono's are all secondary text).
+    /// (violet, amber, rose, sky, mint, then again; or all secondary text, `LabelIcons`).
     @MainActor var tint: Color { Color(engineHex: color) ?? Self.tint(at: index) }
 
     /// The tint of the label at `index` in the list.

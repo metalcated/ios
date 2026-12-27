@@ -2,9 +2,10 @@ import SwiftUI
 import UIKit
 
 extension View {
-    /// Applies the theme picked in Settings (`Appearance`) and its colours
-    /// (`ThemeColors`, a trait) to every window, sheets included. Set on the window, as `preferredColorScheme` only reaches the nearest
-    /// presentation and does not go back to the system's reliably.
+    /// Applies the theme picked in Settings (`Appearance`), its colours (`ThemeColors`) and how
+    /// labels' icons show (`LabelIcons`), both traits, to every window, sheets included. Set on
+    /// the window, as `preferredColorScheme` only reaches the nearest presentation and does not
+    /// go back to the system's reliably.
     func appliesAppearance() -> some View {
         modifier(AppearanceModifier())
     }
@@ -13,15 +14,20 @@ extension View {
 private struct AppearanceModifier: ViewModifier {
     @AppStorage(Appearance.key) private var appearance = Appearance.system
     @AppStorage(ThemeColors.key) private var colors = ThemeColors.nimbra
+    @AppStorage(LabelIcons.key) private var labelIcons = LabelIcons.theme
 
     func body(content: Content) -> some View {
         content
             .environment(\.themeColors, colors)
+            .environment(\.labelIcons, labelIcons)
             .onChange(of: appearance, initial: true) {
                 forEachWindow { $0.overrideUserInterfaceStyle = appearance.style }
             }
             .onChange(of: colors, initial: true) {
                 forEachWindow { $0.traitOverrides.themeColors = colors }
+            }
+            .onChange(of: labelIcons, initial: true) {
+                forEachWindow { $0.traitOverrides.labelIcons = labelIcons }
             }
             #if DEBUG
             // Screenshots of a change while shown: `-ThemeColorsLater nimbra,nord` opens in
