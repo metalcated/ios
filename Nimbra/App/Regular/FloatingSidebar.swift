@@ -13,8 +13,7 @@ struct FloatingSidebar: View {
                 .accessibilityLabel(Text("Hide sidebar"))
                 .accessibilityAddTraits(.isButton)
             SidebarView(list: $list, hide: hide)
-                .frame(width: RegularColumnWidths.sidebarWidth)
-                .glassEffect(.regular, in: .rect(cornerRadius: 26))
+                .sidebarPanel()
                 .padding(8)
                 .transition(.move(edge: .leading).combined(with: .opacity))
         }

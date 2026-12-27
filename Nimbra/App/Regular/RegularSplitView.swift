@@ -254,11 +254,10 @@ struct RegularSplitView: View {
         }
     }
 
-    /// The sidebar on its own glass, as the system floats it.
+    /// The sidebar on its own panel, as the system floats it.
     private var floatingPanel: some View {
         SidebarView(list: $navigation.list) { setSidebar(shown: false) }
-            .frame(width: RegularColumnWidths.sidebarWidth)
-            .glassEffect(.regular, in: .rect(cornerRadius: 26))
+            .sidebarPanel()
     }
 
     // MARK: Changes
