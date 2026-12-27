@@ -24,12 +24,15 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
     let microsoftClientID: String?
     /// The app's bundle id, for Microsoft's redirect (`msauth.<bundle id>://auth`).
     let bundleID: String
+    /// Whether the build has a push server (`PushAddress`): only then do sign-ins ask for
+    /// what push needs.
+    let canPush: Bool
 
     private static let googleSuffix = ".apps.googleusercontent.com"
 
     /// Keeps only ids of the right shape, so a typo turns sign-in off instead of stopping
     /// the engine (it refuses a Microsoft id that is not a GUID).
-    init(googleClientID: String?, microsoftClientID: String?, bundleID: String) {
+    init(googleClientID: String?, microsoftClientID: String?, bundleID: String, canPush: Bool = true) {
         let google = googleClientID?.trimmingCharacters(in: .whitespaces) ?? ""
         let prefix = google.hasSuffix(Self.googleSuffix) ? String(google.dropLast(Self.googleSuffix.count)) : ""
         let validPrefix = !prefix.isEmpty && prefix.allSatisfy { $0.isLetter || $0.isNumber || $0 == "-" }
@@ -37,6 +40,7 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
         let microsoft = microsoftClientID?.trimmingCharacters(in: .whitespaces) ?? ""
         self.microsoftClientID = UUID(uuidString: microsoft) != nil ? microsoft : nil
         self.bundleID = bundleID
+        self.canPush = canPush
     }
 
     /// From Info.plist (`NimbraGoogleClientID`, `NimbraMicrosoftClientID`).
@@ -49,16 +53,17 @@ nonisolated struct OAuthConfig: Sendable, Equatable {
         return OAuthConfig(
             googleClientID: value("NimbraGoogleClientID"),
             microsoftClientID: value("NimbraMicrosoftClientID"),
-            bundleID: Bundle.main.bundleIdentifier ?? "com.riangle.nimbra"
+            bundleID: Bundle.main.bundleIdentifier ?? "com.riangle.nimbra",
+            canPush: PushAddress.bundled != nil
         )
     }
 
-    /// `push`: sign-ins also ask for what push needs (Google's address, Graph's Mail.Read);
-    /// iOS only, the Mac's sign-ins stay as they were. `inboxCategories`: this app has their
+    /// `push`: sign-ins also ask for what push needs (Google's address, Graph's Mail.Read),
+    /// in a build that can push; iOS only, the Mac's sign-ins stay as they were. `inboxCategories`: this app has their
     /// settings (`AppModel+Categories`), so an account's style is followed; until one is
     /// chosen, every inbox is one list.
     var engineConfig: EngineConfig {
-        EngineConfig(googleClientId: googleClientID, googleClientSecret: nil, microsoftClientId: microsoftClientID, push: true, inboxCategories: true)
+        EngineConfig(googleClientId: googleClientID, googleClientSecret: nil, microsoftClientId: microsoftClientID, push: canPush, inboxCategories: true)
     }
 
     /// Where the provider's page sends the browser back: a custom scheme the sign-in

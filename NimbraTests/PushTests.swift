@@ -254,6 +254,39 @@ struct PushTests {
         #expect(app.pushStore.account("o1")?.registration == nil)
     }
 
+    // MARK: A build without a push server
+
+    /// Signed under another bundle id (`Config/Local.xcconfig`): the server cannot push to it,
+    /// so it is told nothing, and the app's own check goes on telling of Microsoft's mail.
+    @Test func withoutAServerNothingIsRegisteredAndTheAppTellsItself() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.microsoft])
+        let (app, _) = await signedIn(engine)
+        app.pushStore = PushStore(
+            defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!, secrets: MemorySecrets(), serverURL: nil
+        )
+        await app.startPush()
+        #expect((app.remoteRegistrar as! FakeRemoteRegistrar).asked == 0)
+        await app.pushTokenArrived(token)
+        #expect(!engine.calls.contains { $0.hasPrefix("registerPushDevice") || $0.hasPrefix("enablePush") })
+        #expect(app.pushedAccounts.isEmpty)
+        #expect(!app.pushShows("o1"))
+        #expect(app.pushStore.secrets.data("device-id") == nil)
+    }
+
+    @Test func onlyAWebAddressIsAPushServer() {
+        #expect(PushAddress.checked("https://push.nimbra.me") == "https://push.nimbra.me")
+        for value in [nil, "", "  ", "$(NIMBRA_PUSH_SERVER)", "https:", "https://", "http://push.nimbra.me", "push.nimbra.me"] {
+            #expect(PushAddress.checked(value) == nil)
+        }
+    }
+
+    @Test func theAppGroupIsTheBuildsOwn() {
+        #expect(AppGroup.named("group.com.example.nimbra") == "group.com.example.nimbra")
+        for value in [nil, "", "group.$(NIMBRA_BUNDLE_ID)", "com.example.nimbra"] {
+            #expect(AppGroup.named(value) == "group.com.riangle.nimbra")
+        }
+    }
+
     // MARK: The hint
 
     @Test func theHintIsRandomAndNeverAnAddress() async {

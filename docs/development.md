@@ -4,6 +4,7 @@ How to build and run the app, sign in with Google and Microsoft in your own buil
 
 - [Getting started](#getting-started)
 - [Sign-in](#sign-in)
+- [Signing it yourself](#signing-it-yourself)
 - [Working on the engine](#working-on-the-engine)
 - [Tests](#tests)
 - [Layout](#layout)
@@ -46,6 +47,20 @@ New mail arrives at once through Nimbra's push server (`https://push.nimbra.me`,
 
 The simulator gets a sandbox token on Apple silicon; a device build needs the provisioning profile Xcode makes for the capabilities above.
 
+## Signing it yourself
+
+`com.riangle.nimbra` and its App Group belong to Nimbra's team, so to run the app on your own iPhone or iPad it needs a team and a bundle id of your own. Both are build settings (`Config/Shared.xcconfig`) that a gitignored file replaces:
+
+```sh
+cp Config/Local.example.xcconfig Config/Local.xcconfig   # DEVELOPMENT_TEAM and NIMBRA_BUNDLE_ID
+```
+
+Everything named after the bundle id follows it: the App Group (`group.<bundle id>`), the Keychain group, the Notification Service Extension and Microsoft's redirect. `scripts/serve-ipa.sh` is not for such a build: it exports for Nimbra's team.
+
+- **Sign-in** needs your own registrations: in Azure the redirect `msauth.<bundle id>://auth` (Authentication › Add a platform › iOS / macOS asks for the bundle id), in Google Cloud an iOS client for that bundle id. Both ids go in `Config/OAuth.xcconfig` as above.
+- **Push** does not work: Nimbra's push server can only push to Nimbra's own bundle id. With `NIMBRA_PUSH_SERVER` empty, as in the example, the app registers nothing there, sign-ins ask for nothing push needs, and new mail comes with the background refresh.
+- Another bundle id is another app to iOS: it has its own accounts and mail, beside Nimbra from the App Store.
+
 ## Working on the engine
 
 To build the app against your own copy of [nimbra-core](https://github.com/nimbra-mail/core) instead of the release, clone it next to this repo, build its XCFramework (this needs Rust, through rustup) and switch to it:
@@ -79,7 +94,7 @@ The tests (Swift Testing) are in `NimbraTests`: the app model on a fake engine (
 - `NotificationService/`: the Notification Service Extension that fills in a Microsoft push's notification
 - `Shared/`: what the app and the extension share (the Keychain store, the push snapshot, the notification ledger and ids, a push's payload and words)
 - `Nimbra/Model/`: the app state (`AppModel` and its areas), threads, messages, people, accounts, and the sample mail with its engine
-- `Config/`: the build's xcconfig, push's Gmail topic (`Push.xcconfig`), and the OAuth client ids (`OAuth.xcconfig`, gitignored)
+- `Config/`: the build's xcconfig, push's server and Gmail topic (`Push.xcconfig`), the OAuth client ids (`OAuth.xcconfig`, gitignored) and a team and bundle id of your own (`Local.xcconfig`, gitignored)
 - `docs/architecture.md`: the layers, and where a feature plugs in (see [Architecture](architecture.md))
 - `Nimbra/Design/`: text styles, icons, avatars, label pills, grouped cards and buttons
 - `Nimbra/Resources/`: the asset catalog (colors, icons), fonts, the app icon (`AppIcon.icon`, the same Icon Composer file as the Mac app) and the string catalog

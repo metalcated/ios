@@ -79,6 +79,17 @@ struct OAuthConfigTests {
         ))
         #expect(config.redirect(for: .microsoft) == OAuthRedirect(scheme: "msauth.com.riangle.nimbra", uri: "msauth.com.riangle.nimbra://auth"))
         #expect(config.engineConfig.googleClientSecret == nil)
+        #expect(config.engineConfig.push)
+    }
+
+    /// A build under one's own bundle id: Microsoft's redirect follows it, and without a push
+    /// server a sign-in asks for nothing push needs.
+    @Test func anotherBundleIdHasItsOwnRedirectAndNoPush() {
+        let config = OAuthConfig(
+            googleClientID: nil, microsoftClientID: "6731de76-14a6-49ae-97bc-6eba6914391e", bundleID: "com.example.nimbra", canPush: false
+        )
+        #expect(config.redirect(for: .microsoft) == OAuthRedirect(scheme: "msauth.com.example.nimbra", uri: "msauth.com.example.nimbra://auth"))
+        #expect(!config.engineConfig.push)
     }
 
     @Test(arguments: ["", "   ", "abc", "1234.apps.googleusercontent.com.evil", "$(GOOGLE_IOS_CLIENT_ID)", "a b.apps.googleusercontent.com"])

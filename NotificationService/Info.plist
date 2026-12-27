@@ -26,6 +26,12 @@
 	<string>$(MICROSOFT_CLIENT_ID)</string>
 	<!-- The app's Keychain access group, shared with the extension (Shared/SharedKeychain.swift). -->
 	<key>NimbraKeychainGroup</key>
-	<string>$(AppIdentifierPrefix)com.riangle.nimbra</string>
+	<string>$(AppIdentifierPrefix)$(NIMBRA_BUNDLE_ID)</string>
+	<!-- The push server (Config/Push.xcconfig, Shared/PushAddress.swift). -->
+	<key>NimbraPushServer</key>
+	<string>$(NIMBRA_PUSH_SERVER)</string>
+	<!-- The App Group shared with the app (Shared/AppGroup.swift). -->
+	<key>NimbraAppGroup</key>
+	<string>group.$(NIMBRA_BUNDLE_ID)</string>
 </dict>
 </plist>

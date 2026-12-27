@@ -4,11 +4,11 @@
 <dict>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.com.riangle.nimbra</string>
+		<string>group.$(NIMBRA_BUNDLE_ID)</string>
 	</array>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)com.riangle.nimbra</string>
+		<string>$(AppIdentifierPrefix)$(NIMBRA_BUNDLE_ID)</string>
 	</array>
 </dict>
 </plist>

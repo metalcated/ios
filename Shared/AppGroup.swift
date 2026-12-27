@@ -7,7 +7,14 @@ import Foundation
 /// (encrypted, its key in the shared Keychain), which the extension reads for a push's
 /// notification (`PushPictures`).
 nonisolated enum AppGroup {
-    static let id = "group.com.riangle.nimbra"
+    /// `group.<bundle id>`, from Info.plist's `NimbraAppGroup` (`Config/Shared.xcconfig`), as
+    /// both entitlements have it; Nimbra's own where the key is missing.
+    static let id = named(Bundle.main.object(forInfoDictionaryKey: "NimbraAppGroup") as? String)
+
+    static func named(_ value: String?) -> String {
+        guard let value, value.hasPrefix("group."), !value.contains("$(") else { return "group.com.riangle.nimbra" }
+        return value
+    }
 
     /// The group's defaults; the process's own when the group is not there (a build
     /// without the entitlement), so nothing crashes.

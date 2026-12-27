@@ -1345,7 +1345,9 @@ nonisolated enum Fixture {
         app.firstSyncStore = FirstSyncStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         // MARK: Push
         // Never the Keychain, the App Group or iOS's APNs registration.
-        app.pushStore = PushStore(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!, secrets: MemorySecrets())
+        app.pushStore = PushStore(
+            defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!, secrets: MemorySecrets(), serverURL: "https://push.nimbra.me"
+        )
         app.notificationLedger = NotificationLedger(defaults: UserDefaults(suiteName: "tests.\(UUID().uuidString)")!)
         app.remoteRegistrar = FakeRemoteRegistrar()
         app.pushEnvironment = .sandbox
