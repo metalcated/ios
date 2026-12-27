@@ -1,7 +1,7 @@
 import NimbraCore
 import SwiftUI
 
-/// The kit's iPad/Sidebar, without its title: the button that hides it, Search, the accounts
+/// The kit's iPad/Sidebar, without its title: Search with the button that hides it, the accounts
 /// (All inboxes first), the account's Split Inbox and mailboxes (or, with All inboxes, every
 /// account's), its labels, and Settings at the foot. Picking one shows it in the list.
 struct SidebarView: View {
@@ -14,7 +14,6 @@ struct SidebarView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             header
-            SidebarSearchField { app.isSearching = true }
             // The list runs down to Settings' line, and scrolls its last row clear of it.
             VStack(spacing: 0) {
                 ScrollView {
@@ -70,8 +69,8 @@ struct SidebarView: View {
     }
 
     private var header: some View {
-        HStack {
-            Spacer()
+        HStack(spacing: 8) {
+            SidebarSearchField { app.isSearching = true }
             GlassIconButton(icon: .sidebar, label: "Hide sidebar", action: hide)
         }
     }
