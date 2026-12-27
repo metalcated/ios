@@ -1,11 +1,11 @@
 import SwiftUI
 
 /// What moves in Inbox zero's night (`Sky`): a falling star now and then, and the
-/// artwork's stars glinting one at a time. Drawn over the aurora at `artwork`, its frame on
+/// artwork's stars glinting one at a time. Drawn over the artwork at `artwork`, its frame on
 /// screen. Still with Reduce Motion, and started over each time Inbox zero is back on
 /// screen, as the Mac rests its sky while the window is not in front.
 struct NightSky: View {
-    /// Where the aurora's artwork is drawn, in this view's points.
+    /// Where the stars' artwork is drawn, in this view's points.
     let artwork: CGRect
     /// How much of the night shows (`Daylight.stars`): the stars glint less as the sun climbs.
     var night: Double = 1
@@ -32,7 +32,7 @@ struct NightSky: View {
         }
     }
 
-    /// The night a star falls in: the band of stars above the glow, the width of the screen.
+    /// The night a star falls in: the band of stars, the width of the screen.
     private func night(width: CGFloat) -> CGRect {
         let top = artwork.minY - 140
         return CGRect(x: 0, y: top, width: width, height: artwork.minY + artwork.height * 0.34 - top)
@@ -47,17 +47,10 @@ struct NightSky: View {
         var tail = Path()
         tail.move(to: tailEnd)
         tail.addLine(to: head)
-        // Faint along the tail, bright at the head.
-        context.stroke(
-            tail,
-            with: .linearGradient(
-                Gradient(colors: [.white.opacity(0), .white.opacity(0.55 * streak.opacity)]),
-                startPoint: tailEnd, endPoint: head
-            ),
-            style: StrokeStyle(lineWidth: 1.6, lineCap: .round)
-        )
-        let glow = CGRect(x: head.x - 2.5, y: head.y - 2.5, width: 5, height: 5)
-        context.fill(Path(ellipseIn: glow), with: .color(.white.opacity(streak.opacity)))
+        // A thin tail, bright at the head.
+        context.stroke(tail, with: .color(.white.opacity(0.3 * streak.opacity)), style: StrokeStyle(lineWidth: 1.2, lineCap: .round))
+        let star = CGRect(x: head.x - 2.5, y: head.y - 2.5, width: 5, height: 5)
+        context.fill(Path(ellipseIn: star), with: .color(.white.opacity(streak.opacity)))
     }
 
     private func drawGlints(at time: Double, in context: inout GraphicsContext) {
@@ -69,14 +62,11 @@ struct NightSky: View {
                 y: artwork.minY + star.y * artwork.height
             )
             let strength = glint.strength * night
-            // A soft halo, and a four-pointed sparkle across it.
-            let halo = 3.5 * strength
+            // The star, and a four-pointed sparkle across it.
+            let radius = 1.5 * strength
             context.fill(
-                Path(ellipseIn: CGRect(x: center.x - halo, y: center.y - halo, width: halo * 2, height: halo * 2)),
-                with: .radialGradient(
-                    Gradient(colors: [.white.opacity(0.9 * strength), .white.opacity(0)]),
-                    center: center, startRadius: 0, endRadius: halo
-                )
+                Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius, width: radius * 2, height: radius * 2)),
+                with: .color(.white.opacity(0.9 * strength))
             )
             let reach = 7 * strength
             var sparkle = Path()

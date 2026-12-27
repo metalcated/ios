@@ -2,16 +2,15 @@ import SwiftUI
 
 /// 07 · Inbox zero, in the look picked in Settings › Appearance (`InboxZeroLook`): the sun
 /// or the moon in the headline's place (`DaylightView`), as high as the time of day puts it,
-/// or Classic's serif headline; the aurora (the Figma frame's own artwork: its glows, and its
-/// stars, which fade as the sun climbs, and stay with Classic) rising from the bottom
-/// (`InboxZeroSky`), a falling star now and then and the stars glinting (`NightSky`), and
-/// the day's line over it. Laid out on the whole screen as in the 402 × 874 frame, and
-/// arriving as on the Mac: the glow comes up, the sun or the moon rises from the horizon
-/// (Classic's headline settles into place), and the words settle into place (still with
-/// Reduce Motion). The line is the day's, one of the Mac's 365, in the date's small
+/// or Classic's serif headline; one flat sky with the Figma frame's stars, which fade as the
+/// sun climbs, and stay with Classic (`InboxZeroSky`), a falling star now and then and the
+/// stars glinting (`NightSky`), and the day's line over it. Laid out on the whole screen as in
+/// the 402 × 874 frame, and arriving as on the Mac: the stars come out, the sun or the moon
+/// rises from the horizon (Classic's headline settles into place), and the words settle into
+/// place (still with Reduce Motion). The line is the day's, one of the Mac's 365, in the date's small
 /// capitals, or Classic's serif italic.
 struct InboxZeroView: View {
-    /// Where the aurora and the words sit: by the screen's size (iPhone, iPad), or an
+    /// Where the stars and the words sit: by the screen's size (iPhone, iPad), or an
     /// iPhone Duo's open screen.
     var layout = Layout.bySize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -39,10 +38,10 @@ struct InboxZeroView: View {
                 let night = look.starlight(sky.body, height: sky.height)
                 ZStack {
                     Color.bgList
-                    InboxZeroSky(artwork: place.aurora, horizon: place.shifted(up: clearance).horizon, night: night)
+                    InboxZeroSky(artwork: place.artwork, horizon: place.shifted(up: clearance).horizon, night: night)
                         .opacity(arrived ? 1 : 0)
                     // Now and then a star falls, and the stars glint (`NightSky`), as on the Mac.
-                    NightSky(artwork: place.aurora, night: night)
+                    NightSky(artwork: place.artwork, night: night)
                     .opacity(arrived ? 1 : 0)
                     headline(sky, place: place.shifted(up: clearance))
                     dayLine(day)
@@ -112,14 +111,14 @@ struct InboxZeroView: View {
         }
     }
 
-    /// The aurora's size in points (the frame's, with its glow's reach).
-    static let aurora = CGSize(width: 1066.4, height: 644.8)
+    /// The stars' artwork's size in points (the frame's).
+    static let artwork = CGSize(width: 1066.4, height: 644.8)
 
     /// Where the artwork and the words go: as in the iPhone's 402 × 874 frame, or the
-    /// iPad's 1376 × 1032 and 1032 × 1376 (the aurora larger and higher, the words over the
+    /// iPad's 1376 × 1032 and 1032 × 1376 (the artwork larger and higher, the words over the
     /// space beside the sidebar).
     private struct Placement {
-        var aurora: CGRect
+        var artwork: CGRect
         /// The iPad's horizon line; the iPhone's frame has none.
         var horizon: CGRect?
         var centerX: CGFloat
@@ -139,9 +138,9 @@ struct InboxZeroView: View {
             case .duoLandscape(let listWidth):
                 // The artwork's left edge 100 pt off the screen, its top 436 pt above the
                 // bottom; the headline and the line 70 pt apart, over the list's half.
-                aurora = CGRect(
-                    x: -100 - (InboxZeroView.aurora.width - Self.duoArtworkWidth) / 2, y: height - 436,
-                    width: InboxZeroView.aurora.width, height: InboxZeroView.aurora.height
+                artwork = CGRect(
+                    x: -100 - (InboxZeroView.artwork.width - Self.duoArtworkWidth) / 2, y: height - 436,
+                    width: InboxZeroView.artwork.width, height: InboxZeroView.artwork.height
                 )
                 centerX = listWidth / 2
                 heroY = height / 2 - 80
@@ -151,9 +150,9 @@ struct InboxZeroView: View {
                 return
             case .duoPortrait:
                 // The headline 113 pt above the crease, the line 133 pt below it.
-                aurora = CGRect(
-                    x: width / 2 - 10 - InboxZeroView.aurora.width / 2, y: height - 476,
-                    width: InboxZeroView.aurora.width, height: InboxZeroView.aurora.height
+                artwork = CGRect(
+                    x: width / 2 - 10 - InboxZeroView.artwork.width / 2, y: height - 476,
+                    width: InboxZeroView.artwork.width, height: InboxZeroView.artwork.height
                 )
                 heroY = height / 2 - 113
                 lineY = height / 2 + 133
@@ -165,23 +164,23 @@ struct InboxZeroView: View {
             }
             if width < 700 {
                 // Its top 475.6 pt above the bottom, 10 pt left of center, as in the frame.
-                aurora = CGRect(
-                    x: width / 2 - 10 - InboxZeroView.aurora.width / 2, y: height - 475.6,
-                    width: InboxZeroView.aurora.width, height: InboxZeroView.aurora.height
+                artwork = CGRect(
+                    x: width / 2 - 10 - InboxZeroView.artwork.width / 2, y: height - 475.6,
+                    width: InboxZeroView.artwork.width, height: InboxZeroView.artwork.height
                 )
                 heroY = height * 295 / 874
                 lineY = height - 201
                 horizonY = lineY - 48
             } else if width > height {
-                // 1636.8 wide from 130 pt left of the screen, its glow's top 854 pt above the bottom.
-                aurora = Self.aurora(width: 1636.8 * width / 1376, centerX: width / 2, top: height - 854 * height / 1032)
+                // 1636.8 wide from 130 pt left of the screen, its top 854 pt above the bottom.
+                artwork = Self.artwork(width: 1636.8 * width / 1376, centerX: width / 2, top: height - 854 * height / 1032)
                 heroY = height * 356 / 1032
                 horizon = CGRect(x: 0, y: height - 151 * height / 1032, width: width, height: 1.364)
                 lineY = Self.belowHorizon(horizon, height: height)
                 horizonY = horizon?.midY ?? lineY - 48
             } else {
-                // 2046 wide, centered, its glow's top 1108 pt above the bottom.
-                aurora = Self.aurora(width: 2046 * width / 1032, centerX: width / 2, top: height - 1108 * height / 1376)
+                // 2046 wide, centered, its top 1108 pt above the bottom.
+                artwork = Self.artwork(width: 2046 * width / 1032, centerX: width / 2, top: height - 1108 * height / 1376)
                 heroY = height * 456 / 1376
                 horizon = CGRect(x: 0, y: height - 229.2 * height / 1376, width: width, height: 1.705)
                 lineY = Self.belowHorizon(horizon, height: height)
@@ -206,11 +205,11 @@ struct InboxZeroView: View {
             return horizon.midY + (height - horizon.midY) / 2 - 8
         }
 
-        /// The aurora's dots and horizon, without the glow's reach (Figma: 744 pt).
+        /// The part of it the Duo's frame places (Figma: 744 pt).
         private static let duoArtworkWidth: CGFloat = 744
 
-        private static func aurora(width: CGFloat, centerX: CGFloat, top: CGFloat) -> CGRect {
-            let height = width * InboxZeroView.aurora.height / InboxZeroView.aurora.width
+        private static func artwork(width: CGFloat, centerX: CGFloat, top: CGFloat) -> CGRect {
+            let height = width * InboxZeroView.artwork.height / InboxZeroView.artwork.width
             return CGRect(x: centerX - width / 2, y: top, width: width, height: height)
         }
     }
@@ -223,7 +222,7 @@ extension InboxZeroView {
         /// The iPhone's 402 × 874 frame, or the iPad's, by the screen's size.
         case bySize
         /// Open landscape: the words centred over the list's half (`listWidth`), the
-        /// aurora rising across both halves.
+        /// stars across both halves.
         case duoLandscape(listWidth: CGFloat)
         /// Open portrait: the headline above the crease, the line below it.
         case duoPortrait

@@ -34,19 +34,7 @@ struct WelcomeView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            ZStack {
-                Color.bgList
-                // A soft sky behind the icon, like the desktop's first screen.
-                RadialGradient(
-                    colors: [Color.accent.opacity(0.34), Color.accentRose.opacity(0.08), .clear],
-                    center: glowCenter, startRadius: 0,
-                    endRadius: isPadRegular ? 420 : 260
-                )
-                .blur(radius: 40)
-            }
-            .ignoresSafeArea()
-        }
+        .background { Color.bgList.ignoresSafeArea() }
         .onWindowSizeChange { window = $0 }
     }
 
@@ -191,19 +179,6 @@ struct WelcomeView: View {
                 .foregroundStyle(Color.textTertiary)
         }
         .disabled(app.isSigningIn)
-    }
-
-    /// Where the glow sits: over the icon (Figma: the Glow ellipse's centre).
-    private var glowCenter: UnitPoint {
-        if isPadRegular { return UnitPoint(x: 0.5, y: 0.48) }
-        switch window.flatMap(DuoPosture.init(window:)) {
-        case nil where isCover: return UnitPoint(x: 197 / 466, y: 230 / 678)
-        case nil where isSplitLandscape: return UnitPoint(x: 0.5, y: 170 / 626)
-        case nil where isSplitPortrait: return UnitPoint(x: 0.5, y: 270 / 890)
-        case nil: return UnitPoint(x: 0.5, y: 0.32)
-        case .landscape?: return UnitPoint(x: 0.25, y: 273 / 626)
-        case .portrait?: return UnitPoint(x: 0.5, y: 270 / 890)
-        }
     }
 
     private static let actionsWidth: CGFloat = 354

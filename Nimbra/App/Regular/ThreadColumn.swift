@@ -209,7 +209,7 @@ struct ThreadColumn: View {
 }
 
 /// The quick reply under a thread shown on its own (03 · Thread): the account's avatar,
-/// "Reply to" the sender, and Send in the brand gradient. It opens the reply.
+/// "Reply to" the sender, and Send in the brand's colour. It opens the reply.
 private struct QuickReply: View {
     let id: MailThread.ID
     var inline = false

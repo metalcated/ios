@@ -35,12 +35,11 @@ struct FirstSyncCard: View {
     }
 }
 
-/// A 4 pt track (`surface/hover`) with a piece 30% wide in the primary fill (the text
-/// colour in Mono, as the Mac's `bar_fill`) that goes from the start to the end and back
+/// A 4 pt track (`surface/hover`) with a piece 30% wide in the brand's colour (`working`)
+/// that goes from the start to the end and back
 /// every 1.1 s, easing at each end. With Reduce Motion it stays still in the middle.
 private struct SlidingBar: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.themeColors) private var themeColors
 
     private static let round: TimeInterval = 1.1
     private static let piece: CGFloat = 0.3
@@ -50,7 +49,7 @@ private struct SlidingBar: View {
             let at = reduceMotion ? 0.5 : Self.position(at: context.date)
             GeometryReader { proxy in
                 Capsule()
-                    .fill(fill)
+                    .fill(.working)
                     .frame(width: proxy.size.width * Self.piece)
                     .offset(x: proxy.size.width * (1 - Self.piece) * at)
             }
@@ -59,10 +58,6 @@ private struct SlidingBar: View {
         .background(Color.surfaceHover, in: .capsule)
         .clipShape(.capsule)
         .accessibilityHidden(true)
-    }
-
-    private var fill: AnyShapeStyle {
-        themeColors == .mono ? AnyShapeStyle(Color.textPrimary) : AnyShapeStyle(.brand)
     }
 
     /// Where the piece is, from the start (0) to the end (1): there and back over one

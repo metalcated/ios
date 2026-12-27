@@ -43,18 +43,4 @@ struct AvatarColorsTests {
         #expect(AvatarColors.address("Hello@ana.test", vouched: false, own: own) == "Hello@ana.test")
         #expect(AvatarColors.address("ben@x.test", vouched: true, own: own) == "ben@x.test")
     }
-
-    @Test func aPickedColoursGradientRunsFromAPaleTintToADeeperOne() throws {
-        let grey = try #require(Tone.stops(picked: "#808080"))
-        #expect(grey.top == 0xB3B3B3)
-        // Deeper; a grey, whose hue is 0, turns a little warm, as on the Mac.
-        #expect(grey.bottom == 0x7B5252)
-        let blue = try #require(Tone.stops(picked: "#4a86e8"))
-        #expect(blue.top == 0x92B6F1)
-        // Deeper, and still a blue.
-        #expect(blue.bottom & 0xFF > (blue.bottom >> 8) & 0xFF)
-        #expect((blue.bottom >> 8) & 0xFF > blue.bottom >> 16)
-        #expect(Tone.stops(picked: "blue") == nil)
-        #expect(Tone.stops(picked: "#12345") == nil)
-    }
 }

@@ -1,9 +1,9 @@
 import SwiftUI
 
 /// What the add-account sheet shows in place of the form once Sign in is tapped: the
-/// app's icon in a turning ring of the accent over Welcome's glow, the address,
-/// and what Nimbra is doing (checking the password, then loading the mail) until the
-/// inbox is up and the sheet closes. A refusal brings the form back with its notice.
+/// app's icon in a turning ring of the accent, the address, and what Nimbra is doing
+/// (checking the password, then loading the mail) until the inbox is up and the sheet
+/// closes. A refusal brings the form back with its notice.
 struct SigningInView: View {
     let email: String
     /// The account is added: its mail is loading.
@@ -18,26 +18,12 @@ struct SigningInView: View {
     var body: some View {
         VStack(spacing: 28) {
             ZStack {
-                RadialGradient(
-                    colors: [Color.accent.opacity(0.32), Color.accentRose.opacity(0.10), .clear],
-                    center: .center, startRadius: 0, endRadius: 150
-                )
-                .frame(width: 320, height: 320)
-                .blur(radius: 30)
-                .scaleEffect(turning && !reduceMotion ? 1.08 : 0.94)
-                .animation(reduceMotion ? nil : .easeInOut(duration: 1.6).repeatForever(autoreverses: true), value: turning)
                 Circle()
                     .stroke(Color.borderSubtle, lineWidth: Self.ring)
                     .frame(width: Self.ringSize, height: Self.ringSize)
                 Circle()
                     .trim(from: 0, to: 0.72)
-                    .stroke(
-                        AngularGradient(
-                            colors: [Color.accent.opacity(0), Color.accent.opacity(0.6), Color.accent],
-                            center: .center, startAngle: .degrees(0), endAngle: .degrees(260)
-                        ),
-                        style: StrokeStyle(lineWidth: Self.ring, lineCap: .round)
-                    )
+                    .stroke(Color.accent, style: StrokeStyle(lineWidth: Self.ring, lineCap: .round))
                     .frame(width: Self.ringSize, height: Self.ringSize)
                     .rotationEffect(.degrees(turning ? 360 : 0))
                     .animation(

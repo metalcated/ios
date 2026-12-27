@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// 16 · Notifications · Ask: shown at the first new mail, before the system's prompt.
-/// The bell in the brand gradient, "Know when mail arrives", what the notifications
+/// The bell on the brand's colour, "Know when mail arrives", what the notifications
 /// are, Turn on notifications and Not now. On the iPhone a sheet from the bottom as tall
 /// as what it says; on the iPad a card in the middle of the screen, as wide as a form.
 struct NotificationAskSheet: View {

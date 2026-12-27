@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// A person's initials on their tone's gradient (or the colour picked for them, Avatar
-/// color), as the desktop draws them, until their picture arrives; then the picture alone, crossfading in (no fade under Reduce Motion).
+/// A person's initials on their tone's colour (or the colour picked for them, Avatar
+/// color), as the desktop draws them, until their picture arrives; then the picture alone,
+/// crossfading in (no fade under Reduce Motion).
 /// Decorative: the name beside it is what is read.
 struct AvatarView: View {
     let person: Person
@@ -24,8 +25,8 @@ struct AvatarView: View {
     var body: some View {
         ZStack {
             if let image {
-                // The picture with no tone behind it, so nothing shows past its edge; the
-                // ring over it as over the initials. A logo with clear parts sits on white,
+                // The picture with no tone behind it, so nothing shows past its edge, and the
+                // ring over it. A logo with clear parts sits on white,
                 // as it was drawn to.
                 Image(uiImage: image)
                     .resizable()
@@ -37,13 +38,12 @@ struct AvatarView: View {
                     .transition(.opacity)
             } else {
                 Circle()
-                    .fill(gradient)
+                    .fill(Color(uiColor: fill))
                     .overlay {
                         Text(verbatim: person.initials)
                             .font(.custom("Geist-SemiBold", fixedSize: initialsSize ?? size * 0.36))
-                            .foregroundStyle(Color.onAccent)
+                            .foregroundStyle(Color(uiColor: SpaceInk.on(fill)))
                     }
-                    .overlay { ring }
                     .transition(.opacity)
             }
         }
@@ -57,12 +57,11 @@ struct AvatarView: View {
 
     private var address: String { colorAddress ?? person.email }
 
-    private var gradient: LinearGradient {
-        app?.avatarColors.of(address).flatMap(Tone.gradient(picked:)) ?? person.tone.gradient
+    private var fill: UIColor {
+        UIColor(engineHex: app?.avatarColors.of(address)) ?? UIColor(rgb: person.tone.fill)
     }
 
-    /// The kit's hairline ring, the same on the initials and on a picture, as the desktop
-    /// lays it over both: white at 18%, 1.43 pt on 40.
+    /// The kit's hairline ring on a picture: white at 18%, 1.43 pt on 40.
     private var ring: some View {
         Circle().strokeBorder(Color.onAccent.opacity(Self.ringOpacity), lineWidth: size / 28)
     }

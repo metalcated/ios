@@ -43,13 +43,5 @@ nonisolated enum Daylight {
         1 - pow(1 - clamp(progress), 5)
     }
 
-    /// How bright its glow is at `progress`: it swells a little past full as it arrives,
-    /// then settles.
-    static func glow(_ progress: Double) -> Double {
-        let p = clamp((clamp(progress) - 0.15) / 0.85)
-        let ease = 1 - pow(1 - p, 3)
-        return ease * (1 + 0.35 * sin(.pi * p))
-    }
-
     private static func clamp(_ value: Double) -> Double { min(max(value, 0), 1) }
 }

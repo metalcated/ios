@@ -40,20 +40,11 @@ struct DaylightTests {
         #expect(Daylight.stars(.sun, height: 0.2) > 0.7)
     }
 
-    @Test func aRiseEndsInPlaceWithItsGlowSettled() {
-        #expect(Daylight.up(0) == 0 && Daylight.glow(0) == 0)
-        #expect(Daylight.up(1) == 1 && abs(Daylight.glow(1) - 1) < 1e-4)
+    @Test func aRiseEndsInPlace() {
+        #expect(Daylight.up(0) == 0 && Daylight.up(1) == 1)
         #expect(Daylight.up(-1) == 0 && Daylight.up(2) == 1)
-        // Rising all the way, and its glow swelling past full on the way.
+        // Rising all the way.
         let ups = stride(from: 0.0, through: 1, by: 0.05).map(Daylight.up)
         #expect(zip(ups, ups.dropFirst()).allSatisfy { $1 >= $0 })
-        #expect(stride(from: 0.0, through: 1, by: 0.05).contains { Daylight.glow($0) > 1.1 })
-    }
-
-    @Test func theGlowFadesFromTheRimToNothing() {
-        let stops = DaylightDisc.falloff(radius: 46, blur: 24)
-        #expect(stops.first?.distance == 0 && stops.last?.strength == 0)
-        #expect(zip(stops, stops.dropFirst()).allSatisfy { $1.distance > $0.distance && $1.strength <= $0.strength })
-        #expect(stops.contains { $0.distance == 46 && $0.strength == 0.5 })
     }
 }

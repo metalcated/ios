@@ -122,7 +122,7 @@ struct PullToRefresh: ViewModifier {
                 : 0
             Circle()
                 .trim(from: 0, to: ringLength)
-                .stroke(.brandRing, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                .stroke(.working, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
                 .rotationEffect(.degrees(turn - 90))
                 .frame(width: Self.circle - 6, height: Self.circle - 6)
         }

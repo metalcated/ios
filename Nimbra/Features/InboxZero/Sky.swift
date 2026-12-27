@@ -89,7 +89,7 @@ nonisolated struct Sky: Sendable {
         return glints
     }
 
-    /// The artwork's stars (`aurora`), as shares of its width and height.
+    /// The artwork's stars (`AuroraStars`), as shares of its width and height.
     static let stars: [SIMD2<Double>] = [
         SIMD2(0.4407, 0.0031),
         SIMD2(0.8186, 0.0031),

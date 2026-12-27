@@ -70,7 +70,7 @@ PRIVATE BY DEFAULT
 Nimbra talks straight to your mail provider, with no server of its own in between. Mail is kept encrypted on your device, and sign-ins live only in the Keychain. Remote images wait until you allow them, and scripts never run. Senders' pictures come only from the sources you turn on.
 
 MADE FOR iOS
-Liquid Glass, Dynamic Type, and light and dark throughout. When a list is empty, the aurora and a line for the day.
+Liquid Glass, Dynamic Type, and light and dark throughout. When a list is empty, the sun or the moon and a line for the day.
 
 FREE AND OPEN-SOURCE
 Nimbra is free software under the GPL, built in the open. It sends two anonymous counts (how many devices open it each day, and how many times), and you can turn them off in Settings.
