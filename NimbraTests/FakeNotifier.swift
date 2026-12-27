@@ -53,6 +53,11 @@ final class FakeNotifier: Notifier {
     }
 
     func pendingIDs() async -> [String] { Array(pending.keys) }
+
+    /// The calendar's reminders waiting for their time.
+    private(set) var eventAlerts: [EventAlert] = []
+    func setEventAlerts(_ alerts: [EventAlert]) async { eventAlerts = alerts }
+
     func delivered() async -> [DeliveredNotification] {
         delivered.map { DeliveredNotification(identifier: $0, id: pushed[$0] ?? $0, date: shownAt[$0] ?? .distantPast, isReturn: returns.contains($0), isElsewhere: elsewhere.contains($0)) }
     }

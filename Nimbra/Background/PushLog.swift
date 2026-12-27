@@ -29,6 +29,7 @@ extension MailError {
         case .certificateName: "certificateName"
         case .protection: "protection"
         case .keyImport: "keyImport"
+        case .calendar: "calendar"
         }
     }
 }

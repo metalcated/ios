@@ -50,6 +50,8 @@ nonisolated enum MailError: Error, Equatable, Sendable {
     case protection(ProtectionProblem)
     /// An OpenPGP key or S/MIME certificate was not imported.
     case keyImport(KeyImportProblem)
+    /// What a calendar's server, or its sign-in, said.
+    case calendar(CalendarProblem)
 
     /// Maps what an engine call threw. Engine messages never carry a secret.
     init(_ error: any Error) {
@@ -76,6 +78,7 @@ nonisolated enum MailError: Error, Equatable, Sendable {
                 self = .certificateName(incoming: incoming, host: host, names: names, suggested: suggested)
             case .Protection(let problem): self = .protection(problem)
             case .KeyImport(let problem): self = .keyImport(problem)
+            case .Calendar(let problem): self = .calendar(problem)
             }
         default:
             self = .failed(String(localized: "Something went wrong. Try again."))
@@ -144,6 +147,21 @@ nonisolated enum MailError: Error, Equatable, Sendable {
         }
     }
 
+    /// Why a calendar could not be synced, changed or added.
+    nonisolated static func calendarMessage(_ problem: CalendarProblem) -> String {
+        switch problem {
+        case .offline: String(localized: "The server cannot be reached.")
+        case .later: String(localized: "The server is busy. Nimbra tries again soon.")
+        case .signIn: String(localized: "The server did not take the sign-in.")
+        case .gone: String(localized: "The calendar is not there any more.")
+        case .changed: String(localized: "It was changed somewhere else in the meantime.")
+        case .refused(let said): String(localized: "The server refused it: \(said)")
+        case .elsewhere: String(localized: "The calendars are on another server.")
+        case .noCalendars: String(localized: "There are no calendars there.")
+        case .repeat: String(localized: "This account’s calendars cannot repeat an event that way.")
+        }
+    }
+
     /// Which names a server's certificate is for, with no name to offer.
     nonisolated static func certificateNames(host: String, names: [String]) -> String {
         let list = names.formatted(.list(type: .and))
@@ -179,6 +197,8 @@ nonisolated enum MailError: Error, Equatable, Sendable {
             Self.protectionMessage(problem)
         case .keyImport(let problem):
             Self.keyImportMessage(problem, .openPgp)
+        case .calendar(let problem):
+            Self.calendarMessage(problem)
         case .needsConsent:
             String(localized: "Sign in to this account again to get its new mail the moment it arrives.")
         case .unsupported:

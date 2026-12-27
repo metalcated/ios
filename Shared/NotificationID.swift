@@ -25,6 +25,22 @@ nonisolated enum NotificationID {
         guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
         return String(parts[0])
     }
+    /// A reminder of an event in the calendar (`EventAlert`): which event, which of its series,
+    /// and when it shows. No thread's either.
+    static func event(calendar: String, address: String, occurrence: String?, at: Int64) -> String {
+        eventStart + [calendar, address, occurrence ?? "", String(at)].joined(separator: eventGap)
+    }
+    /// The event an `event` id is of; nil for any other text.
+    static func parseEvent(_ id: String) -> (calendar: String, address: String, occurrence: String?)? {
+        guard isEvent(id) else { return nil }
+        let parts = id.dropFirst(eventStart.count).components(separatedBy: eventGap)
+        guard parts.count == 4, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
+        return (parts[0], parts[1], parts[2].isEmpty ? nil : parts[2])
+    }
+    static func isEvent(_ id: String) -> Bool { id.hasPrefix(eventStart) }
+    private static let eventStart = "event:"
+    /// Never in a calendar's id or an event's address.
+    private static let eventGap = "\u{1F}"
     /// Notification Center groups an account's notifications under this.
     static func group(account: String) -> String { "acct:\(account)" }
 

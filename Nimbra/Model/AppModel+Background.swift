@@ -85,6 +85,8 @@ extension AppModel {
             guard !Task.isCancelled else { return }
             // MARK: Push: renewed when due.
             await syncPush()
+            guard !Task.isCancelled else { return }
+            await refreshCalendarInBackground()
         }
         let finished = await Self.finishes(work, within: budget)
         await updateBadge()

@@ -568,6 +568,87 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Keychain.
     func removeSmimeCertificate(accountId: String) throws
 
+    // MARK: Calendar
+
+    /// The time zone here ("America/New_York"), for events and their days. Memory only.
+    func setCalendarTimeZone(name: String) -> Bool
+    /// Every calendar, where they come from, and what went wrong with them. Disk the first time.
+    func calendars() throws -> CalendarList
+    /// The changes a server would not take were shown. Memory only.
+    func seenRefusedEventChanges()
+    /// The mail accounts whose calendars can be added. Disk the first time.
+    func calendarMailLogins() throws -> [CalendarMailLogin]
+    /// The providers this build is registered with. Memory only.
+    func calendarProviders() -> [CalendarProvider]
+    /// The provider whose page an address signs in on; nil when a password will do. Memory only.
+    func calendarProviderOf(address: String) -> CalendarProvider?
+    /// Memory only: the page talks to the provider.
+    func beginCalendarSignIn(provider: CalendarProvider, redirectUri: String, sourceId: String?, hint: String?) throws -> SignInRequest
+    /// Adds the calendars of who signed in: their source's id. Network, Keychain and disk.
+    func finishCalendarSignIn(requestId: String, callbackUrl: String) throws -> String
+    /// A calendar on this device only. Disk.
+    func addDeviceCalendar(name: String, color: UInt32) throws -> String
+    /// Disk: its events come with `syncCalendars`.
+    func addCalendarLink(link: String, name: String) throws -> String
+    /// Finds the account's calendars. `CalendarProblem.elsewhere`: ask before the password goes
+    /// to that server, then call it again with it. Network, Keychain and disk.
+    func addCalendarAccount(account: CalendarAccount) throws -> String
+    /// With the mail account's own sign-in. Network, Keychain and disk.
+    func addMailAccountCalendars(accountId: String, server: String) throws -> String
+    /// Keychain and disk.
+    func setCalendarPassword(sourceId: String, password: String) throws
+    /// Off this device; nothing is deleted on its server. Disk and Keychain.
+    func removeCalendarSource(sourceId: String) throws
+    /// Disk.
+    func deleteDeviceCalendar(calendarId: String) throws
+    /// Disk.
+    func showCalendar(calendarId: String, shown: Bool) throws
+    /// Disk.
+    func setCalendarColor(calendarId: String, color: UInt32) throws
+    /// Disk.
+    func setCalendarName(calendarId: String, name: String) throws
+    /// Sends what was changed here and brings what is new, for one source or all of them (nil).
+    /// Asked while one runs, that one goes once more and this returns at once. Network,
+    /// Keychain and disk.
+    func syncCalendars(sourceId: String?) throws
+    /// Whether changes made here wait to be sent. Disk the first time.
+    func eventChangesWait() throws -> Bool
+    /// The events shown from `fromMs` up to `toMs`. Disk the first time.
+    func events(fromMs: Int64, toMs: Int64) throws -> [EventRow]
+    /// Those to come first, then the past ones from the latest. Disk the first time.
+    func searchEvents(query: String, most: UInt32) throws -> [EventRow]
+    /// `NotFound` once it is gone. Disk the first time.
+    func event(key: EventKey, occurrence: String?) throws -> EventDetails
+    /// The reminders due after `fromMs` and up to `toMs`, the soonest first. Disk the first time.
+    func eventReminders(fromMs: Int64, toMs: Int64) throws -> [EventReminder]
+    /// The calendar a new event goes in: `chosen` while it takes events. Disk the first time.
+    func calendarForNewEvent(chosen: String?) throws -> String?
+    /// Memory only.
+    func newEventDraft(start: String, end: String, allDay: Bool) throws -> EventDraft
+    /// Disk the first time.
+    func eventDraft(key: EventKey, occurrence: String?) throws -> EventDraft
+    /// Disk.
+    func addEvent(calendarId: String, draft: EventDraft) throws -> EventKey
+    /// `all` for an event that does not repeat. Disk.
+    func changeEvent(key: EventKey, occurrence: String?, scope: EventScope, draft: EventDraft) throws
+    /// All of its series: where it is now. Disk.
+    func moveEvent(key: EventKey, calendarId: String) throws -> EventKey
+    /// Disk.
+    func deleteEvent(key: EventKey, occurrence: String?, scope: EventScope) throws
+    /// The email to send where the calendar's server does not tell the organizer itself. Disk.
+    func answerEvent(key: EventKey, occurrence: String?, answer: EventAnswer) throws -> EventReply?
+    /// The events of a calendar file in an email, and what can be done with each. Disk the
+    /// first time.
+    func eventInvitations(file: Data, chosen: String?) throws -> [EventInvitation]
+    /// Disk.
+    func addFromInvitation(file: Data, uid: String, calendarId: String) throws -> EventKey
+    /// Takes the file's newer copy over. Disk.
+    func updateFromInvitation(file: Data, uid: String, key: EventKey) throws
+    /// Disk.
+    func removeCalledOff(file: Data, uid: String, key: EventKey) throws
+    /// As `answerEvent`, for an invitation in an email that came to `accountId`. Disk.
+    func answerInvitation(file: Data, uid: String, accountId: String, chosen: String?, answer: EventAnswer) throws -> EventReply?
+
     // MARK: Pictures in signatures
 
     /// Prepares and keeps a picture for signatures (PNG, JPEG, GIF or WebP, up to 10 MB);

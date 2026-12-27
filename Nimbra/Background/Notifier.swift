@@ -20,6 +20,9 @@ protocol Notifier: AnyObject {
     func post(_ notification: MailNotification) async -> Bool
     /// Ids of the notifications scheduled and not shown yet (the snoozes' returns).
     func pendingIDs() async -> [String]
+    /// Hands iOS the calendar's reminders, in place of all those it had before. They are never
+    /// among `pendingIDs`.
+    func setEventAlerts(_ alerts: [EventAlert]) async
     /// The notifications shown and still in Notification Center.
     func delivered() async -> [DeliveredNotification]
     func withdraw(pending: [String], delivered: [String])
@@ -140,7 +143,15 @@ final class SystemNotifier: Notifier {
     }
 
     func pendingIDs() async -> [String] {
-        await center.pendingNotificationRequests().map(\.identifier)
+        await center.pendingNotificationRequests().map(\.identifier).filter { !NotificationID.isEvent($0) }
+    }
+
+    func setEventAlerts(_ alerts: [EventAlert]) async {
+        let wanted = Set(alerts.map(\.id))
+        let before = await center.pendingNotificationRequests().map(\.identifier).filter(NotificationID.isEvent)
+        center.removePendingNotificationRequests(withIdentifiers: before.filter { !wanted.contains($0) })
+        // One with the same id takes the place of the one before: it may say something else now.
+        for alert in alerts { try? await center.add(alert.request) }
     }
 
     func delivered() async -> [DeliveredNotification] {

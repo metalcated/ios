@@ -197,6 +197,8 @@ nonisolated final class FakeEngine: MailEngine {
         // MARK: Account settings
         /// What `roleFolders` answers, by account.
         var roleFolders: [String: [RoleFolder]] = [:]
+        // MARK: The calendar (`FakeEngine+Calendar`)
+        var calendar = CalendarFake()
         // MARK: Templates (`FakeEngine+Templates`)
         var templateBook = TemplateBook()
         /// The templates in the backup, added by `importSettingsBackup`.
