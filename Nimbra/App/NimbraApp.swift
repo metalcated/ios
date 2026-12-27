@@ -59,7 +59,8 @@ struct NimbraApp: App {
 
     /// Debug builds open a sheet straight away, for screenshots: `-Present add-account`
     /// (09 · Add account), `-Present other-address` (10 · IMAP setup) or `-Present gmail`
-    /// (the Gmail form, with an app password).
+    /// (the Gmail form, with an app password). `-MailAlone YES`: after Microsoft's sign-in
+    /// for the calendars too came to nothing (`AppModel.offersMailAlone`).
     private static var presentedAtLaunch: AddAccountStart? {
         #if DEBUG
         switch UserDefaults.standard.string(forKey: "Present") {
@@ -96,6 +97,7 @@ struct NimbraApp: App {
                 templates: UserDefaults.standard.string(forKey: "Templates") == "none" ? [] : SampleData.templates
             )
             app.addingAccount = presentedAtLaunch
+            app.offersMailAlone = UserDefaults.standard.bool(forKey: "MailAlone")
             // MARK: Compose
             app.startComposeDemo()
             // MARK: Settings: `-Present settings` (and `-SettingsScreen …`, see `SettingsRoute`).
@@ -110,6 +112,9 @@ struct NimbraApp: App {
         #endif
         let app = AppModel()
         app.addingAccount = presentedAtLaunch
+        #if DEBUG
+        app.offersMailAlone = UserDefaults.standard.bool(forKey: "MailAlone")
+        #endif
         return app
     }
 

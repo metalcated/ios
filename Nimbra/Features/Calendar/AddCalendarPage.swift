@@ -10,7 +10,7 @@ struct AddCalendarPage: View {
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var user: String
     @State private var password = ""
-    @State private var server = ""
+    @State private var server: String
     @State private var link = ""
     @State private var name = ""
     @State private var color = CalendarSwatches.palette[0].color
@@ -21,7 +21,13 @@ struct AddCalendarPage: View {
 
     init(adding: AddingCalendar) {
         self.adding = adding
-        if case .password(_, let user) = adding.way { _user = State(initialValue: user) } else { _user = State(initialValue: "") }
+        if case .edit(_, let server, let user) = adding.way {
+            _user = State(initialValue: user)
+            _server = State(initialValue: server)
+        } else {
+            _user = State(initialValue: "")
+            _server = State(initialValue: "")
+        }
     }
 
     private var way: AddWay { adding.way }
@@ -63,7 +69,7 @@ struct AddCalendarPage: View {
         case .account: Text("Another account")
         case .link: Text("By link")
         case .device: Text("On this device")
-        case .password: Text("Change the password")
+        case .edit: Text("Edit the account")
         }
     }
 
@@ -90,26 +96,7 @@ struct AddCalendarPage: View {
             if source != nil, let hint, !adding.isBusy { GroupFootnote("Sign in again as \(hint).") }
         case .account:
             VStack(alignment: .leading, spacing: 4) {
-                GroupCard {
-                    FieldRow("Account", divider: false) {
-                        TextField("Account", text: $user, prompt: Text.fieldPrompt(verbatim: "you@example.com"))
-                            .textContentType(.username)
-                            .keyboardType(.emailAddress)
-                            .plainTyping()
-                            .focused($focus, equals: .user)
-                            .submitLabel(.next)
-                            .onSubmit { focus = showsPassword ? .passwordShown : .password }
-                    }
-                    passwordRow(divider: true).submitLabel(.next).onSubmit { focus = .server }
-                    FieldRow("Server", divider: true) {
-                        TextField("Server", text: $server, prompt: Text.fieldPrompt("Optional"))
-                            .keyboardType(.URL)
-                            .plainTyping()
-                            .focused($focus, equals: .server)
-                            .submitLabel(.go)
-                            .onSubmit(add)
-                    }
-                }
+                account(password: "Required", server: "Optional")
                 GroupFootnote("Many providers want an app password here, made in your account’s security settings.")
             }
         case .link:
@@ -131,19 +118,43 @@ struct AddCalendarPage: View {
             GroupCard { CalendarNameRow(name: $name, divider: false).focused($focus, equals: .name).onSubmit(add) }
             CalendarSwatches(selection: $color)
             GroupFootnote("It is kept on this device, and is not on any other.")
-        case .password:
+        case .edit:
             VStack(alignment: .leading, spacing: 4) {
-                GroupCard { passwordRow(divider: false).submitLabel(.go).onSubmit(add) }
-                GroupFootnote("Sign in again as \(user).")
+                account(password: "Unchanged", server: "Required")
+                GroupFootnote("The server’s address shows all of the account’s calendars. One calendar’s address shows only that one.")
             }
         }
     }
 
-    private func passwordRow(divider: Bool) -> some View {
-        FieldRow("Password", divider: divider) {
+    /// The account, its password and its server, each with what it says while it is empty.
+    private func account(password: LocalizedStringKey, server: LocalizedStringKey) -> some View {
+        GroupCard {
+            FieldRow("Account", divider: false) {
+                TextField("Account", text: $user, prompt: Text.fieldPrompt(verbatim: "you@example.com"))
+                    .textContentType(.username)
+                    .keyboardType(.emailAddress)
+                    .plainTyping()
+                    .focused($focus, equals: .user)
+                    .submitLabel(.next)
+                    .onSubmit { focus = showsPassword ? .passwordShown : .password }
+            }
+            passwordRow(prompt: password).submitLabel(.next).onSubmit { focus = .server }
+            FieldRow("Server", divider: true) {
+                TextField("Server", text: $server, prompt: Text.fieldPrompt(server))
+                    .keyboardType(.URL)
+                    .plainTyping()
+                    .focused($focus, equals: .server)
+                    .submitLabel(.go)
+                    .onSubmit(add)
+            }
+        }
+    }
+
+    private func passwordRow(prompt: LocalizedStringKey) -> some View {
+        FieldRow("Password", divider: true) {
             SecretField(
                 label: "Password", text: $password, revealed: showsPassword, isPassword: true,
-                focus: $focus, hidden: .password, shown: .passwordShown
+                focus: $focus, hidden: .password, shown: .passwordShown, prompt: prompt
             )
         } accessory: {
             Button { showsPassword.toggle() } label: {
@@ -164,8 +175,9 @@ struct AddCalendarPage: View {
     private var button: LocalizedStringKey {
         switch way {
         case .mailAccount: "Try again"
-        case .provider, .account, .password: "Sign in"
+        case .provider, .account: "Sign in"
         case .link, .device: "Add"
+        case .edit: "Save"
         }
     }
 
@@ -177,7 +189,7 @@ struct AddCalendarPage: View {
         case .account: isTyped(user) && !password.isEmpty
         case .link: isTyped(link)
         case .device: isTyped(name)
-        case .password: !password.isEmpty
+        case .edit: isTyped(server) && isTyped(user)
         }
     }
 
@@ -191,8 +203,8 @@ struct AddCalendarPage: View {
             let taken = Set(app.calendar.calendars.map(\.color))
             color = CalendarSwatches.palette.map(\.color).first { !taken.contains($0) } ?? color
             focus = .name
-        case .password: focus = .password
-        case .provider: break
+        // What to change is the person's to pick.
+        case .provider, .edit: break
         }
     }
 
@@ -207,7 +219,7 @@ struct AddCalendarPage: View {
             case .account: await app.addCalendarAccount(server: server, user: user, password: password, authenticate: authenticate)
             case .link: await app.addCalendarLink(link, name: name)
             case .device: await app.addDeviceCalendar(name: name, color: color)
-            case .password(let source, _): await app.changeCalendarPassword(of: source, to: password)
+            case .edit(let source, _, _): await app.changeCalendarAccount(source, server: server, user: user, password: password)
             }
         }
     }

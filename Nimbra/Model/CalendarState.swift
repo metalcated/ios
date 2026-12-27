@@ -36,6 +36,9 @@ nonisolated struct CalendarState: Sendable {
     /// their own in this build.
     var logins: [CalendarMailLogin] = []
     var providers: [CalendarProvider] = []
+    /// The Microsoft accounts that signed in for their mail alone: their calendars are offered,
+    /// until they are here or not wanted.
+    var offers: [CalendarMailLogin] = []
     /// Something asked for the calendar to be in front (a reminder tapped, an invitation's
     /// event): the layout on screen shows it and takes this back.
     var isAskedFor = false
@@ -91,8 +94,8 @@ nonisolated enum AddWay: Hashable, Sendable {
     case account
     case link
     case device
-    /// The password of one that is here again.
-    case password(source: String, user: String)
+    /// The server, the user and the password of one that is here, changed.
+    case edit(source: String, server: String, user: String)
 }
 
 /// A calendar being added.
@@ -186,6 +189,24 @@ nonisolated enum CalendarLayout {
     static func monthGrid(_ month: Day, first: Int) -> [Day] {
         let start = weekStart(month.firstOfMonth, first: first)
         return (0..<42).map { start.adding($0) }
+    }
+
+    /// Days side by side, a page of them after another: weeks start where the device's do, and
+    /// other counts where today is.
+    struct DayPages: Hashable, Sendable {
+        let count: Int
+        /// The first day of page 0.
+        let anchor: Day
+
+        init(count: Int, today: Day, firstWeekday: Int) {
+            self.count = count
+            anchor = count == 7 ? weekStart(today, first: firstWeekday) : today
+        }
+
+        func page(of day: Day) -> Int { Int((Double(anchor.distance(to: day)) / Double(count)).rounded(.down)) }
+        func first(of page: Int) -> Day { anchor.adding(page * count) }
+        func first(with day: Day) -> Day { first(of: page(of: day)) }
+        func days(of page: Int) -> [Day] { (0..<count).map { first(of: page).adding($0) } }
     }
 
     /// The weekday this device starts a week on, as `Day.weekday` counts.

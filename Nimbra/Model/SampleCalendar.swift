@@ -139,7 +139,7 @@ nonisolated struct SampleCalendar: Sendable {
 
     mutating func addDevice(name: String, color: UInt32) -> String {
         if !sources.contains(where: { $0.id == "device" }) {
-            sources.insert(CalendarSource(id: "device", origin: .device, name: "", sendsInvitations: false, oneReminder: false, problem: nil), at: 0)
+            sources.insert(CalendarSource(id: "device", origin: .device, name: "", sendsInvitations: false, oneReminder: false, oneCalendar: false, problem: nil), at: 0)
         }
         added += 1
         calendars.append(EventCalendar(id: "here-\(added)", sourceId: "device", name: name, color: color, writable: true, shown: true))
@@ -199,7 +199,7 @@ nonisolated struct SampleCalendar: Sendable {
 
     private func source(of calendar: EventCalendar) -> CalendarSource {
         sources.first { $0.id == calendar.sourceId }
-            ?? CalendarSource(id: calendar.sourceId, origin: .device, name: "", sendsInvitations: false, oneReminder: false, problem: nil)
+            ?? CalendarSource(id: calendar.sourceId, origin: .device, name: "", sendsInvitations: false, oneReminder: false, oneCalendar: false, problem: nil)
     }
 
     /// The days an event starts on from `first` to `last`; one that lasts days may have started
@@ -242,9 +242,9 @@ nonisolated struct SampleCalendar: Sendable {
     static let sampleSources = [
         CalendarSource(
             id: "account", origin: .account(address: "https://caldav.riangle.com", user: SampleData.work.email, mailAccountId: SampleData.work.id),
-            name: SampleData.work.email, sendsInvitations: true, oneReminder: false, problem: nil
+            name: SampleData.work.email, sendsInvitations: true, oneReminder: false, oneCalendar: false, problem: nil
         ),
-        CalendarSource(id: "link", origin: .link(url: "https://example.com/holidays.ics"), name: "", sendsInvitations: false, oneReminder: false, problem: nil),
+        CalendarSource(id: "link", origin: .link(url: "https://example.com/holidays.ics"), name: "", sendsInvitations: false, oneReminder: false, oneCalendar: false, problem: nil),
     ]
 
     static let sampleCalendars = [

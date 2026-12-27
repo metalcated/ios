@@ -202,6 +202,10 @@ nonisolated final class SampleEngine: MailEngine {
         throw Self.noSignIn
     }
 
+    func beginMicrosoftSignInWithCalendars(redirectUri: String, accountId: String?, hint: String?) throws -> SignInRequest {
+        throw Self.noSignIn
+    }
+
     func finishMicrosoftSignIn(requestId: String, callbackUrl: String) throws -> NimbraCore.Account {
         throw Self.noSignIn
     }

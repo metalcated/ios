@@ -13,6 +13,8 @@ nonisolated extension FakeEngine {
         var waits = false
         var providers: [CalendarProvider] = []
         var logins: [CalendarMailLogin] = []
+        /// What comes of looking for the calendars of the mail's Microsoft accounts.
+        var brought = MailCalendars(added: [], offers: [])
         /// What an answer has to tell by email; nil where the server does.
         var reply: EventReply?
     }
@@ -61,8 +63,20 @@ nonisolated extension FakeEngine {
         try record("addMailAccountCalendars \(accountId) \(server)", "addMailAccountCalendars")
         return "account"
     }
-    func setCalendarPassword(sourceId: String, password: String) throws {
-        try record("setCalendarPassword \(sourceId) \(password)", "setCalendarPassword")
+    func changeCalendarAccount(sourceId: String, account: CalendarAccount) throws {
+        try record("changeCalendarAccount \(sourceId) \(account.server) \(account.user) \(account.password)", "changeCalendarAccount")
+    }
+    func showWholeCalendarAccount(sourceId: String) throws { try record("showWholeCalendarAccount \(sourceId)", "showWholeCalendarAccount") }
+    /// Added once, as the engine does; not recorded, as each look at the calendar asks.
+    func bringMailCalendars() throws -> MailCalendars {
+        calendar { fake in
+            defer { fake.brought.added = [] }
+            return fake.brought
+        }
+    }
+    func declineMailCalendars(accountId: String) throws {
+        try record("declineMailCalendars \(accountId)", "declineMailCalendars")
+        calendar { $0.brought.offers.removeAll { $0.accountId == accountId } }
     }
 
     // MARK: The calendars

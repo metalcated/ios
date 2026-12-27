@@ -114,7 +114,16 @@ final class AppModel {
     /// All accounts was picked in Search, where one account alone is shown.
     var searchesAllAccounts = false
     /// The add-account sheet, while it is up.
-    var addingAccount: AddAccountStart?
+    var addingAccount: AddAccountStart? {
+        didSet { if addingAccount != nil { offersMailAlone = false } }
+    }
+    /// The last sign-in at Microsoft for a new account asked for its calendars too, and did not
+    /// come back or was not allowed: the mail alone is offered, as an organization may allow
+    /// only that.
+    var offersMailAlone = false
+    /// The Microsoft accounts that did not come back signed in when they were asked for their
+    /// calendars too: the next time for their mail alone, so that it is not lost over them.
+    @ObservationIgnored var mailAlone: Set<Account.ID> = []
 
     // MARK: Gatekeeper
 
@@ -407,6 +416,8 @@ final class AppModel {
     var notificationPermission: NotificationPermission = .notAsked
     /// 16 · Ask is up: the first new mail came while Nimbra had never asked.
     var isAskingForNotifications = false
+    /// It asks for an event's reminder, rather than for new mail.
+    var asksToRemind = false
     /// Accounts whose new mail and snoozes do not notify (the per-account switches, which
     /// the engine keeps).
     var notificationsMuted: Set<Account.ID> { Set(allAccounts.filter(\.isMuted).map(\.id)) }

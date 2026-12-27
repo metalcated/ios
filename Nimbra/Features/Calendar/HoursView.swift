@@ -271,10 +271,9 @@ private struct EventBlock: View {
                         .eventInk(event)
                         .lineLimit(isShort ? 1 : 2)
                     if !isShort {
-                        Text(verbatim: [event.time(on: day), event.place].filter { !$0.isEmpty }.joined(separator: " · "))
+                        details
                             .nimbraText(.tab)
                             .foregroundStyle(Color.textSecondary)
-                            .lineLimit(2)
                     }
                 }
                 .multilineTextAlignment(.leading)
@@ -288,6 +287,25 @@ private struct EventBlock: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(verbatim: event.spoken(on: day)))
+    }
+
+    /// When and where it is. In a narrow column its times are whole or it says only when it
+    /// starts, as its height shows how long it is.
+    @ViewBuilder
+    private var details: some View {
+        let time = event.time(on: day)
+        if isNarrow {
+            VStack(alignment: .leading, spacing: 0) {
+                ViewThatFits(in: .horizontal) {
+                    Text(verbatim: time)
+                    if event.days().count == 1 { Text(verbatim: CalendarWords.time(event.start)) }
+                }
+                if !event.place.isEmpty { Text(verbatim: event.place) }
+            }
+            .lineLimit(1)
+        } else {
+            Text(verbatim: [time, event.place].filter { !$0.isEmpty }.joined(separator: " · ")).lineLimit(2)
+        }
     }
 }
 

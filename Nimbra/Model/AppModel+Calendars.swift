@@ -96,9 +96,22 @@ extension AppModel {
         }
     }
 
-    func changeCalendarPassword(of source: String, to password: String) async {
+    /// An account's server, user or password changed; an empty `password` keeps the one there is.
+    func changeCalendarAccount(_ source: String, server: String, user: String, password: String) async {
+        let server = server.trimmingCharacters(in: .whitespacesAndNewlines)
+        let user = user.trimmingCharacters(in: .whitespacesAndNewlines)
         await add { engine in
-            try engine.setCalendarPassword(sourceId: source, password: password)
+            try engine.changeCalendarAccount(sourceId: source, account: CalendarAccount(server: server, user: user, password: password))
+            return source
+        }
+    }
+
+    /// An account added by one calendar's address has all of its calendars from now on: tried on
+    /// `way`'s page, which stays when it cannot.
+    func showWholeCalendarAccount(_ source: String, on way: AddWay) async {
+        startAdding(way)
+        await add { engine in
+            try engine.showWholeCalendarAccount(sourceId: source)
             return source
         }
     }
@@ -127,7 +140,63 @@ extension AppModel {
     private func calendarAdded(_ source: String) async {
         await readCalendar()
         calendar.adding = nil
+        // One of those offered may be the one that is here now.
+        if !calendar.offers.isEmpty { await bringMailCalendars() }
         await syncCalendars(source)
+    }
+
+    // MARK: With the mail of a Microsoft account
+
+    /// The calendars of the Microsoft accounts whose mail is here come with it, each account's
+    /// once, where its sign-in was for both; the others' are offered. Asks no server when there
+    /// is nothing to look for.
+    func bringMailCalendars() async {
+        guard let host, let found = await engine(work: { try $0.bringMailCalendars() }) else { return }
+        // Only where this build can come back from Microsoft's page.
+        calendar.offers = host.oauth.redirect(for: .microsoft) == nil ? [] : found.offers
+        guard !found.added.isEmpty else { return }
+        await readCalendar()
+        show(Toast(icon: .calendar, text: String(localized: "The calendars of \(found.added.formatted(.list(type: .and))) are in Calendar.")))
+        await syncCalendars()
+    }
+
+    /// An offer taken: Microsoft's page, asked for the calendars. That covers the screen, so the
+    /// calendars' own page opens only to say what went wrong.
+    func addOfferedCalendars(_ offer: CalendarMailLogin, authenticate: WebAuthenticator) async {
+        await signInToCalendars(of: .microsoft, hint: offer.email, authenticate: authenticate)
+        guard let adding = calendar.adding, calendar.sheet != .calendars else { return }
+        if adding.refusal == nil { calendar.adding = nil } else { calendar.sheet = .calendars }
+    }
+
+    /// An offer turned down: not made again. They can still be added with the others.
+    func declineMailCalendars(_ offer: CalendarMailLogin) async {
+        calendar.offers.removeAll { $0.accountId == offer.accountId }
+        await engine(report: true) { try $0.declineMailCalendars(accountId: offer.accountId) }
+    }
+
+    /// A mail account left Nimbra: the calendars that used its sign-in went with it.
+    func calendarsWithoutMail(of account: Account.ID) async {
+        calendar.offers.removeAll { $0.accountId == account }
+        guard calendar.list != nil else { return }
+        await readCalendar()
+        await scheduleEventAlerts()
+    }
+
+    /// The calendars of a mail account that is here: with its password, or on its provider's
+    /// page. Microsoft's mail may be signed in for both, which is tried before its page.
+    func addCalendars(of login: CalendarMailLogin) async {
+        guard let provider = login.provider else { return startAdding(.mailAccount(id: login.accountId, email: login.email)) }
+        let way = AddWay.provider(provider, hint: login.email)
+        startAdding(way)
+        guard provider == .microsoft, let host else { return }
+        calendar.adding?.isBusy = true
+        do throws(MailError) {
+            await calendarAdded(try await host.call { try $0.addMailAccountCalendars(accountId: login.accountId, server: "") })
+        } catch {
+            // Its page was closed meanwhile, or another opened.
+            guard calendar.adding?.way == way else { return }
+            if error == .calendar(.signIn) { calendar.adding?.isBusy = false } else { refuseAdding(error.message) }
+        }
     }
 
     // MARK: A provider's own page

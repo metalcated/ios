@@ -1,3 +1,4 @@
+import AuthenticationServices
 import NimbraCore
 import SwiftUI
 
@@ -126,7 +127,8 @@ struct CalendarView: View {
     }
 
     private var title: String {
-        let first = calendar.span == .week && isWide ? CalendarLayout.weekStart(calendar.day, first: CalendarLayout.firstWeekday()) : calendar.day
+        // The first of the days side by side, which the day in front may not be.
+        let first = calendar.span == .week ? pages(isWide ? 7 : 3).first(with: calendar.day) : calendar.day
         // "Dec 2026" where large text would cut the full name.
         if !isWide, dynamicTypeSize > .xLarge { return CalendarWords.shortMonth(first) }
         guard calendar.span == .week else { return CalendarWords.month(first) }
@@ -153,7 +155,7 @@ struct CalendarView: View {
         if isSearching {
             found
         } else if calendar.isEmpty {
-            NoCalendars { app.calendar.sheet = .calendars }
+            NoCalendars(offers: calendar.offers) { app.calendar.sheet = .calendars }
         } else {
             switch calendar.span {
             case .month where isWide: wideMonths
@@ -200,20 +202,22 @@ struct CalendarView: View {
         }
     }
 
+    private func pages(_ count: Int) -> CalendarLayout.DayPages {
+        CalendarLayout.DayPages(count: count, today: calendar.today, firstWeekday: CalendarLayout.firstWeekday())
+    }
+
     private func days(_ count: Int) -> some View {
         let place = hours ?? HoursPlace(day: calendar.day)
-        // Weeks start where the device's do; three days where today is.
-        let anchor = count == 7 ? CalendarLayout.weekStart(calendar.today, first: CalendarLayout.firstWeekday()) : calendar.today
-        let pageOf = { (day: Day) in Int((Double(anchor.distance(to: day)) / Double(count)).rounded(.down)) }
-        return DayPager(day: calendar.day, pageOf: pageOf, dayOf: { anchor.adding($0 * count) }, show: { app.showDay($0) }) { index in
+        let pages = pages(count)
+        return DayPager(day: calendar.day, pageOf: pages.page(of:), dayOf: pages.first(of:), show: { app.showDay($0) }) { index in
             HoursView(
-                days: (0..<count).map { anchor.adding(index * count + $0) }, calendar: calendar, place: place, isFront: pageOf(calendar.day) == index,
+                days: pages.days(of: index), calendar: calendar, place: place, isFront: pages.page(of: calendar.day) == index,
                 open: open, show: { app.showDay($0, in: .day) }, write: write
             )
         }
         .onAppear { if hours == nil { hours = place } }
         // Another count is another set of pages.
-        .id("\(count)|\(anchor.number)")
+        .id(pages)
     }
 
     // MARK: Search
@@ -262,13 +266,37 @@ private struct PhoneMonth<Months: View>: View {
     }
 }
 
-/// No calendar yet: what the calendar is for, and the way to add one.
+/// No calendar yet: what the calendar is for, and the way to add one. Those of a Microsoft
+/// account whose mail is here are offered first.
 private struct NoCalendars: View {
+    let offers: [CalendarMailLogin]
     let add: () -> Void
+    @Environment(AppModel.self) private var app
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.calendarFoot) private var foot
+    /// The visible height: a short page sits in the middle, and a taller one scrolls.
+    @State private var visible: CGFloat = 0
 
     var body: some View {
+        ScrollView {
+            page.frame(maxWidth: .infinity, minHeight: visible)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.height - $0.contentInsets.top - $0.contentInsets.bottom } action: { _, height in
+            visible = max(0, height)
+        }
+    }
+
+    private var page: some View {
         VStack(spacing: 0) {
+            ForEach(offers, id: \.accountId) { offer in
+                OfferCard(offer: offer) {
+                    let authenticate = webAuthenticationSession.authenticator
+                    Task { await app.addOfferedCalendars(offer, authenticate: authenticate) }
+                }
+                .frame(maxWidth: 420)
+                .padding(.bottom, 28)
+            }
             Icon(.calendar, size: 40).foregroundStyle(Color.accent)
             Text("Your calendar, beside your mail")
                 .nimbraText(.title)
@@ -286,6 +314,5 @@ private struct NoCalendars: View {
         .multilineTextAlignment(.center)
         .padding(.horizontal, 32)
         .padding(.bottom, foot)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }

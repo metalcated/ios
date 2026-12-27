@@ -1,3 +1,4 @@
+import AuthenticationServices
 import NimbraCore
 import SwiftUI
 
@@ -5,6 +6,7 @@ import SwiftUI
 struct CalendarsPage: View {
     let close: () -> Void
     @Environment(AppModel.self) private var app
+    @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @State private var looking: EventCalendar?
     @State private var deleting: EventCalendar?
     @State private var removing: Removal?
@@ -36,6 +38,12 @@ struct CalendarsPage: View {
                 }
             }
             CalendarPageScroll(spacing: 8) {
+                ForEach(app.calendar.offers, id: \.accountId) { offer in
+                    OfferCard(offer: offer) {
+                        let authenticate = webAuthenticationSession.authenticator
+                        Task { await app.addOfferedCalendars(offer, authenticate: authenticate) }
+                    }
+                }
                 ForEach(app.calendar.sources, id: \.id) { source in
                     let calendars = app.calendar.calendars(of: source.id)
                     if !calendars.isEmpty || source.origin != .device {
@@ -70,6 +78,54 @@ struct CalendarsPage: View {
     }
 }
 
+/// A Microsoft account whose mail is here without its calendars: Microsoft's page adds them, or
+/// they are not wanted.
+struct OfferCard: View {
+    let offer: CalendarMailLogin
+    let add: () -> Void
+    @Environment(AppModel.self) private var app
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            SourceName(name: offer.email)
+                .frame(minHeight: 32)
+                .padding(.top, 8)
+            GroupCard {
+                if isAdding {
+                    NoticeRow(icon: .loader, iconColor: .accent, text: Text("Looking for the calendars"), spins: true)
+                } else {
+                    NoticeRow(icon: .calendar, iconColor: .accent, text: Text("Its mail is in Nimbra, but not its calendars. Microsoft asks you to allow them once."))
+                    Button(action: add) { ListRow(Text("Add them"), icon: .plus, titleColor: .accent) }.buttonStyle(.plain)
+                    Button { Task { await app.declineMailCalendars(offer) } } label: { ListRow(Text("No thanks"), icon: .x) }.buttonStyle(.plain)
+                }
+            }
+        }
+        .multilineTextAlignment(.leading)
+    }
+
+    /// Microsoft's page was answered, and its calendars are looked for.
+    private var isAdding: Bool {
+        guard let adding = app.calendar.adding, adding.isBusy else { return false }
+        return adding.way == .provider(.microsoft, hint: offer.email)
+    }
+}
+
+/// Where some calendars come from, over them.
+private struct SourceName: View {
+    let name: String
+
+    var body: some View {
+        Text(verbatim: name)
+            .textCase(.uppercase)
+            .nimbraText(.overline)
+            .foregroundStyle(Color.textTertiary)
+            .lineLimit(1)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 4)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
 /// Where some calendars come from: its name, what is wrong with it, and each of them.
 private struct SourceGroup: View {
     let source: CalendarSource
@@ -87,18 +143,16 @@ private struct SourceGroup: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 0) {
-                Text(verbatim: source.shownName)
-                    .textCase(.uppercase)
-                    .nimbraText(.overline)
-                    .foregroundStyle(Color.textTertiary)
-                    .lineLimit(1)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.leading, 4)
-                    .accessibilityAddTraits(.isHeader)
+                SourceName(name: source.shownName)
                 if source.origin != .device, !(isLink && calendars.count == 1) {
                     CalendarOptions(name: source.shownName) {
                         if let again = source.again {
                             Button { app.startAdding(again) } label: { Label { Text(again.signsIn) } icon: { Icon(.key) } }
+                            if source.oneCalendar {
+                                Button { Task { await app.showWholeCalendarAccount(source.id, on: again) } } label: {
+                                    Label { Text("Show all of its calendars") } icon: { Icon(.calendar) }
+                                }
+                            }
                         }
                         Button(role: .destructive) { remove(.init(source: source.id, name: source.shownName)) } label: {
                             Label { Text("Remove from Nimbra") } icon: { Icon(.trash) }
@@ -135,21 +189,20 @@ private struct SourceGroup: View {
 }
 
 private extension CalendarSource {
-    /// How it is signed in to again: on its provider's page, or with a password of its own. A
-    /// mail account's is the mail's.
+    /// How it is signed in to again: on its provider's page, or with what is changed of its account.
     var again: AddWay? {
         switch origin {
         case .device, .link: nil
-        case .microsoft(let user): .provider(.microsoft, source: id, hint: user)
+        case .microsoft(let user, _): .provider(.microsoft, source: id, hint: user)
         case .google(let user): .provider(.google, source: id, hint: user)
-        case .account(_, let user, let mail): mail == nil ? .password(source: id, user: user) : nil
+        case .account(let address, let user, _): .edit(source: id, server: address, user: user)
         }
     }
 }
 
 private extension AddWay {
     var signsIn: LocalizedStringKey {
-        if case .password = self { "Change the password" } else { "Sign in again" }
+        if case .edit = self { "Edit the account" } else { "Sign in again" }
     }
 }
 
@@ -226,27 +279,27 @@ private struct AddRows: View {
         // An account of Google or Microsoft only where this build has a sign-in for its calendars.
         let logins = app.calendar.logins.filter { login in login.provider.map { app.calendar.providers.contains($0) } ?? true }
         let providers = app.calendar.providers
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 12) {
             SectionHeader("ADD A CALENDAR", color: .textTertiary)
             GroupCard {
                 ForEach(Array(logins.enumerated()), id: \.element.accountId) { index, login in
                     row(.mail, Text(verbatim: login.email), "The calendars of this mail account", divider: index > 0) {
-                        login.provider.map { .provider($0, hint: login.email) } ?? .mailAccount(id: login.accountId, email: login.email)
+                        Task { await app.addCalendars(of: login) }
                     }
                 }
                 ForEach(Array(providers.enumerated()), id: \.element) { index, provider in
-                    row(.calendar, Text(provider.title), provider.about, divider: !logins.isEmpty || index > 0) { .provider(provider) }
+                    row(.calendar, Text(provider.title), provider.about, divider: !logins.isEmpty || index > 0) { app.startAdding(.provider(provider)) }
                 }
-                row(.user, Text("Another account"), "iCloud, Fastmail, Nextcloud and any other CalDAV server", divider: !logins.isEmpty || !providers.isEmpty) { .account }
-                row(.link, Text("By link"), "A calendar someone shares, to read") { .link }
-                row(.house, Text("On this device"), "A calendar that is only here") { .device }
+                row(.user, Text("Another account"), "iCloud, Fastmail, Nextcloud and any other CalDAV server", divider: !logins.isEmpty || !providers.isEmpty) { app.startAdding(.account) }
+                row(.link, Text("By link"), "A calendar someone shares, to read") { app.startAdding(.link) }
+                row(.house, Text("On this device"), "A calendar that is only here") { app.startAdding(.device) }
             }
         }
         .padding(.top, 6)
     }
 
-    private func row(_ icon: NimbraIcon, _ title: Text, _ about: LocalizedStringKey, divider: Bool = true, way: @escaping () -> AddWay) -> some View {
-        EventFact(icon: icon, tint: .accent, divider: divider, open: { app.startAdding(way()) }) {
+    private func row(_ icon: NimbraIcon, _ title: Text, _ about: LocalizedStringKey, divider: Bool = true, open: @escaping () -> Void) -> some View {
+        EventFact(icon: icon, tint: .accent, divider: divider, open: open) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 2) {
                     title

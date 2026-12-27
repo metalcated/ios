@@ -189,6 +189,8 @@ extension AppModel {
                     }
                 }
             case .notAsked where canAsk && !store.asked:
+                // The page that is up already keeps what it says.
+                if !isAskingForNotifications { asksToRemind = false }
                 isAskingForNotifications = true
             default:
                 break

@@ -69,7 +69,10 @@ extension AppModel {
             calendar.day = dayTimeNow.day
         }
         await readCalendar(report: true)
+        // Neither waits for the other: each may ask a server.
+        async let brought: Void = bringMailCalendars()
         await syncCalendarsIfDue(every: Self.calendarShownInterval)
+        await brought
     }
 
     private var keptCalendarSpan: CalendarSpan {
@@ -131,7 +134,9 @@ extension AppModel {
         afterCalendarSheet = nil
         switch next {
         case .message(let composer): present(composer)
-        case .notifications: isAskingForNotifications = true
+        case .notifications:
+            asksToRemind = true
+            isAskingForNotifications = true
         case nil: break
         }
     }

@@ -4,7 +4,7 @@ import UserNotifications
 extension View {
     /// Debug builds on the sample mail (`-SignedIn YES`) open these screens at launch, for
     /// screenshots: `-Present snooze` (05 · Snooze), `-Present notifications-ask`
-    /// (16 · Ask), `-Present inbox-zero` (07, every thread of the inbox marked Done).
+    /// (16 · Ask; `-events` for an event's reminder), `-Present inbox-zero` (07, every thread of the inbox marked Done).
     func notificationsDemo() -> some View {
         #if DEBUG
         modifier(NotificationsDemo())
@@ -31,6 +31,9 @@ private struct NotificationsDemo: ViewModifier {
                 switch present {
                 case "snooze": snoozing = true
                 case "notifications-ask": app.isAskingForNotifications = true
+                case "notifications-ask-events":
+                    app.asksToRemind = true
+                    app.isAskingForNotifications = true
                 case "inbox-zero":
                     for thread in app.inboxThreads { await app.markDone(thread.id) }
                 case "notify":

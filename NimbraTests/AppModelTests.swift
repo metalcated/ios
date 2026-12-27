@@ -261,6 +261,6 @@ struct AppModelTests {
         }
         #expect(!added)
         #expect(app.alert == nil)
-        #expect(engine.calls == ["beginMicrosoft msauth.com.riangle.nimbra://auth", "cancel request-2"])
+        #expect(engine.calls == ["beginMicrosoftWithCalendars msauth.com.riangle.nimbra://auth", "cancel request-3"])
     }
 }

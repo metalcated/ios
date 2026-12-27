@@ -237,7 +237,7 @@ nonisolated extension CalendarSource {
         let user = switch origin {
         case .device: String(localized: "On this device")
         case .link: String(localized: "By link")
-        case .microsoft(let user), .google(let user): user
+        case .microsoft(let user, _), .google(let user): user
         case .account(_, let user, _): user
         }
         return user.isEmpty ? name : user

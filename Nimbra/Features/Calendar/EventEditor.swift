@@ -184,7 +184,7 @@ private struct EventTimes: View {
             if !draft.allDay {
                 Button { picksZone = true } label: {
                     ListRow(Text("Time zone"), icon: .clock) {
-                        ListRowValue(draft.zone.map { Text(verbatim: CalendarWords.city(ofZone: $0)) } ?? Text("The local time, anywhere"))
+                        ListRowValue(draft.zone.map { Text(verbatim: CalendarWords.city(ofZone: $0)) } ?? Text("The local time, anywhere"), lines: 2)
                         ListRowChevron()
                     }
                 }
