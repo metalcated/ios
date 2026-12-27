@@ -40,6 +40,9 @@ struct DayPager<Page: View>: View {
         .scrollTargetBehavior(.paging)
         .scrollPosition(id: $shown)
         .scrollIndicators(.hidden)
+        // The pages beside it stay out of the safe area, where the clock is on an unfolded Duo.
+        .clipped()
+        .contentShape(.rect)
         .onScrollPhaseChange { _, phase in
             guard phase == .idle, let shown, pageOf(day) != shown else { return }
             show(dayOf(shown))

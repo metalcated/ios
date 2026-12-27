@@ -95,9 +95,9 @@ struct CalendarPageBar<Trailing: View>: View {
     }
 }
 
-extension CalendarPageBar where Trailing == Color {
+extension CalendarPageBar where Trailing == EmptyView {
     init(_ title: Text, leading: SheetNavBar.Leading = .close, action: @escaping () -> Void) {
-        self.init(title, leading: leading, action: action) { Color.clear }
+        self.init(title, leading: leading, action: action) { EmptyView() }
     }
 }
 

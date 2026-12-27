@@ -251,21 +251,23 @@ struct CalendarSwatches: View {
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: target), spacing: 4)], alignment: .leading, spacing: 4) {
-            ForEach(Self.palette, id: \.color) { color, name in
-                let isPicked = color == selection
-                Button { selection = color } label: {
-                    Circle()
-                        .fill(Color(hex: color))
-                        .overlay { if isPicked { Icon(.check, size: 16).foregroundStyle(.white) } }
-                        .padding(target * 0.14)
-                        .overlay { if isPicked { Circle().strokeBorder(Color.accent, lineWidth: 2) } }
-                        .frame(width: target, height: target)
-                        .contentShape(.circle)
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(Text(name))
-                .accessibilityAddTraits(isPicked ? .isSelected : [])
-            }
+            ForEach(Self.palette, id: \.color) { swatch($0.color, name: $0.name) }
         }
+    }
+
+    private func swatch(_ color: UInt32, name: LocalizedStringKey) -> some View {
+        let isPicked = color == selection
+        return Button { selection = color } label: {
+            Circle()
+                .fill(Color(hex: color))
+                .overlay { if isPicked { Icon(.check, size: 16).foregroundStyle(.white) } }
+                .padding(target * 0.14)
+                .overlay { if isPicked { Circle().strokeBorder(Color.accent, lineWidth: 2) } }
+                .frame(width: target, height: target)
+                .contentShape(.circle)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(name))
+        .accessibilityAddTraits(isPicked ? .isSelected : [])
     }
 }
