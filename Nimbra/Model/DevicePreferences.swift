@@ -23,6 +23,8 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
     var themeColors: ThemeColors
     var labelIcons: LabelIcons
     var sidebarTransparency: Bool
+    /// In percent, within `SidebarLook.opacities`.
+    var sidebarOpacity: Int
     var inboxType: InboxType
     var accountColors: Bool
     var inboxZero: InboxZeroLook
@@ -43,6 +45,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         static let themeColors = "themeColors"
         static let labelIcons = "labelIcons"
         static let sidebarTransparency = "sidebarTransparency"
+        static let sidebarOpacity = "sidebarOpacity"
         static let inboxType = "inboxType"
         static let accountColors = "accountColors"
         static let inboxZero = "inboxZero"
@@ -69,6 +72,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         themeColors = defaults.string(forKey: ThemeColors.key).flatMap(ThemeColors.init(rawValue:)) ?? .nimbra
         labelIcons = defaults.string(forKey: LabelIcons.key).flatMap(LabelIcons.init(rawValue:)) ?? .theme
         sidebarTransparency = defaults.object(forKey: SidebarLook.transparencyKey) as? Bool ?? SidebarLook.transparencyByDefault
+        sidebarOpacity = defaults.object(forKey: SidebarLook.opacityKey) as? Int ?? SidebarLook.opacityByDefault
         inboxType = defaults.string(forKey: InboxType.key).flatMap(InboxType.init(rawValue:)) ?? .standard
         accountColors = defaults.object(forKey: ListLook.accountColorsKey) as? Bool ?? ListLook.accountColorsByDefault
         inboxZero = defaults.string(forKey: InboxZeroLook.key).flatMap(InboxZeroLook.init(rawValue:)) ?? InboxZeroLook.byDefault
@@ -86,6 +90,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         defaults.set(themeColors.rawValue, forKey: ThemeColors.key)
         defaults.set(labelIcons.rawValue, forKey: LabelIcons.key)
         defaults.set(sidebarTransparency, forKey: SidebarLook.transparencyKey)
+        defaults.set(sidebarOpacity, forKey: SidebarLook.opacityKey)
         defaults.set(inboxType.rawValue, forKey: InboxType.key)
         defaults.set(accountColors, forKey: ListLook.accountColorsKey)
         defaults.set(inboxZero.rawValue, forKey: InboxZeroLook.key)
@@ -112,6 +117,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
             Key.themeColors: themeColors.rawValue,
             Key.labelIcons: labelIcons.rawValue,
             Key.sidebarTransparency: sidebarTransparency,
+            Key.sidebarOpacity: sidebarOpacity,
             Key.inboxType: inboxType.rawValue,
             Key.accountColors: accountColors,
             Key.inboxZero: inboxZero.rawValue,
@@ -138,6 +144,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         if let value = Self.choice(object[Key.themeColors], ThemeColors.self) { out.themeColors = value }
         if let value = Self.choice(object[Key.labelIcons], LabelIcons.self) { out.labelIcons = value }
         if let value = Self.bool(object[Key.sidebarTransparency]) { out.sidebarTransparency = value }
+        if let value = Self.integer(object[Key.sidebarOpacity]), SidebarLook.opacities.contains(value) { out.sidebarOpacity = value }
         if let value = Self.choice(object[Key.inboxType], InboxType.self) { out.inboxType = value }
         if let value = Self.bool(object[Key.accountColors]) { out.accountColors = value }
         if let value = Self.choice(object[Key.inboxZero], InboxZeroLook.self) { out.inboxZero = value }

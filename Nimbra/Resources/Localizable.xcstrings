@@ -100552,6 +100552,154 @@
         }
       }
     },
+    "Sidebar opacity" : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krytí postranního panelu"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sidepanelets dækkraft"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deckkraft der Seitenleiste"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Αδιαφάνεια πλαϊνής στήλης"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacidad de la barra lateral"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sivupalkin peittävyys"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacité de la barre latérale"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Oldalsáv fedettsége"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacità della barra laterale"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "サイドバーの不透明度"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "사이드바 불투명도"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sidefeltets dekkevne"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dekking van de zijbalk"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Krycie paska bocznego"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacidade da barra lateral"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacidade da barra lateral"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opacitatea barei laterale"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Непрозрачность боковой панели"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Patejdukshmëria e shiritit anësor"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sidofältets opacitet"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kenar çubuğu opaklığı"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Непрозорість бічної панелі"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "边栏不透明度"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "側邊欄不透明度"
+          }
+        }
+      }
+    },
     "Sidebar transparency" : {
       "comment" : "Shown by AppearanceSettingsView.",
       "localizations" : {
@@ -143635,6 +143783,154 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "查查你家街道的歷史。"
+          }
+        }
+      }
+    },
+    "Lower lets more show through. At 100% the sidebar is exactly your theme’s color." : {
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Čím nižší, tím víc prosvítá. Při 100 % má postranní panel přesně barvu motivu."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavere lader mere skinne igennem. Ved 100 % har sidepanelet præcis temaets farve."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Je niedriger, desto mehr scheint durch. Bei 100 % hat die Seitenleiste genau die Farbe des Themas."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Όσο χαμηλότερη, τόσο περισσότερα φαίνονται από πίσω. Στο 100% η πλαϊνή στήλη έχει ακριβώς το χρώμα του θέματος."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuanto más baja, más se ve a través. Al 100 %, la barra lateral tiene exactamente el color del tema."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mitä pienempi, sitä enemmän näkyy läpi. 100 prosentissa sivupalkki on täsmälleen teeman värinen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Plus elle est basse, plus on voit à travers. À 100 %, la barre latérale a exactement la couleur du thème."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minél kisebb, annál több tetszik át. 100%-nál az oldalsáv pontosan a téma színét kapja."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Più è bassa, più si vede attraverso. Al 100% la barra laterale ha esattamente il colore del tema."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "低くするほど後ろが透けて見えます。100%では、サイドバーはテーマの色そのままになります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "낮출수록 뒤가 더 많이 비쳐 보입니다. 100%에서는 사이드바가 테마 색상 그대로 표시됩니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lavere lar mer skinne gjennom. Ved 100 % har sidefeltet nøyaktig temaets farge."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hoe lager, hoe meer erdoorheen schijnt. Bij 100% heeft de zijbalk precies de kleur van het thema."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Im niższe, tym więcej prześwituje. Przy 100% pasek boczny ma dokładnie kolor motywu."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto menor, mais aparece através dela. Em 100%, a barra lateral fica exatamente na cor do tema."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quanto mais baixa, mais se vê através dela. A 100%, a barra lateral fica exatamente na cor do tema."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cu cât e mai mică, cu atât se vede mai mult prin ea. La 100%, bara laterală are exact culoarea temei."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Чем ниже, тем больше видно насквозь. При 100 % панель точно цвета темы."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sa më e ulët, aq më shumë duket përmes tij. Në 100%, shiriti anësor ka saktësisht ngjyrën e temës."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lägre låter mer synas igenom. Vid 100 % har sidofältet exakt temats färg."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Azaldıkça arkadan daha çok şey görünür. %100’de kenar çubuğu tam olarak temanın rengindedir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Що нижча, то більше видно наскрізь. За 100 % панель точно кольору теми."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "数值越低，透出的内容越多。设为 100% 时，边栏与主题颜色完全一致。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "數值越低，透出的內容越多。設為 100% 時，側邊欄與主題顏色完全一致。"
           }
         }
       }
