@@ -2,7 +2,7 @@ import NimbraCore
 import SwiftUI
 
 /// 08 · Settings · Appearance: the theme (this iPhone's, light or dark, for the whole app)
-/// and its colours, those of labels' icons, whether the sidebar is glass (where there is one), what Inbox zero shows
+/// and its colours, those of labels' icons, how see-through the sidebar is (where there is one), what Inbox zero shows
 /// (the sun and the moon, or Classic), the layout (the size of mail text, Inbox type, the
 /// order of a conversation, the subject's line in a list, account colours, senders' pictures)
 /// and how mail is shown: its original formatting, dark emails, remote images, and when a
@@ -42,8 +42,11 @@ struct AppearanceSettingsView: View {
             if hasSidebar {
                 GroupCard {
                     SettingsToggleRow(title: Text("Sidebar transparency"), icon: .sidebar, divider: false, isOn: $sidebarTransparency)
+                    if sidebarTransparency { SidebarOpacityRow() }
                 }
-                GroupFootnote("Off, the sidebar is exactly your theme’s color.")
+                GroupFootnote(sidebarTransparency
+                    ? "Lower lets more show through. At 100% the sidebar is exactly your theme’s color."
+                    : "Off, the sidebar is exactly your theme’s color.")
             }
 
             SectionHeader("INBOX ZERO")
@@ -148,5 +151,27 @@ private extension Binding<LabelIcons> {
             get: { wrappedValue.shown(in: theme) },
             set: { wrappedValue = .picked($0, in: theme) }
         )
+    }
+}
+
+/// How much of the theme's colour is over what shows through the sidebar, in percent.
+private struct SidebarOpacityRow: View {
+    @AppStorage(SidebarLook.opacityKey) private var opacity = SidebarLook.opacityByDefault
+
+    private var percent: Text { Text((Double(opacity) / 100).formatted(.percent.precision(.fractionLength(0)))) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ListRow(Text("Sidebar opacity"), icon: .layers) { ListRowValue(percent).monospacedDigit() }
+                .accessibilityHidden(true)
+            Slider(
+                value: Binding { Double(opacity) } set: { opacity = Int($0.rounded()) },
+                in: Double(SidebarLook.opacities.lowerBound) ... Double(SidebarLook.opacities.upperBound)
+            ) { Text("Sidebar opacity") }
+                .tint(Color.accent)
+                .accessibilityValue(percent)
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+        }
     }
 }

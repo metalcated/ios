@@ -29,6 +29,7 @@ struct DevicePreferencesTests {
         chosen.themeColors = .nord
         chosen.labelIcons = .oneColor
         chosen.sidebarTransparency = false
+        chosen.sidebarOpacity = 45
         chosen.inboxType = .starredFirst
         chosen.accountColors = true
         chosen.inboxZero = .classic
@@ -69,6 +70,7 @@ struct DevicePreferencesTests {
         #expect(ios["themeColors"] as? String == "nord")
         #expect(ios["labelIcons"] as? String == "one_color")
         #expect(ios["sidebarTransparency"] as? Bool == false)
+        #expect(ios["sidebarOpacity"] as? Int == 45)
         #expect(ios["inboxType"] as? String == "starred-first")
         #expect(ios["accountColors"] as? Bool == true)
         #expect(ios["inboxZero"] as? String == "classic")
@@ -116,7 +118,7 @@ struct DevicePreferencesTests {
         let current = chosen(in: to)
         current.save(to: to.deviceDefaults)
         let bad = ios(#"""
-        {"appearance":"purple","themeColors":7,"labelIcons":"plaid","sidebarTransparency":1,"inboxType":true,"accountColors":1,"inboxZero":null,
+        {"appearance":"purple","themeColors":7,"labelIcons":"plaid","sidebarTransparency":1,"sidebarOpacity":5,"inboxType":true,"accountColors":1,"inboxZero":null,
          "swipes":{"right":"explode","left":5,"leftFull":["trash"]},"usageCounts":"yes",
          "snoozeTime":99999,"snoozeOnlyIfNoReply":0,"notificationButtons":["done","bogus"],
          "notificationSound":"siren.caf","accountNotifications":{"ana@outlook.com":"on"}}

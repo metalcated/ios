@@ -20,13 +20,23 @@ struct SidebarLookTests {
         #expect(!SidebarLook.hasSidebar(window: CGSize(width: 466, height: 678), isPhone: true))
     }
 
-    @Test func theSidebarIsGlassUntilTurnedOff() throws {
+    @Test func theSidebarIsSeeThroughUntilTurnedOff() throws {
         let defaults = try #require(UserDefaults(suiteName: "SidebarLookTests"))
         defaults.removePersistentDomain(forName: "SidebarLookTests")
         #expect(DevicePreferences(defaults: defaults).sidebarTransparency)
         defaults.set(false, forKey: SidebarLook.transparencyKey)
         #expect(!DevicePreferences(defaults: defaults).sidebarTransparency)
+        // Its opacity waits for when it is turned on.
+        #expect(DevicePreferences(defaults: defaults).sidebarOpacity == SidebarLook.opacityByDefault)
+        defaults.set(40, forKey: SidebarLook.opacityKey)
+        #expect(DevicePreferences(defaults: defaults).sidebarOpacity == 40)
         defaults.removePersistentDomain(forName: "SidebarLookTests")
+    }
+
+    /// As on the Mac: never so clear that the sidebar is gone, and whole at 100%.
+    @Test(arguments: [(-5, 0.1), (0, 0.1), (10, 0.1), (37, 0.37), (88, 0.88), (100, 1), (400, 1)])
+    func theOpacityStaysInItsRange(_ percent: Int, _ drawn: Double) {
+        #expect(SidebarLook.opacity(percent) == drawn)
     }
 
     /// Off, the sidebar is the theme's own colour and nothing shows through: the asset
