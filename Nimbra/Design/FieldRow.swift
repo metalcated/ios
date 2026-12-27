@@ -2,16 +2,23 @@ import SwiftUI
 
 /// The kit’s Field Row: a labelled text field in a grouped card. The label is 96 wide (wider, up to 150, when a label in the card needs it, so it stays on one line) in
 /// Subhead; the value is Body, its placeholder faint; an optional accessory (the eye that
-/// shows a password) at the end. A hairline above every row but the first.
+/// shows a password) at the end. A hairline above every row but the first. The label is over
+/// the value where beside it would leave no room: at the accessibility text sizes, or for a
+/// value that is always long (`stacked`).
 struct FieldRow<Field: View, Accessory: View>: View {
     let label: LocalizedStringKey
     let divider: Bool
+    let stacked: Bool
     let field: Field
     let accessory: Accessory
 
-    init(_ label: LocalizedStringKey, divider: Bool, @ViewBuilder field: () -> Field, @ViewBuilder accessory: () -> Accessory = { EmptyView() }) {
+    init(
+        _ label: LocalizedStringKey, divider: Bool, stacked: Bool = false, @ViewBuilder field: () -> Field,
+        @ViewBuilder accessory: () -> Accessory = { EmptyView() }
+    ) {
         self.label = label
         self.divider = divider
+        self.stacked = stacked
         self.field = field()
         self.accessory = accessory()
     }
@@ -22,13 +29,16 @@ struct FieldRow<Field: View, Accessory: View>: View {
     @ScaledMetric(relativeTo: .subheadline) private var widestLabel: CGFloat = 150
     /// The widest label in the card, on one line: every row's field starts at the same place.
     @Environment(\.fieldLabelWidth) private var cardLabelWidth
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        HStack(spacing: 12) {
+        let stacks = stacked || dynamicTypeSize.isAccessibilitySize
+        let layout = stacks ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4)) : AnyLayout(HStackLayout(spacing: 12))
+        layout {
             Text(label)
                 .nimbraText(.subhead)
                 .foregroundStyle(Color.textTertiary)
-                .frame(width: min(max(labelWidth, cardLabelWidth), widestLabel), alignment: .leading)
+                .frame(width: stacks ? nil : min(max(labelWidth, cardLabelWidth), widestLabel), alignment: .leading)
                 .background(alignment: .leading) {
                     // The label's width on one line, for the card to line its rows up by.
                     Text(label)
@@ -40,12 +50,14 @@ struct FieldRow<Field: View, Accessory: View>: View {
                         })
                 }
                 .accessibilityHidden(true)
-            field
-                .nimbraText(.body)
-                .foregroundStyle(Color.textPrimary)
-                .tint(Color.accent)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            accessory
+            HStack(spacing: 12) {
+                field
+                    .nimbraText(.body)
+                    .foregroundStyle(Color.textPrimary)
+                    .tint(Color.accent)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                accessory
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 13)

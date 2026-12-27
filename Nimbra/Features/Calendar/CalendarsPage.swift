@@ -147,7 +147,7 @@ private struct SourceGroup: View {
                 if source.origin != .device, !(isLink && calendars.count == 1) {
                     CalendarOptions(name: source.shownName) {
                         if let again = source.again {
-                            Button { app.startAdding(again) } label: { Label { Text(again.signsIn) } icon: { Icon(.key) } }
+                            Button { app.startAdding(again) } label: { Label { Text(again.signsIn) } icon: { Icon(again.icon) } }
                             if source.oneCalendar {
                                 Button { Task { await app.showWholeCalendarAccount(source.id, on: again) } } label: {
                                     Label { Text("Show all of its calendars") } icon: { Icon(.calendar) }
@@ -166,7 +166,7 @@ private struct SourceGroup: View {
                 if let problem = source.problem {
                     NoticeRow(icon: problem == .offline ? .wifiOff : .alert, iconColor: .accentAmber, text: Text(verbatim: MailError.calendarMessage(problem)))
                     if problem == .signIn, let again = source.again {
-                        Button { app.startAdding(again) } label: { ListRow(Text(again.signsIn), icon: .key, titleColor: .accent) }
+                        Button { app.startAdding(again) } label: { ListRow(Text(again.signsIn), icon: again.icon, titleColor: .accent) }
                             .buttonStyle(.plain)
                     }
                 }
@@ -203,6 +203,10 @@ private extension CalendarSource {
 private extension AddWay {
     var signsIn: LocalizedStringKey {
         if case .edit = self { "Edit the account" } else { "Sign in again" }
+    }
+
+    var icon: NimbraIcon {
+        if case .edit = self { .pencil } else { .key }
     }
 }
 

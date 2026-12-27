@@ -98,6 +98,8 @@ struct CalendarView: View {
         .padding(.leading, leading?.leadingInset ?? FloatingChrome.margin)
         .padding(.trailing, FloatingChrome.margin)
         .frame(minHeight: FloatingChrome.itemSize)
+        // As the other screens' bars: beyond this the month is cut and the icons leave their circles.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.bottom, 10)
     }
 

@@ -66,10 +66,16 @@ struct CalendarPageBar<Trailing: View>: View {
     let leading: SheetNavBar.Leading
     let action: () -> Void
     let trailing: Trailing
+    /// What is kept free beside the title: two buttons, or the one that is on every page.
+    let titleInset: CGFloat
 
-    init(_ title: Text, leading: SheetNavBar.Leading = .close, action: @escaping () -> Void, @ViewBuilder trailing: () -> Trailing) {
+    init(
+        _ title: Text, leading: SheetNavBar.Leading = .close, titleInset: CGFloat = 104, action: @escaping () -> Void,
+        @ViewBuilder trailing: () -> Trailing
+    ) {
         self.title = title
         self.leading = leading
+        self.titleInset = titleInset
         self.action = action
         self.trailing = trailing()
     }
@@ -86,9 +92,12 @@ struct CalendarPageBar<Trailing: View>: View {
                 .nimbraText(.headline)
                 .foregroundStyle(Color.textPrimary)
                 .lineLimit(1)
-                .padding(.horizontal, 104)
+                .minimumScaleFactor(0.8)
+                .padding(.horizontal, titleInset)
                 .accessibilityAddTraits(.isHeader)
         }
+        // Its height is the buttons': beyond this the title is cut and the icons leave their circles.
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
         .padding(.horizontal, 16)
         .padding(.top, 8)
         .padding(.bottom, 12)
@@ -97,7 +106,7 @@ struct CalendarPageBar<Trailing: View>: View {
 
 extension CalendarPageBar where Trailing == EmptyView {
     init(_ title: Text, leading: SheetNavBar.Leading = .close, action: @escaping () -> Void) {
-        self.init(title, leading: leading, action: action) { EmptyView() }
+        self.init(title, leading: leading, titleInset: 52, action: action) { EmptyView() }
     }
 }
 
