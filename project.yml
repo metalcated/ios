@@ -17,7 +17,8 @@ packages:
   NimbraCore:
     url: https://github.com/metalcated/core
     exactVersion: 0.1.132002
-# The OAuth client ids (Config/OAuth.xcconfig, gitignored) through Config/Shared.xcconfig.
+# The team, the bundle id and the OAuth client ids (Config/OAuth.xcconfig, gitignored)
+# through Config/Shared.xcconfig.
 configFiles:
   Debug: Config/Shared.xcconfig
   Release: Config/Shared.xcconfig
@@ -29,8 +30,9 @@ settings:
     SWIFT_APPROACHABLE_CONCURRENCY: YES
     MARKETING_VERSION: "1.0"
     CURRENT_PROJECT_VERSION: "1"
-    # Signed by Xcode for the team (push, the App Group and the shared Keychain need it).
-    DEVELOPMENT_TEAM: 62TSR9B3L6
+    # Signed by Xcode for the team (push, the App Group and the shared Keychain need it):
+    # DEVELOPMENT_TEAM and NIMBRA_BUNDLE_ID are in Config/Shared.xcconfig, where
+    # Config/Local.xcconfig can replace them.
     CODE_SIGN_STYLE: Automatic
 targets:
   Nimbra:
@@ -50,7 +52,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: Nimbra
-        PRODUCT_BUNDLE_IDENTIFIER: com.riangle.nimbra
+        PRODUCT_BUNDLE_IDENTIFIER: $(NIMBRA_BUNDLE_ID)
         # iPhone and iPad (the iPad's split view: `AppLayout`, `RegularSplitView`).
         TARGETED_DEVICE_FAMILY: "1,2"
         # Push (aps-environment), the App Group and the shared Keychain group.
@@ -88,7 +90,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: NotificationService
-        PRODUCT_BUNDLE_IDENTIFIER: com.riangle.nimbra.NotificationService
+        PRODUCT_BUNDLE_IDENTIFIER: $(NIMBRA_BUNDLE_ID).NotificationService
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_FILE: NotificationService/Info.plist
@@ -107,4 +109,4 @@ targets:
     settings:
       base:
         GENERATE_INFOPLIST_FILE: YES
-        PRODUCT_BUNDLE_IDENTIFIER: com.riangle.nimbra.tests
+        PRODUCT_BUNDLE_IDENTIFIER: $(NIMBRA_BUNDLE_ID).tests

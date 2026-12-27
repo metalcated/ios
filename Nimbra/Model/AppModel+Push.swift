@@ -22,8 +22,10 @@ extension AppModel {
     // MARK: Starting
 
     /// Asks iOS for the APNs token once a run when notifications are allowed (it answers
-    /// through `AppDelegate`), and brings push in line with the settings.
+    /// through `AppDelegate`), and brings push in line with the settings. Nothing in a build
+    /// without a push server.
     func startPush() async {
+        guard pushStore.serverURL != nil else { return }
         if notificationPermission == .allowed, !pushRequested {
             pushRequested = true
             remoteRegistrar.register()

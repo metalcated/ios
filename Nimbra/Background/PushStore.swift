@@ -3,11 +3,11 @@ import NimbraCore
 import Security
 import Synchronization
 
-/// Push's settings for this build: Nimbra's push server, and Gmail's Pub/Sub topic from
-/// Info.plist's `NimbraGmailTopic` (`Config/Push.xcconfig`, not a secret). Without a topic
-/// Gmail accounts are not pushed and stay on the background refresh.
+/// Push's settings for this build: Gmail's Pub/Sub topic from Info.plist's
+/// `NimbraGmailTopic` (`Config/Push.xcconfig`, not a secret). Without a topic Gmail accounts
+/// are not pushed and stay on the background refresh; without a push server
+/// (`PushAddress`) every account does.
 nonisolated enum PushConfig {
-    static let serverURL = "https://push.nimbra.me"
     /// Gmail tells every inbox change (reads and archives too): until Apple grants the
     /// notification filtering entitlement, a Gmail push only wakes the app to check.
     static let gmailMode: GmailPushMode = .background
@@ -33,10 +33,16 @@ nonisolated final class PushStore: @unchecked Sendable {
     // UserDefaults and the Keychain are thread-safe; they are the only state.
     private let defaults: UserDefaults
     let secrets: any SharedSecrets
+    /// The push server; nil in a build that has none, and then nothing is pushed.
+    let serverURL: String?
 
-    init(defaults: UserDefaults = .standard, secrets: any SharedSecrets = KeychainItems()) {
+    init(
+        defaults: UserDefaults = .standard, secrets: any SharedSecrets = KeychainItems(),
+        serverURL: String? = PushAddress.bundled
+    ) {
         self.defaults = defaults
         self.secrets = secrets
+        self.serverURL = serverURL
     }
 
     private enum Key {
@@ -49,19 +55,20 @@ nonisolated final class PushStore: @unchecked Sendable {
     // MARK: The device
 
     /// This device at the push server: its id (a UUID v4) and secret (32 random bytes,
-    /// base64url), made the first time and kept in the Keychain. Nil when the Keychain
-    /// cannot keep them.
+    /// base64url), made the first time and kept in the Keychain. Nil when the build has no
+    /// push server, or the Keychain cannot keep them.
     func server() -> PushServer? {
+        guard let serverURL else { return nil }
         if let id = secrets.data(Key.deviceID).flatMap({ String(data: $0, encoding: .utf8) }),
            let secret = secrets.data(Key.deviceSecret).flatMap({ String(data: $0, encoding: .utf8) }) {
-            return PushServer(url: PushConfig.serverURL, deviceId: id, deviceSecret: secret)
+            return PushServer(url: serverURL, deviceId: id, deviceSecret: secret)
         }
         guard let secret = Self.random(bytes: 32) else { return nil }
         let id = UUID().uuidString.lowercased()
         guard secrets.set(Data(secret.utf8), for: Key.deviceSecret),
               secrets.set(Data(id.utf8), for: Key.deviceID) else { return nil }
         device = nil
-        return PushServer(url: PushConfig.serverURL, deviceId: id, deviceSecret: secret)
+        return PushServer(url: serverURL, deviceId: id, deviceSecret: secret)
     }
 
     /// The server refused the device's key: a new id and secret are made at the next

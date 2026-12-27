@@ -13,5 +13,15 @@ MICROSOFT_CLIENT_ID =
 // from ~/.config/nimbra/build.env, as the Mac's releases); empty, nothing is counted.
 NIMBRA_POSTHOG_KEY =
 
+// Who signs the app, and as what: Nimbra's team and bundle id. The App Group is
+// group.<bundle id>, the Keychain group <team>.<bundle id>, the extension
+// <bundle id>.NotificationService and Microsoft's redirect msauth.<bundle id>://auth.
+// To sign it for a team of your own, set both in Config/Local.xcconfig
+// (docs/development.md, "Signing it yourself").
+DEVELOPMENT_TEAM = 62TSR9B3L6
+NIMBRA_BUNDLE_ID = com.riangle.nimbra
+
 #include "Push.xcconfig"
 #include? "OAuth.xcconfig"
+// Last, so it wins over everything above.
+#include? "Local.xcconfig"

@@ -5,3 +5,9 @@
 // and stay on the background refresh (Microsoft accounts are pushed either way). Nimbra/Info.plist puts it
 // in NimbraGmailTopic, read by Nimbra/Background/PushStore.swift (PushConfig).
 NIMBRA_GMAIL_TOPIC = projects/nimbra-515321/topics/gmail-push
+
+// The push server. It can only push to the app it holds Apple's key for, so a build under
+// another bundle id leaves this empty (Config/Local.xcconfig): nothing is registered there and
+// every account stays on the background refresh. The empty $() keeps the two slashes
+// from starting a comment. In Nimbra/Info.plist as NimbraPushServer.
+NIMBRA_PUSH_SERVER = https:/$()/push.nimbra.me

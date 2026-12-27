@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 /// The Keychain the app and its Notification Service Extension share: the app's own access
-/// group, `$(AppIdentifierPrefix)com.riangle.nimbra` (both targets' `keychain-access-groups`
+/// group, `$(AppIdentifierPrefix)$(NIMBRA_BUNDLE_ID)` (both targets' `keychain-access-groups`
 /// entitlement, read from Info.plist's `NimbraKeychainGroup`). The app's items were always
 /// there, so none moves.
 nonisolated enum SharedKeychain {
