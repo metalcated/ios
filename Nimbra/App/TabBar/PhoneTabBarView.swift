@@ -1,7 +1,8 @@
 import NimbraCore
 import SwiftUI
 
-/// The phone's bar: Inbox, Mailboxes and Compose in one glass pill, and the round Space
+/// The phone's bar: Inbox, Mailboxes, Calendar and Compose (a new event, on the calendar) in
+/// one glass pill, and the round Space
 /// button beside it, the glyph of the Space shown on its wash. A tap on the button folds
 /// the tabs into the open one's icon while the Spaces come out of the button in a row;
 /// pressing it and sliding picks one in a single movement; holding it still, or a Space in
@@ -111,7 +112,7 @@ struct PhoneTabBarView: View {
 
     private func tabsShape(_ geometry: TabBarGeometry, _ progress: CGFloat) -> some View {
         let span = geometry.tabs(progress)
-        let items = TabBarItem.allCases
+        let items = TabBarItem.items(on: tab)
         let open = items.firstIndex(of: .tab(tab)) ?? 0
         return ZStack(alignment: .topLeading) {
             // The open tab's highlight, sliding to the next.
@@ -124,7 +125,7 @@ struct PhoneTabBarView: View {
                     .opacity(TabBarGeometry.early(motion.progress))
             }
             .animation(PhoneTabBar.highlightAnimation, value: tab)
-            ForEach(Array(items.enumerated()), id: \.element) { index, item in
+            ForEach(Array(items.enumerated()), id: \.offset) { index, item in
                 let place = placed(geometry.tab(index, of: items.count, progress), in: span.width)
                 tabButton(item, isOpen: index == open, width: place.width, progress)
                     .offset(x: place.x)
@@ -149,7 +150,7 @@ struct PhoneTabBarView: View {
             } else {
                 switch item {
                 case .tab(let tab): choose(tab)
-                case .compose: compose()
+                case .compose, .newEvent: compose()
                 }
             }
         } label: {
@@ -418,17 +419,20 @@ struct PhoneTabBarView: View {
 }
 
 /// What the pill offers: a tab, or Compose, which opens the composer and is never open
-/// itself.
+/// itself. On the calendar it writes an event instead.
 nonisolated private enum TabBarItem: Hashable {
     case tab(AppTab)
-    case compose
+    case compose, newEvent
 
-    static let allCases: [TabBarItem] = AppTab.allCases.map { .tab($0) } + [.compose]
+    static func items(on tab: AppTab) -> [TabBarItem] {
+        AppTab.allCases.map { .tab($0) } + [tab == .calendar ? .newEvent : .compose]
+    }
 
     var title: Text {
         switch self {
         case .tab(let tab): Text(tab.title)
         case .compose: Text("Compose")
+        case .newEvent: Text("New event")
         }
     }
 
@@ -436,6 +440,7 @@ nonisolated private enum TabBarItem: Hashable {
         switch self {
         case .tab(let tab): tab.icon
         case .compose: .compose
+        case .newEvent: .plus
         }
     }
 }

@@ -23,9 +23,11 @@ struct SidebarView: View {
                             EmptySpaceView(space: space)
                                 .padding(.top, 8)
                             templates
+                            calendar
                         } else {
                             accounts
                             templates
+                            calendar
                             if app.showsEveryAccount {
                                 everyAccount
                             } else if let account = app.account {
@@ -128,6 +130,15 @@ struct SidebarView: View {
             list = .templates
         }
         .padding(.top, 8)
+    }
+
+    // MARK: Calendar
+
+    /// Every calendar's events, whichever account is shown.
+    private var calendar: some View {
+        SidebarRow(icon: .calendar, title: Text("Calendar"), isSelected: list == .calendar) {
+            list = .calendar
+        }
     }
 
     // MARK: Every account

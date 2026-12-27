@@ -14,6 +14,7 @@ import SwiftUI
 ///   notification.
 /// - Inbox zero (07) has no thread column: the list's bar spans the screen and the sky
 ///   spreads behind the sidebar.
+/// - The calendar has the place of the list and the thread, beside the sidebar.
 struct RegularSplitView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -116,7 +117,7 @@ struct RegularSplitView: View {
                         Task { await app.run(action) }
                     }
                     .environment(\.toastAlignment, widths?.toastAlignment(
-                        sidebarDocked: isSidebarDocked, inboxZero: app.isInboxZero(list) && !isThreadFullScreen,
+                        sidebarDocked: isSidebarDocked, inboxZero: (app.isInboxZero(list) || list == .calendar) && !isThreadFullScreen,
                         fullScreen: isThreadFullScreen
                     ) ?? ToastAlignment())
                     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
@@ -151,9 +152,22 @@ struct RegularSplitView: View {
         usesDuoSideReaderToolbar && selection.wrappedValue != nil && (!app.isInboxZero(list) || isThreadFullScreen)
     }
 
+    @ViewBuilder
+    private var columns: some View {
+        if list == .calendar {
+            HStack(spacing: 0) {
+                if isSidebarDocked { sidebarPanel }
+                CalendarView(showsNewEvent: true, leading: isSidebarDocked ? nil : sidebarButton)
+            }
+            .background(Color.bgList.ignoresSafeArea())
+        } else {
+            mailColumns
+        }
+    }
+
     /// The list stays in place at Inbox zero so its pull to refresh continues when mail arrives.
     /// At Inbox zero the list fills the space beside the sidebar, with the sky behind both.
-    private var columns: some View {
+    private var mailColumns: some View {
         let inboxZero = app.isInboxZero(list) && !isThreadFullScreen
         return HStack(spacing: 0) {
             // The sidebar, the list and their separator leave and come back as one, so the
@@ -219,7 +233,7 @@ struct RegularSplitView: View {
         switch list {
         case .inbox: app.inboxKey
         case .listing(let key): key
-        case .scheduled, .templates: nil
+        case .scheduled, .templates, .calendar: nil
         }
     }
 

@@ -35,6 +35,9 @@ struct ListColumn: View {
                         .environment(\.listInset, 8)
                 case .templates:
                     TemplatesView()
+                case .calendar:
+                    // It has the list's place and the thread's (`RegularSplitView`).
+                    EmptyView()
                 }
             }
             .containerBackground(.clear, for: .navigation)
@@ -72,7 +75,7 @@ struct ListColumn: View {
         switch list {
         case .inbox: app.inboxKey
         case .listing(let key): key
-        case .scheduled, .templates: nil
+        case .scheduled, .templates, .calendar: nil
         }
     }
 
@@ -80,7 +83,7 @@ struct ListColumn: View {
     private var hasMore: Bool {
         switch list {
         case .inbox, .listing: true
-        case .scheduled, .templates: false
+        case .scheduled, .templates, .calendar: false
         }
     }
 
@@ -192,6 +195,8 @@ struct ListColumn: View {
             return String(localized: "Scheduled")
         case .templates:
             return String(localized: "Templates")
+        case .calendar:
+            return String(localized: "Calendar")
         }
     }
 
@@ -211,7 +216,7 @@ struct ListColumn: View {
         case .scheduled(let scheduled):
             guard let account = scheduled.account else { return Text("All accounts") }
             return Text(verbatim: app.account(account)?.name ?? "")
-        case .templates:
+        case .templates, .calendar:
             return Text("All accounts")
         }
     }

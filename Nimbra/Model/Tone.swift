@@ -77,7 +77,7 @@ nonisolated enum Tone: CaseIterable, Hashable, Sendable {
     }
 }
 
-private extension Color {
+extension Color {
     nonisolated init(hex: UInt32) {
         self.init(
             red: Double((hex >> 16) & 0xFF) / 255,

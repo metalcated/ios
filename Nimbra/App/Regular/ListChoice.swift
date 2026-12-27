@@ -2,7 +2,7 @@ import SwiftUI
 
 /// What the list column shows beside the sidebar: the inbox of the account shown (its
 /// split inbox category, `app.split`), another mailbox's list, the Scheduled list or the
-/// mail templates.
+/// mail templates; or the calendar, in place of the list and the thread.
 nonisolated enum ListChoice: Hashable, Sendable {
     case inbox
     case listing(ListingKey)
@@ -10,6 +10,7 @@ nonisolated enum ListChoice: Hashable, Sendable {
     case scheduled(ScheduledList)
     /// A tap starts a message, in Compose too.
     case templates
+    case calendar
 }
 
 extension AppModel {
@@ -18,7 +19,7 @@ extension AppModel {
         switch choice {
         case .inbox: inboxFilter.apply(inboxThreads)
         case .listing(let key): listings[key]?.threads ?? []
-        case .scheduled, .templates: []
+        case .scheduled, .templates, .calendar: []
         }
     }
 
@@ -27,7 +28,7 @@ extension AppModel {
         switch choice {
         case .inbox: !isInEmptySpace && inboxThreads.isEmpty && inboxListing?.isListed != true
         case .listing(let key): (listings[key]?.threads ?? []).isEmpty && listings[key]?.isListed != true
-        case .scheduled, .templates: false
+        case .scheduled, .templates, .calendar: false
         }
     }
 
@@ -39,7 +40,7 @@ extension AppModel {
         case .inbox: isInEmptySpace || (inboxThreads.isEmpty && inboxListing?.isListed == true && waitingMail(in: inboxKey).isEmpty)
         case .listing(let key):
             key == .allInboxes && (listings[key]?.threads ?? []).isEmpty && listings[key]?.isListed == true && waitingMail(in: key).isEmpty
-        case .scheduled, .templates: false
+        case .scheduled, .templates, .calendar: false
         }
     }
 }

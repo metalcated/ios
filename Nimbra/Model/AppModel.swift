@@ -142,6 +142,16 @@ final class AppModel {
     /// Bumped by each read of them: an older read keeps nothing it brings.
     @ObservationIgnored var templatesRevision = 0
 
+    // MARK: Calendar (`AppModel+Calendar`)
+
+    var calendar = CalendarState()
+    /// How many times the events were read: a read that ends after a later one keeps nothing.
+    @ObservationIgnored var calendarReads = 0
+    /// When the calendars last began to sync.
+    @ObservationIgnored var calendarSyncedAt = Date.distantPast
+    /// What waits for the calendar's sheet to be gone: two sheets cannot trade places at once.
+    @ObservationIgnored var afterCalendarSheet: AfterCalendarSheet?
+
     // MARK: Compose
 
     /// The message being written, while the composer is up (`AppModel+Compose`).

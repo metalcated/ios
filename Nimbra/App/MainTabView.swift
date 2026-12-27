@@ -1,9 +1,10 @@
 import SwiftUI
 
-/// Inbox and Mailboxes (Snoozed is a mailbox), with the app's own Liquid Glass bar over them
-/// (`PhoneTabBarView`): the two tabs and Compose in a pill, and the Spaces beside it. Compose
-/// opens the composer; it is never a tab of its own. The system's `TabView` keeps each tab's
-/// page and stack, its bar hidden: that one cannot fold into an icon.
+/// Inbox, Mailboxes (Snoozed is a mailbox) and Calendar, with the app's own Liquid Glass bar
+/// over them (`PhoneTabBarView`): the tabs and Compose in a pill, and the Spaces beside it.
+/// Compose opens the composer, or a new event on the calendar; it is never a tab of its own.
+/// The system's `TabView` keeps each tab's page and stack, its bar hidden: that one cannot
+/// fold into an icon.
 struct MainTabView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -69,6 +70,10 @@ struct MainTabView: View {
         .onChange(of: app.activeSpace) { before, _ in
             if !before.isEmpty, !usesFloatingSidebar { navigation.mailboxPath = [] }
         }
+        // A tapped reminder's event is on the calendar, not under the sidebar.
+        .onChange(of: navigation.tab) { _, tab in
+            if tab == .calendar { showsSidebar = false }
+        }
         // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
         // when the tap started the app and the tabs are only now on screen.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
@@ -90,7 +95,7 @@ struct MainTabView: View {
             if bar.isShown || !reduceMotion {
                 PhoneTabBarView(
                     bar: bar, tab: navigation.tab, showsSpaces: showsSpaces, isIconOnly: isIconOnly,
-                    choose: choose, compose: { Task { await app.compose() } }
+                    choose: choose, compose: { Task { await navigation.tab == .calendar ? app.startEvent() : app.compose() } }
                 )
                 .padding(.horizontal, TabBarGeometry.margin)
                 .padding(.leading, alignment.leading)
@@ -116,7 +121,9 @@ struct MainTabView: View {
         }
         // The open tab tapped again: back to its first page, or up to the top.
         if navigation.tab == tab { reselections[tab, default: 0] += 1 }
-        if usesFloatingSidebar {
+        if usesFloatingSidebar, tab == .calendar {
+            navigation.list = .calendar
+        } else if usesFloatingSidebar {
             app.showsEveryAccount = false
             navigation.list = .inbox
         } else {
@@ -162,6 +169,7 @@ struct MainTabView: View {
                 } else {
                     MailboxesView(path: $navigation.mailboxPath)
                 }
+            case .calendar: CalendarView()
             }
         }
         // MARK: Sending
