@@ -72,7 +72,7 @@ nonisolated struct CalendarState: Sendable {
 }
 
 /// What is open over the calendar.
-nonisolated enum CalendarSheet: Sendable {
+nonisolated enum CalendarSheet: Equatable, Sendable {
     /// An event: its row at once, the rest once read.
     case event(EventRow, EventDetails?)
     /// An event being written or changed.
@@ -103,6 +103,11 @@ nonisolated struct AddingCalendar: Equatable, Sendable {
     var refusal: String?
     /// The calendars are on this other server: the password goes there only with a yes.
     var elsewhere: String?
+}
+
+nonisolated extension EventInvitation {
+    /// A calendar here can do something with it; without, the system's is offered as before.
+    var hasUse: Bool { stand != .elsewhere && stand != .nothing }
 }
 
 // MARK: Where events go
@@ -237,6 +242,7 @@ nonisolated enum CalendarLayout {
         let line: Int
 
         var id: String { event.listID }
+        var columns: Range<Int> { from..<from + days }
     }
 
     /// The long events of `days` (side by side, in order), each on the first line that is free.
@@ -258,6 +264,55 @@ nonisolated enum CalendarLayout {
             if line == busy.count { busy.append(shown.upperBound) } else { busy[line] = shown.upperBound }
             return LongPlace(event: event, from: first.distance(to: shown.lowerBound), days: shown.count, line: line)
         }
+    }
+
+    /// A week of the wide month: which events show, each on one of the `lines` under the days'
+    /// numbers, and how many more a day has.
+    struct WeekPlan: Sendable {
+        struct Short: Identifiable, Sendable {
+            let event: EventRow
+            let column: Int
+            let line: Int
+
+            var id: String { "\(column)|\(event.listID)" }
+        }
+
+        struct More: Equatable, Identifiable, Sendable {
+            let column: Int
+            let count: Int
+            let line: Int
+
+            var id: Int { column }
+        }
+
+        var long: [LongPlace] = []
+        var short: [Short] = []
+        var more: [More] = []
+    }
+
+    /// Fills `week`'s days: the long events over them, the others on the lines those leave
+    /// free. A day with more than its lines keeps the last one to say so.
+    static func weekPlan(_ week: [Day], lines: Int, zone: TimeZone = .current, events: (Day) -> [EventRow]) -> WeekPlan {
+        let long = longPlaces(week, zone: zone, events: events)
+        let columns = week.enumerated().map { column, day in
+            let over = long.filter { $0.columns.contains(column) }
+            let taken = Set(over.map(\.line))
+            let short = events(day).filter { !$0.isLong }
+            let free = Array((0...).lazy.filter { !taken.contains($0) }.prefix(short.count))
+            let last = max(over.map(\.line).max() ?? -1, free.last ?? -1)
+            return (over: over, short: Array(zip(short, free)), fits: last < lines ? lines : lines - 1)
+        }
+        var plan = WeekPlan()
+        // One that does not fit on one of its days shows on none: a bar has no gaps.
+        plan.long = long.filter { place in place.columns.allSatisfy { place.line < columns[$0].fits } }
+        let shown = Set(plan.long.map(\.id))
+        for (column, day) in columns.enumerated() {
+            plan.short += day.short.filter { $0.1 < day.fits }.map { WeekPlan.Short(event: $0.0, column: column, line: $0.1) }
+            let hidden = day.over.filter { !shown.contains($0.id) }.map(\.line) + day.short.map(\.1).filter { $0 >= day.fits }
+            guard let first = hidden.min() else { continue }
+            plan.more.append(WeekPlan.More(column: column, count: hidden.count, line: min(first, day.fits)))
+        }
+        return plan
     }
 
     /// The next whole hour of `day` for a new event: from now today, else at nine.

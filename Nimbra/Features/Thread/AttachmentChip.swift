@@ -4,8 +4,9 @@ import UniformTypeIdentifiers
 
 /// A file under a message: its tile, name, kind and size. Tapping it downloads it into a
 /// protected file and opens it in Quick Look (which can share it); holding it offers
-/// Quick Look and Share. A calendar invitation (.ics) opens Add to Calendar instead, the
-/// system's event sheet filled from it (desktop #428), and keeps Quick Look in its menu.
+/// Quick Look and Share. A calendar invitation (.ics) opens what Nimbra's own calendar can do
+/// with it (`InvitationSheet`), or with no calendar for it Add to Calendar, the system's event
+/// sheet filled from it (desktop #428), and keeps Quick Look in its menu.
 struct AttachmentChip: View {
     let attachment: Attachment
     let thread: MailThread.ID
@@ -15,6 +16,10 @@ struct AttachmentChip: View {
     @State private var isDownloading = false
     /// The invitation being added to a calendar, its sheet up.
     @State private var invite: CalendarInvite?
+    /// The invitation a calendar here has a use for, its sheet up.
+    @State private var invitation: OpenInvitation?
+    /// What opens once that sheet is gone.
+    @State private var next: (() -> Void)?
 
     private var isInvite: Bool {
         CalendarInvite.isInvite(name: attachment.name, mime: attachment.mime)
@@ -41,6 +46,12 @@ struct AttachmentChip: View {
             .sheet(isPresented: isAdding) {
                 if let invite { AddToCalendarSheet(invite: invite).ignoresSafeArea() }
             }
+            .sheet(isPresented: isAnswering, onDismiss: runNext) {
+                if let invitation {
+                    let found = Self.event(in: invitation.file)
+                    InvitationSheet(invitation: invitation, elsewhere: found.map { found in { invite = found } }) { next = $0 }
+                }
+            }
     }
 
     /// "PDF", or what an OpenPGP key is rather than "ASC".
@@ -55,6 +66,15 @@ struct AttachmentChip: View {
     /// Add to Calendar is up while there is an invitation to add.
     private var isAdding: Binding<Bool> {
         Binding { invite != nil } set: { if !$0 { invite = nil } }
+    }
+
+    private var isAnswering: Binding<Bool> {
+        Binding { invitation != nil } set: { if !$0 { invitation = nil } }
+    }
+
+    private func runNext() {
+        next?()
+        next = nil
     }
 
     private var chip: some View {
@@ -97,8 +117,8 @@ struct AttachmentChip: View {
         }
     }
 
-    /// Downloads the invitation and opens Add to Calendar with its event; a file with no
-    /// event in it opens in Quick Look.
+    /// Downloads the invitation and opens what Nimbra's calendar can do with its events, else
+    /// Add to Calendar with the first; a file with no event in it opens in Quick Look.
     private func addToCalendar() {
         guard !isDownloading else { return }
         isDownloading = true
@@ -106,13 +126,20 @@ struct AttachmentChip: View {
             defer { isDownloading = false }
             // Read from memory: no file is written for it.
             guard let data = await app.attachmentData(attachment, in: thread) else { return }
-            let text = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .isoLatin1)
-            if let found = text.flatMap(CalendarInvite.parse) {
+            let events = await app.invitations(in: data)
+            if events.contains(where: \.hasUse) {
+                invitation = OpenInvitation(file: data, events: events, account: thread.account)
+            } else if let found = Self.event(in: data) {
                 invite = found
             } else if let url = app.attachmentFile(data, of: attachment, in: thread) {
                 preview(url)
             }
         }
+    }
+
+    private static func event(in file: Data) -> CalendarInvite? {
+        let text = String(data: file, encoding: .utf8) ?? String(data: file, encoding: .isoLatin1)
+        return text.flatMap(CalendarInvite.parse)
     }
 
     /// The file for the share sheet, downloaded when it is shared; one of an encrypted message

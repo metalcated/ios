@@ -10,7 +10,7 @@ import SwiftUI
 ///
 /// The Sidebar button over the thread hides the list (and the tab bar with it) for the
 /// thread alone, its text in a 560 pt column centred on the screen. On Mailboxes, the
-/// thread's side lists the chosen mailbox.
+/// thread's side lists the chosen mailbox. The calendar has both sides.
 struct DuoSplitView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -36,6 +36,10 @@ struct DuoSplitView: View {
         .onGeometryChange(for: ToastAlignment.self) { proxy in
             .window(leadingInset: proxy.safeAreaInsets.leading, trailingInset: proxy.safeAreaInsets.trailing)
         } action: { windowToastAlignment = $0 }
+        // The calendar has the bar with it.
+        .onChange(of: navigation.tab) { _, tab in
+            if tab == .calendar, !showsList { setList(shown: true) }
+        }
         // A tapped notification's thread opens beside the Inbox.
         .onChange(of: app.notifiedThread, initial: true) { _, notified in
             guard let notified else { return }
@@ -57,7 +61,8 @@ struct DuoSplitView: View {
     private func layout(window: CGSize, posture: DuoPosture) -> some View {
         let listWidth = posture.listWidth(window: window)
         let sky = DuoSky(window: window, posture: posture, isOn: isInboxZero, pull: pulled)
-        if !showsList {
+        let isCalendar = navigation.tab == .calendar
+        if !showsList, !isCalendar {
             detail(window: window, sky: sky, origin: .zero)
                 // Its actions stay on the right half, where they are beside the list.
                 .environment(\.threadActionsLeading, posture == .landscape ? listWidth + 1 : 0)
@@ -66,9 +71,11 @@ struct DuoSplitView: View {
             case .landscape:
                 HStack(spacing: 0) {
                     tabs(showsToast: false) { column($0, sky: sky) }
-                        .frame(width: listWidth)
-                    divider
-                    detail(window: window, sky: sky, origin: CGPoint(x: listWidth + 1, y: 0))
+                        .frame(width: isCalendar ? nil : listWidth)
+                    if !isCalendar {
+                        divider
+                        detail(window: window, sky: sky, origin: CGPoint(x: listWidth + 1, y: 0))
+                    }
                 }
                 .overlay(alignment: .bottom) {
                     if let toast = app.windowToast {
@@ -78,7 +85,7 @@ struct DuoSplitView: View {
                         ToastView(toast: toast, bottomGap: ToastView.gapAboveBar + 62) { action in
                             Task { await app.run(action) }
                         }
-                        .environment(\.toastAlignment, isInboxZero ? windowToastAlignment : ToastAlignment(shift: listWidth + 1))
+                        .environment(\.toastAlignment, isInboxZero || isCalendar ? windowToastAlignment : ToastAlignment(shift: listWidth + 1))
                         .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { toastTop = $0 }
                         .id(toast.id)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -90,13 +97,13 @@ struct DuoSplitView: View {
                 tabs { tab in
                     // At Inbox zero the sky fills both columns. Let the list be pulled
                     // across that same space, while its header and chips keep their place.
-                    let fillsInbox = isInboxZero && navigation.inboxThread == nil
+                    let fillsScreen = tab == .calendar || (isInboxZero && navigation.inboxThread == nil)
                     HStack(spacing: 0) {
                         column(tab, sky: sky, headerWidth: listWidth)
-                            .frame(width: fillsInbox ? nil : listWidth)
+                            .frame(width: fillsScreen ? nil : listWidth)
                             .environment(\.inboxHeaderIsNarrow, true)
                             .environment(\.inboxHeaderTitleLeads, true)
-                        if !fillsInbox {
+                        if !fillsScreen {
                             divider
                             // The tab's own sky shows through (below).
                             detail(window: window, sky: DuoSky(window: window, posture: posture, isOn: false, isClear: isInboxZero), origin: .zero)
@@ -129,8 +136,9 @@ struct DuoSplitView: View {
 
     // MARK: Tabs
 
-    /// Inbox and Mailboxes in the system's Liquid Glass tab bar, and Compose beside it, as
-    /// on the iPhone (`MainTabView`), around what `content` shows for a tab.
+    /// Inbox, Mailboxes and Calendar in the system's Liquid Glass tab bar, and Compose (a new
+    /// event, on the calendar) beside it, as on the iPhone (`MainTabView`), around what
+    /// `content` shows for a tab.
     private func tabs<Content: View>(showsToast: Bool = true, @ViewBuilder content: @escaping (AppTab) -> Content) -> some View {
         TabView(selection: Binding {
             DuoTabChoice.tab(navigation.tab)
@@ -142,7 +150,7 @@ struct DuoSplitView: View {
                     navigation.mailbox = .allInboxes
                 }
             case .compose:
-                Task { await app.compose() }
+                Task { await navigation.tab == .calendar ? app.startEvent() : app.compose() }
             }
         }) {
             ForEach(AppTab.allCases) { tab in
@@ -156,7 +164,11 @@ struct DuoSplitView: View {
             Tab(value: DuoTabChoice.compose, role: .search) {
                 Color.clear
             } label: {
-                Label { Text("Compose") } icon: { Image(NimbraIcon.compose.rawValue) }
+                if navigation.tab == .calendar {
+                    Label { Text("New event") } icon: { Image(NimbraIcon.plus.rawValue) }
+                } else {
+                    Label { Text("Compose") } icon: { Image(NimbraIcon.compose.rawValue) }
+                }
             }
         }
         .tabBarMinimizeBehavior(.onScrollDown)
@@ -179,6 +191,7 @@ struct DuoSplitView: View {
                 .environment(\.opensMailbox) { page in
                     if navigation.mailboxPath.first != page { navigation.mailboxPath = [page] }
                 }
+        case .calendar: CalendarView()
         }
     }
 
@@ -246,6 +259,7 @@ struct DuoSplitView: View {
             } else {
                 sky.at(origin)
             }
+        case .calendar: EmptyView()
         }
     }
 

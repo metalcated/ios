@@ -164,6 +164,32 @@ nonisolated enum CalendarWords {
         return minutes == 1 ? String(localized: "1 minute before") : String(localized: "\(minutes) minutes before")
     }
 
+    // MARK: Time zones
+
+    /// The city a time zone is named after: "New York".
+    static func city(ofZone id: String) -> String {
+        (id.split(separator: "/").last.map(String.init) ?? id).replacing("_", with: " ")
+    }
+
+    /// Its name in the device's language: "Eastern Time".
+    static func name(ofZone id: String) -> String {
+        TimeZone(identifier: id)?.localizedName(for: .generic, locale: .current) ?? id
+    }
+
+    /// The time zones whose city or name has every word of `query`, each named after a city:
+    /// "Etc/GMT+3" and the old names such as "US/Eastern" are left out.
+    static func zones(matching query: String) -> [String] {
+        let words = query.lowercased().split(separator: " ")
+        guard !words.isEmpty else { return [] }
+        return TimeZone.knownTimeZoneIdentifiers.filter { id in
+            guard let area = id.split(separator: "/").first.map(String.init), continents.contains(area) else { return false }
+            let text = "\(id) \(city(ofZone: id)) \(name(ofZone: id))".lowercased()
+            return words.allSatisfy { text.contains($0) }
+        }
+    }
+
+    private static let continents: Set<String> = ["Africa", "America", "Antarctica", "Asia", "Atlantic", "Australia", "Europe", "Indian", "Pacific"]
+
     // MARK: Answers
 
     static func answer(_ answer: EventAnswer) -> String {

@@ -162,11 +162,62 @@ struct CalendarLayoutTests {
         #expect(places.map(\.line) == [0, 1, 0])
     }
 
+    // MARK: The wide month's weeks
+
+    private func plan(_ events: [EventRow], lines: Int) -> CalendarLayout.WeekPlan {
+        let all = CalendarLayout.byDay(events, in: day...day.adding(6), zone: zone)
+        return CalendarLayout.weekPlan((0..<7).map { day.adding($0) }, lines: lines, zone: zone) { all[$0] ?? [] }
+    }
+
+    @Test func shortEventsTakeTheLinesLongOnesLeave() {
+        let trip = whole("trip", day, day.adding(1))
+        let week = plan([trip, event("one", at(day, 9), at(day, 10)), event("two", at(day, 11), at(day, 12))], lines: 3)
+        #expect(week.long.map(\.line) == [0])
+        #expect(week.short.map(\.line) == [1, 2])
+        #expect(week.more.isEmpty)
+    }
+
+    @Test func aDayWithMoreThanItsLinesSaysHowMany() {
+        let events = (0..<5).map { event("\($0)", at(day, 9 + $0), at(day, 10 + $0)) }
+        let week = plan(events, lines: 3)
+        #expect(week.short.map(\.event.title) == ["0", "1"])
+        #expect(week.more == [.init(column: 0, count: 3, line: 2)])
+        #expect(plan(Array(events.prefix(3)), lines: 3).more.isEmpty)
+    }
+
+    @Test func aLongEventThatDoesNotFitOneOfItsDaysIsCountedOnAll() {
+        let first = whole("first", day, day)
+        let second = whole("second", day, day)
+        let long = whole("third", day, day.adding(1))
+        let other = event("short", at(day, 9), at(day, 10))
+        // The third is on the first line: it is the longest. The first day has four for two lines.
+        let week = plan([first, second, long, other], lines: 2)
+        #expect(week.long.map(\.event.title) == ["third"])
+        #expect(week.more == [.init(column: 0, count: 3, line: 1)])
+        // With no line to spare, not even that one shows, and both days say so.
+        let none = plan([first, second, long, other], lines: 1)
+        #expect(none.long.isEmpty)
+        #expect(none.more == [.init(column: 0, count: 4, line: 0), .init(column: 1, count: 1, line: 0)])
+    }
+
     // MARK: A new event
 
     @Test func aNewEventIsAtTheNextHourTodayAndAtNineOnAnotherDay() {
         #expect(CalendarLayout.nextStart(on: day, now: at(day, 14, 20)) == at(day, 15))
         #expect(CalendarLayout.nextStart(on: day.adding(1), now: at(day, 14, 20)) == at(day.adding(1), 9))
         #expect(CalendarLayout.nextStart(on: day, now: at(day, 23, 20)) == at(day, 9))
+    }
+
+    // MARK: Time zones
+
+    @Test func aTimeZoneIsFoundByItsCity() {
+        #expect(CalendarWords.city(ofZone: "America/New_York") == "New York")
+        #expect(CalendarWords.city(ofZone: "America/Argentina/Buenos_Aires") == "Buenos Aires")
+        #expect(CalendarWords.zones(matching: "new york").contains("America/New_York"))
+        #expect(CalendarWords.zones(matching: "BERLIN") == ["Europe/Berlin"])
+        #expect(CalendarWords.zones(matching: "  ").isEmpty)
+        #expect(CalendarWords.zones(matching: "nowhere at all").isEmpty)
+        // One named after no city is not offered.
+        #expect(!CalendarWords.zones(matching: "gmt").contains { $0.hasPrefix("Etc/") })
     }
 }

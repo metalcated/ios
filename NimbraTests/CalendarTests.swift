@@ -420,7 +420,13 @@ struct CalendarTests {
     @Test func aChangeAServerRefusedIsSaidOnce() async {
         let (app, _, _) = await shown { $0.refused = [RefusedEventChange(title: "Launch planning", problem: .changed)] }
         #expect(app.calendar.list?.refused.map(\.title) == ["Launch planning"])
+        // Said once nothing else is up.
+        #expect(app.showsRefusedChanges)
+        app.calendar.sheet = .calendars
+        #expect(!app.showsRefusedChanges)
+        app.calendar.sheet = nil
         await app.refusedChangesSeen()
+        #expect(!app.showsRefusedChanges)
         #expect(app.calendar.list?.refused.isEmpty == true)
         await app.readCalendar()
         #expect(app.calendar.list?.refused.isEmpty == true)

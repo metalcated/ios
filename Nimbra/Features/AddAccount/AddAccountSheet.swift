@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The add-account sheet: the providers (09), and another address's setup (10) or the Gmail
-/// form on top of them, or either on its own from Welcome.
+/// form on top of them, or either on its own from Welcome. Only its own Close leaves it: what
+/// is typed is not lost to a tap beside it or a swipe.
 struct AddAccountSheet: View {
     let start: AddAccountStart
     @Environment(AppModel.self) private var app
@@ -29,7 +30,7 @@ struct AddAccountSheet: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color.surfaceRaised)
         .presentationBackground(Color.surfaceRaised)
-        .presentationDragIndicator(.visible)
+        .interactiveDismissDisabled()
         .alert(app.alert?.title ?? "", isPresented: $app.showsAlert, presenting: app.alert) { _ in
             Button("OK", role: .cancel) {}
         } message: { error in

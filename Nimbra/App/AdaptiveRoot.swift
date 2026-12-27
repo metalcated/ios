@@ -10,7 +10,7 @@ struct AdaptiveRoot: View {
     /// Search's toasts, shown over a thread opened from it (the tabs' host is under the sheet).
     @State private var searchToasts = ThreadToastHost()
     @State private var navigation = MailboxNavigation(
-        tab: DemoLaunch.string("Tab") == "mailboxes" ? .mailboxes : .inbox,
+        tab: DemoLaunch.string("Tab") == "mailboxes" ? .mailboxes : DemoLaunch.string("Tab") == "calendar" ? .calendar : .inbox,
         inboxThread: DemoLaunch.string("Open").map { MailThread.ID(account: SampleData.work.id, thread: $0) }
     )
 
@@ -32,6 +32,13 @@ struct AdaptiveRoot: View {
             } else {
                 Color.bgList.ignoresSafeArea()
             }
+        }
+        // A reminder tapped, or an invitation's event opened: the calendar comes in front, in
+        // whichever layout is on screen.
+        .onChange(of: app.calendar.isAskedFor, initial: true) { _, isAskedFor in
+            guard isAskedFor else { return }
+            navigation.list = .calendar
+            app.calendar.isAskedFor = false
         }
         // Search is an app-wide action, even with an empty inbox or when the layout changes.
         // Its own toast host: a thread opened from it shows the toast (Undo send) over its

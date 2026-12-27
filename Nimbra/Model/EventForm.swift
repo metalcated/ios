@@ -145,3 +145,8 @@ final class EventForm: Identifiable {
     /// The guests hear of it: there are some, or were, and the calendar's server tells them.
     var tellsGuests: Bool { !isNew && guestsTold && !(first.guests.isEmpty && draft.guests.isEmpty) }
 }
+
+/// One is only itself: two with the same words are two events.
+nonisolated extension EventForm: Equatable {
+    static func == (one: EventForm, other: EventForm) -> Bool { one === other }
+}

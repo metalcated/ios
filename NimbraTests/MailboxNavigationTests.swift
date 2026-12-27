@@ -168,4 +168,23 @@ struct MailboxNavigationTests {
         navigation.list = .inbox
         #expect(!navigation.showsGatekeeper)
     }
+
+    @Test func theCalendarIsTheSamePlaceInEveryLayout() {
+        let thread = MailThread.ID(account: "g1", thread: "first")
+        var navigation = MailboxNavigation()
+        navigation.list = .listing(.allInboxes)
+        navigation.list = .calendar
+        #expect(navigation.tab == .calendar)
+        #expect(navigation.list == .calendar)
+        #expect(navigation.readerThread == nil)
+        #expect(!navigation.showsGatekeeper)
+        // The mailbox left for it is still open under its own tab.
+        navigation.tab = .mailboxes
+        #expect(navigation.list == .listing(.allInboxes))
+        // A notification's thread opens in the Inbox, never over the calendar.
+        navigation.tab = .calendar
+        navigation.readerThread = thread
+        #expect(navigation.tab == .inbox)
+        #expect(navigation.readerThread == thread)
+    }
 }

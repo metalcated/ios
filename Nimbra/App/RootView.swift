@@ -59,6 +59,7 @@ struct RootView: View {
             guard app.phase == .signedIn else { return }
             await app.loadAccountPhotos()
         }
+        .keepsCalendar()
         // MARK: Notifications
         // Starts over when the snoozes change, to wait for the soonest.
         .task(id: OnTime(isActive: scenePhase == .active, phase: app.phase, snoozed: app.snoozedThreads)) {

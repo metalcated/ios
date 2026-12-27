@@ -54,6 +54,8 @@ its own file:
 | `AppModel+Compose.swift`      | The composer (`Composer`): opening it, drafts saved once typing pauses, signatures, suggestions |
 | `AppModel+ComposeHooks.swift` | What other areas call: `compose`, `startAnswer`, `openDraft`, `openMailto`, `startUnsubscribe`, `catchUpOutbox`, `outboxDeadline` |
 | `AppModel+Templates.swift`    | Mail templates: the list, save (replaces the same name), rename, delete and Undo, what a composer gives and takes |
+| `AppModel+Calendar.swift`     | The calendar: the days shown, events read, written, deleted and answered, search, invitations in an email, syncing, reminders |
+| `AppModel+Calendars.swift`    | The calendars themselves: shown, named and coloured, added (a mail account's, a provider's page, CalDAV, a link, on this device) and removed |
 | `AppModel+Sending.swift`      | Send (held for the undo time, Undo in the toast), waiting for the connection, Send later, the toast (`show(_:undo:)`) |
 | `AppModel+Protection.swift`   | What a message asks to be signed and encrypted with, read before anything is saved or sent; Find key; Send unencrypted |
 | `AppModel+HeldDrafts.swift`   | Closed messages that could not be saved: kept on this iPhone (`HeldDraftStore`), said once, saved when they can be |

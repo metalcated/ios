@@ -19,8 +19,15 @@ extension AppModel {
 
     /// The alert, shown by the root view when no sheet covers it (the sheet shows its own).
     var showsRootAlert: Bool {
-        get { alert != nil && addingAccount == nil && !showsSettings }
+        get { alert != nil && addingAccount == nil && !showsSettings && !showsCalendarSheet }
         set { if !newValue { alert = nil } }
+    }
+
+    /// The notice that a calendar's server would not take changes made here, while nothing else
+    /// is up. Read, it goes (`refusedChangesSeen`).
+    var showsRefusedChanges: Bool {
+        phase == .signedIn && calendar.list?.refused.isEmpty == false && calendar.sheet == nil && alert == nil
+            && composer == nil && addingAccount == nil && !showsSettings && !isSearching && !isAskingForNotifications
     }
 
     /// The toast Settings shows over its pages: only what its filters say. Any other (Undo

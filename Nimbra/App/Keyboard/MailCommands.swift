@@ -23,11 +23,11 @@ extension FocusedValues {
 }
 
 extension AppModel {
-    /// Nothing covers the mail (Compose, Search, Settings, adding an account, an alert):
+    /// Nothing covers the mail (Compose, Search, Settings, adding an account, an event, an alert):
     /// the keyboard's mail shortcuts apply. Under a sheet, its keys are its own.
     var mailIsInFront: Bool {
         phase == .signedIn && composer == nil && !isSearching && !showsSettings && addingAccount == nil
-            && !isAskingForNotifications && alert == nil
+            && !isAskingForNotifications && calendar.sheet == nil && alert == nil
     }
 }
 
