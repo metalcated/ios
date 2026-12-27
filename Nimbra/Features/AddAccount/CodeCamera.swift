@@ -59,6 +59,7 @@ final class CodeReader: NSObject {
     /// Keeps the picture upright as an iPad turns.
     private var upright: AVCaptureDevice.RotationCoordinator?
     private var turns: NSKeyValueObservation?
+    private weak var picture: AVCaptureVideoPreviewLayer?
 
     init(saw: @escaping (String) -> Void) {
         self.saw = saw
@@ -77,14 +78,17 @@ final class CodeReader: NSObject {
         picture.videoGravity = .resizeAspectFill
         let upright = AVCaptureDevice.RotationCoordinator(device: camera, previewLayer: picture)
         self.upright = upright
-        turns = upright.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) { [weak picture] _, change in
+        self.picture = picture
+        turns = upright.observe(\.videoRotationAngleForHorizonLevelPreview, options: [.initial, .new]) { [weak self] _, change in
             guard let angle = change.newValue else { return }
-            Task { @MainActor in
-                guard let connection = picture?.connection, connection.isVideoRotationAngleSupported(angle) else { return }
-                connection.videoRotationAngle = angle
-            }
+            Task { @MainActor [weak self] in self?.turn(to: angle) }
         }
         queue.async { [session] in session.startRunning() }
+    }
+
+    private func turn(to angle: CGFloat) {
+        guard let connection = picture?.connection, connection.isVideoRotationAngleSupported(angle) else { return }
+        connection.videoRotationAngle = angle
     }
 
     func stop() {

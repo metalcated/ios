@@ -202,6 +202,8 @@ nonisolated final class FakeEngine: MailEngine {
         }
         /// What `appPasswordProvider` answers, by account.
         var appPasswords: [String: AppPasswordProvider] = [:]
+        /// Accounts with no sign-in: a refresh or a check of one is refused, as the engine's is.
+        var signedOut: Set<String> = []
         // MARK: Account settings
         /// What `roleFolders` answers, by account.
         var roleFolders: [String: [RoleFolder]] = [:]
@@ -296,6 +298,10 @@ nonisolated final class FakeEngine: MailEngine {
             state.failures[method] = times > 1 ? (error, times - 1) : nil
             throw error
         }
+    }
+
+    private func refuseSignedOut(_ accountId: String) throws {
+        if state.withLock({ $0.signedOut.contains(accountId) }) { throw NimbraError.SignedOut(accountId: accountId) }
     }
 
     // MARK: Setup
@@ -598,6 +604,7 @@ nonisolated final class FakeEngine: MailEngine {
         gate?.wait()
         if state.withLock({ $0.accounts.first { $0.id == accountId }?.off ?? false }) { throw Self.turnedOff }
         try record("refresh \(accountId)", "refreshMailbox")
+        try refuseSignedOut(accountId)
         return state.withLock { state in
             let page = state.fresh[key] ?? ThreadPage(threads: state.cached[key] ?? [], nextPage: nil)
             state.cached[key] = page.threads
@@ -773,6 +780,7 @@ nonisolated final class FakeEngine: MailEngine {
 
     func checkForChanges(accountId: String, cursor: String?) throws -> SyncResult {
         try record("check \(accountId) \(cursor ?? "-")", "checkForChanges")
+        try refuseSignedOut(accountId)
         let delay = state.withLock { $0.checkDelayByAccount[accountId] ?? $0.checkDelay }
         if delay > 0 { Thread.sleep(forTimeInterval: delay) }
         return state.withLock { state in

@@ -44,6 +44,7 @@ struct ComputerScanTests {
             state.backupReview = BackupReview(accounts: [], added: ["ana@example.org", "ben@gmail.com"], missing: ["old@outlook.com"])
             state.backupKind = .imap
             state.appPasswords = ["added-ben@gmail.com": .google]
+            state.signedOut = ["added-ben@gmail.com"]
             state.phoneSignIns = { id in
                 PhoneSignIns(accounts: [id("ana@example.org")].compactMap(\.self), calendars: ["c1"], calendarsToSignIn: [], calendarsLeftOut: ["ben@gmail.com"])
             }
@@ -65,7 +66,7 @@ struct ComputerScanTests {
         let offer = try #require(offer(scan))
         #expect(offer.isSignedIn("Ana@Example.org"))
         #expect(!offer.isSignedIn("ben@gmail.com"))
-        #expect(offer.calendars == ["Family"])
+        #expect(offer.calendars == [PhoneCalendar(name: "Family", signedIn: true), PhoneCalendar(name: "ben@gmail.com", signedIn: false)])
         // Nothing is here before Add.
         #expect(app.accounts.isEmpty)
         #expect(!engine.calls.contains("importSettingsBackup"))
@@ -177,6 +178,8 @@ private nonisolated final class FakeComputer: PhoneSetup, @unchecked Sendable {
 
     override func number() -> String? { state.withLock { $0.isAsking ? "482 913" : nil } }
     override func signedIn() -> [String] { ["ana@example.org"] }
-    override func calendars() -> [String] { ["Family"] }
+    override func calendars() -> [PhoneCalendar] {
+        [PhoneCalendar(name: "Family", signedIn: true), PhoneCalendar(name: "ben@gmail.com", signedIn: false)]
+    }
     override func cancel() { state.withLock { $0.isCancelled = true } }
 }

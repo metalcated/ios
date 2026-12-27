@@ -211,7 +211,8 @@ struct ComputerScanView: View {
                 name: "", bytes: Data(),
                 review: BackupReview(accounts: [], added: [SampleData.work.email, SampleData.personal.email, "ana@gmail.com"], missing: [])
             ),
-            signedIn: [SampleData.work.email, SampleData.personal.email], calendars: ["Family", "Work"]
+            signedIn: [SampleData.work.email, SampleData.personal.email],
+            calendars: [PhoneCalendar(name: "Family", signedIn: true), PhoneCalendar(name: "ana@gmail.com", signedIn: false)]
         )
         switch DemoLaunch.string("ScanDemo") {
         case "number": scan.show(.asking(number: "482 913"))
@@ -250,8 +251,11 @@ private struct ComputerReview: View {
         if !offer.calendars.isEmpty {
             SectionHeader("CALENDARS")
             GroupCard {
-                ForEach(Array(offer.calendars.enumerated()), id: \.offset) { index, name in
-                    ScannedRow(title: name, detail: nil, icon: .calendar, tint: .accent, divider: index > 0)
+                ForEach(Array(offer.calendars.enumerated()), id: \.offset) { index, calendar in
+                    ScannedRow(
+                        title: calendar.name, detail: calendar.signedIn ? nil : Text("Its sign-in can’t come along"),
+                        icon: calendar.signedIn ? .calendar : .key, tint: calendar.signedIn ? .accent : .accentAmber, divider: index > 0
+                    )
                 }
             }
         }

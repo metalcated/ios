@@ -103,8 +103,8 @@ nonisolated struct ComputerOffer: Sendable {
     let settings: PendingBackupImport
     /// The addresses whose sign-ins came with them.
     let signedIn: [String]
-    /// Its calendar accounts and links, by name.
-    let calendars: [String]
+    /// Its calendar accounts and links.
+    let calendars: [PhoneCalendar]
 
     var review: BackupReview { settings.review }
 
