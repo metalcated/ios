@@ -6,12 +6,16 @@ import Synchronization
 /// on disk: the defaults the Mac starts with, and two signatures for the work account.
 nonisolated struct SampleSettings {
     /// The defaults, with the demo launch's `-ReaderImages off`, `-BadgeAllFolders YES` and
-    /// `-NotifyAllFolders YES`.
+    /// `-NotifyAllFolders YES`, and a DNS server of one's own: `-DnsCustom https://…`.
     var preferences: Preferences = {
         var preferences = Preferences.standard
         if DemoLaunch.string("ReaderImages") == "off" { preferences.readerImages = false }
         if DemoLaunch.bool("BadgeAllFolders") { preferences.badgeAllFolders = true }
         if DemoLaunch.bool("NotifyAllFolders") { preferences.notifyAllFolders = true }
+        if let server = DemoLaunch.string("DnsCustom") {
+            preferences.dnsServer = DnsOption.own.id
+            preferences.dnsCustom = server
+        }
         return preferences
     }()
     var signatures: [SignatureInfo] = [
@@ -61,6 +65,18 @@ nonisolated extension SampleEngine {
 
     func setPreferences(preferences: Preferences) throws {
         settings.withLock { $0.preferences = preferences }
+    }
+
+    /// The sample never goes to the network: nothing is known of a server, but for what
+    /// `-DnsCheck answers|unreachable|certificate|not-dns` says of each one picked.
+    func checkDnsServer(address: String) -> DnsServerCheck? {
+        switch DemoLaunch.string("DnsCheck") {
+        case "answers": .answers
+        case "unreachable": .unreachable
+        case "certificate": .badCertificate
+        case "not-dns": .notDns
+        default: nil
+        }
     }
 
     /// The sample mail is not kept on the device: there is nothing to clear.

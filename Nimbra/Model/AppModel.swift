@@ -279,6 +279,8 @@ final class AppModel {
     var addsAccountAfterSettings = false
     /// The engine's preferences, as last read or set (`loadPreferences`).
     var preferences = Preferences.standard
+    /// The server picture lookups ask, while one is picked and checked (`AppModel+Dns`).
+    var dns = DnsState()
     /// The accounts whose mail loads its remote images although Load remote images is off
     /// (`setLoadsImages`), as this iPhone keeps them (`ImageChoices`).
     var imagesIn: Set<Account.ID> = []

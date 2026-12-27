@@ -199,6 +199,9 @@ nonisolated final class FakeEngine: MailEngine {
         var roleFolders: [String: [RoleFolder]] = [:]
         // MARK: The calendar (`FakeEngine+Calendar`)
         var calendar = CalendarFake()
+        // MARK: Encrypted DNS
+        /// What every server asked gives.
+        var dnsCheck: DnsServerCheck? = .answers
         // MARK: Templates (`FakeEngine+Templates`)
         var templateBook = TemplateBook()
         /// The templates in the backup, added by `importSettingsBackup`.
@@ -1072,6 +1075,12 @@ nonisolated final class FakeEngine: MailEngine {
         return state.withLock { $0.files[attachmentId] } ?? Data()
     }
 
+    func checkDnsServer(address: String) -> DnsServerCheck? {
+        state.withLock { state in
+            state.calls.append("checkDns \(address)")
+            return state.dnsCheck
+        }
+    }
     func fetchRemoteImage(url: String) throws -> Data {
         try record("image \(url)", "fetchRemoteImage")
         return Data([0x89, 0x50, 0x4E, 0x47])
