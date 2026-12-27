@@ -159,6 +159,9 @@ nonisolated enum MailError: Error, Equatable, Sendable {
         case .elsewhere: String(localized: "The calendars are on another server.")
         case .noCalendars: String(localized: "There are no calendars there.")
         case .repeat: String(localized: "This account’s calendars cannot repeat an event that way.")
+        case .alreadyHere: String(localized: "That account is here already.")
+        case .changesWait: String(localized: "Some changes have not reached this server yet. Sync first, then change the server.")
+        case .needsPassword: String(localized: "Enter the password for that server.")
         }
     }
 

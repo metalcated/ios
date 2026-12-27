@@ -58,9 +58,11 @@ private extension View {
 
 #if DEBUG
 /// What the calendar opens at launch, for screenshots: `-Tab calendar -CalendarOpen edit`
-/// (`event`, `new`, `calendars`, `add`), in the view `-Calendar.Span week` keeps.
+/// (`event`, `new`, `calendars`, `add`, `account`, `offer`, `none`), in the view
+/// `-Calendar.Span week` keeps.
 private struct CalendarDemo: ViewModifier {
     @Environment(AppModel.self) private var app
+    private static let offer = CalendarMailLogin(accountId: SampleData.work.id, email: SampleData.work.email, provider: .microsoft)
 
     func body(content: Content) -> some View {
         content.task(id: app.phase) {
@@ -75,6 +77,15 @@ private struct CalendarDemo: ViewModifier {
             case "add":
                 app.calendar.sheet = .calendars
                 app.startAdding(.account)
+            case "account":
+                app.calendar.sheet = .calendars
+                app.startAdding(.edit(source: "account", server: "https://caldav.riangle.com", user: SampleData.work.email))
+            case "offer":
+                app.calendar.offers = [Self.offer]
+                app.calendar.sheet = .calendars
+            case "none":
+                app.calendar.list = CalendarList(sources: [], calendars: [], refused: [], updatedMs: nil)
+                app.calendar.offers = [Self.offer]
             default: break
             }
         }

@@ -170,6 +170,9 @@ struct WelcomeView: View {
             ProviderButton(title: "Continue with Microsoft") { signIn(.microsoft) } logo: {
                 MicrosoftLogo()
             }
+            if app.offersMailAlone, !app.isSigningIn {
+                MailAloneOffer { signIn(.microsoft, mailAlone: true) }
+            }
             Button("Use another address") { app.addingAccount = .otherAddress }
                 .nimbraText(.bodyMedium)
                 .foregroundStyle(Color.accent)
@@ -194,8 +197,8 @@ struct WelcomeView: View {
     private static let heroAboveCrease: CGFloat = 64
     private static let actionsBelowCrease: CGFloat = 96
 
-    private func signIn(_ provider: OAuthProvider) {
-        Task { await app.signIn(with: provider, authenticate: webAuthenticationSession.authenticator) }
+    private func signIn(_ provider: OAuthProvider, mailAlone: Bool = false) {
+        Task { await app.signIn(with: provider, mailAlone: mailAlone, authenticate: webAuthenticationSession.authenticator) }
     }
 }
 

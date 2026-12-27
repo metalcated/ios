@@ -1,12 +1,14 @@
 import SwiftUI
 
 /// 16 · Notifications · Ask: shown at the first new mail, before the system's prompt.
-/// The bell on the brand's colour, "Know when mail arrives", what the notifications
-/// are, Turn on notifications and Not now. On the iPhone a sheet from the bottom as tall
+/// The bell on the brand's colour, "Know when mail arrives" (or, at the first event with a
+/// reminder, "an event starts"), what the notifications are, Turn on notifications and Not now. On the iPhone a sheet from the bottom as tall
 /// as what it says; on the iPad a card in the middle of the screen, as wide as a form.
 struct NotificationAskSheet: View {
     /// In the middle of the screen (the iPad's regular width) rather than from the bottom.
     var isCentred = false
+    /// It is asked for an event's reminder.
+    var forEvents = false
     @Environment(AppModel.self) private var app
     /// The sheet is as tall as what it says, at any text size.
     @State private var height: CGFloat = 423
@@ -19,14 +21,16 @@ struct NotificationAskSheet: View {
                 .background(.brandButton, in: .circle)
                 .accessibilityHidden(true)
                 .padding(.bottom, 2)
-            Text("Know when \(Text("mail arrives").font(NimbraTextStyle.titleItalic.font))")
+            Text("Know when \(Text(forEvents ? "an event starts" : "mail arrives").font(NimbraTextStyle.titleItalic.font))")
                 .nimbraText(.title)
                 .foregroundStyle(Color.textPrimary)
                 .multilineTextAlignment(.center)
                 // Wraps rather than cutting off where the words run longer (Russian).
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
-            Text("One quiet notification for each new conversation, with the sender and subject. Mark it done or read right from there. Blocked senders never notify.")
+            Text(forEvents
+                ? "A reminder before an event, at the time you choose for it. New mail notifies too, with the sender and subject. Blocked senders never notify."
+                : "One quiet notification for each new conversation, with the sender and subject. Mark it done or read right from there. Blocked senders never notify.")
                 .nimbraText(.subhead)
                 .foregroundStyle(Color.textSecondary)
                 .multilineTextAlignment(.center)

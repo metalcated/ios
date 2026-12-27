@@ -80,6 +80,8 @@ extension AppModel {
         setLoadsImages(false, for: id)
         categories[id] = nil
         forgetHeldDrafts(of: id)
+        mailAlone.remove(id)
+        await calendarsWithoutMail(of: id)
         await reloadAccounts()
         // MARK: Notifications: a check could have kept a cursor while this account was still listed.
         notificationStore.forget(id)
@@ -98,9 +100,13 @@ extension AppModel {
     /// Signs in with Google or Microsoft on the provider's own page, and adds the account
     /// (or signs `account` in again). Whether an account was added; a failure is in `alert`,
     /// and closing the page is not one. `fullAccess` asks Google for full mail access too
-    /// (deleting for good needs it).
+    /// (deleting for good needs it). Microsoft is asked for the account's calendars too, which
+    /// come with its mail, unless `mailAlone`.
     @discardableResult
-    func signIn(with provider: OAuthProvider, again account: Account.ID? = nil, fullAccess: Bool = false, authenticate: WebAuthenticator) async -> Bool {
+    func signIn(
+        with provider: OAuthProvider, again account: Account.ID? = nil, fullAccess: Bool = false, mailAlone: Bool = false,
+        authenticate: WebAuthenticator
+    ) async -> Bool {
         guard let host else { return false }
         guard let redirect = host.oauth.redirect(for: provider) else {
             alert = .notConfigured(provider)
@@ -108,10 +114,14 @@ extension AppModel {
         }
         isSigningIn = true
         defer { isSigningIn = false }
+        offersMailAlone = false
+        let withCalendars = provider == .microsoft && !mailAlone && (account.map(asksForCalendars) ?? true)
 
         let begun = await engine(for: account, report: true) { engine in
             switch provider {
             case .google: try engine.beginGoogleSignIn(redirectUri: redirect.uri, accountId: account, fullAccess: fullAccess)
+            case .microsoft where withCalendars:
+                try engine.beginMicrosoftSignInWithCalendars(redirectUri: redirect.uri, accountId: account, hint: nil)
             case .microsoft: try engine.beginMicrosoftSignIn(redirectUri: redirect.uri, accountId: account, hint: nil)
             }
         }
@@ -126,6 +136,7 @@ extension AppModel {
         }
         guard let callback else {
             await engine { $0.cancelSignIn(requestId: request.id) }
+            if withCalendars { notSignedInWithCalendars(account) }
             return false
         }
 
@@ -135,10 +146,41 @@ extension AppModel {
             case .microsoft: try engine.finishMicrosoftSignIn(requestId: request.id, callbackUrl: callback.absoluteString)
             }
         }
-        guard let added else { return false }
+        guard let added else {
+            if withCalendars { notSignedInWithCalendars(account) }
+            return false
+        }
         reached(added.id)
         await accountAdded(Account(added))
+        // Its page closes meanwhile.
+        if provider == .microsoft { Task { await calendarsAfterSignIn(to: added.id) } }
         return true
+    }
+
+    /// Whether an account signing in to Microsoft again is asked for its calendars too: when
+    /// those here use its sign-in, unless it came back without it the last time.
+    private func asksForCalendars(_ account: Account.ID) -> Bool {
+        !mailAlone.contains(account) && calendarsUseSignIn(of: account)
+    }
+
+    /// Calendars here use the sign-in of a mail account at Microsoft.
+    private func calendarsUseSignIn(of account: Account.ID) -> Bool {
+        calendar.sources.contains { source in
+            if case .microsoft(_, let mail) = source.origin { mail == account } else { false }
+        }
+    }
+
+    /// A sign-in that asked for the calendars too came to nothing: the mail alone, offered for a
+    /// new account, or the next time for one that is here.
+    private func notSignedInWithCalendars(_ account: Account.ID?) {
+        if let account { mailAlone.insert(account) } else { offersMailAlone = true }
+    }
+
+    /// Signed in, for the first time or again: so are the calendars that use its sign-in, and
+    /// those that come with its mail are looked for.
+    private func calendarsAfterSignIn(to account: Account.ID) async {
+        if calendarsUseSignIn(of: account) { await syncCalendars() }
+        await bringMailCalendars()
     }
 
     /// Finds an address's servers: the well-known providers, then autoconfig and MX

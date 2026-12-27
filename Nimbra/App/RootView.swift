@@ -67,7 +67,7 @@ struct RootView: View {
             await app.stayOnTime()
         }
         .sheet(isPresented: $app.isAskingForNotifications, onDismiss: app.notNowNotifications) {
-            NotificationAskSheet(isCentred: sizeClass == .regular)
+            NotificationAskSheet(isCentred: sizeClass == .regular, forEvents: app.asksToRemind)
         }
         .notificationsDemo()
         // MARK: Senders' pictures

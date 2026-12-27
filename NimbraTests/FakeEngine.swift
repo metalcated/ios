@@ -461,8 +461,13 @@ nonisolated final class FakeEngine: MailEngine {
     }
 
     func beginMicrosoftSignIn(redirectUri: String, accountId: String?, hint: String?) throws -> SignInRequest {
-        try record("beginMicrosoft \(redirectUri)", "beginMicrosoftSignIn")
+        try record("beginMicrosoft \(redirectUri)" + (accountId.map { " again \($0)" } ?? ""), "beginMicrosoftSignIn")
         return SignInRequest(id: "request-2", url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize")
+    }
+
+    func beginMicrosoftSignInWithCalendars(redirectUri: String, accountId: String?, hint: String?) throws -> SignInRequest {
+        try record("beginMicrosoftWithCalendars \(redirectUri)" + (accountId.map { " again \($0)" } ?? ""), "beginMicrosoftSignInWithCalendars")
+        return SignInRequest(id: "request-3", url: "https://login.microsoftonline.com/common/oauth2/v2.0/authorize")
     }
 
     func finishMicrosoftSignIn(requestId: String, callbackUrl: String) throws -> NimbraCore.Account {

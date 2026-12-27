@@ -52,14 +52,20 @@ struct ListRow<Trailing: View>: View {
 /// A List Row's value on the right, in Subhead.
 struct ListRowValue: View {
     let text: Text
+    /// More than one where a value is a few words, which must not be cut.
+    let lines: Int
 
-    init(_ text: Text) { self.text = text }
+    init(_ text: Text, lines: Int = 1) {
+        self.text = text
+        self.lines = lines
+    }
 
     var body: some View {
         text
             .nimbraText(.subhead)
             .foregroundStyle(Color.textTertiary)
-            .lineLimit(1)
+            .multilineTextAlignment(.trailing)
+            .lineLimit(lines)
     }
 }
 

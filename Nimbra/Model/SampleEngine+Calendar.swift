@@ -20,7 +20,10 @@ nonisolated extension SampleEngine {
     func addCalendarLink(link: String, name: String) throws -> String { throw NimbraError.Offline }
     func addCalendarAccount(account: CalendarAccount) throws -> String { throw NimbraError.Offline }
     func addMailAccountCalendars(accountId: String, server: String) throws -> String { throw NimbraError.Offline }
-    func setCalendarPassword(sourceId: String, password: String) throws {}
+    func changeCalendarAccount(sourceId: String, account: CalendarAccount) throws {}
+    func showWholeCalendarAccount(sourceId: String) throws {}
+    func bringMailCalendars() throws -> MailCalendars { MailCalendars(added: [], offers: []) }
+    func declineMailCalendars(accountId: String) throws {}
 
     // MARK: The calendars
 

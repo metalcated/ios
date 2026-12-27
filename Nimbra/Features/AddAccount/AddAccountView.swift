@@ -55,6 +55,9 @@ struct AddAccountView: View {
                             .foregroundStyle(Color.accent)
                     }
                     .arrival(arrived, order: 4, reduceMotion: reduceMotion)
+                    if app.offersMailAlone, !app.isSigningIn {
+                        MailAloneOffer { signIn(.microsoft, mailAlone: true) }.padding(.top, 4)
+                    }
                 }
                 .disabled(app.isSigningIn)
                 HStack(spacing: 6) {
@@ -121,13 +124,37 @@ struct AddAccountView: View {
 
     private static let width: CGFloat = 440
 
-    private func signIn(_ provider: OAuthProvider) {
+    private func signIn(_ provider: OAuthProvider, mailAlone: Bool = false) {
         signingIn = provider
         Task {
-            if await app.signIn(with: provider, authenticate: webAuthenticationSession.authenticator) {
+            if await app.signIn(with: provider, mailAlone: mailAlone, authenticate: webAuthenticationSession.authenticator) {
                 close()
             }
             signingIn = nil
+        }
+    }
+}
+
+/// After a sign-in at Microsoft that asked for the calendars too and came to nothing: the mail
+/// alone, as an organization may allow only that.
+struct MailAloneOffer: View {
+    let addMail: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text("Nimbra asked for your calendars too. Your organization may allow only the mail.")
+                .nimbraText(.footnote)
+                .foregroundStyle(Color.textTertiary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Button(action: addMail) {
+                Text("Add the mail alone")
+                    .nimbraText(.bodyMedium)
+                    .foregroundStyle(Color.accent)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
         }
     }
 }

@@ -167,6 +167,7 @@ struct CalendarTests {
         #expect(!app.isAskingForNotifications)
         app.calendarSheetClosed()
         #expect(app.isAskingForNotifications)
+        #expect(app.asksToRemind)
     }
 
     @Test func oneThatCannotBeSavedStaysOpenAndSaysWhy() async throws {
@@ -365,10 +366,10 @@ struct CalendarTests {
 
     @Test func aWrongPasswordSaysSoOnItsPage() async {
         let (app, engine, _) = await shown()
-        let way = AddWay.password(source: "account", user: "ana@example.org")
+        let way = AddWay.edit(source: "account", server: "https://dav.example.org", user: "ana@example.org")
         app.startAdding(way)
-        engine.fail("setCalendarPassword", with: .Calendar(problem: .signIn))
-        await app.changeCalendarPassword(of: "account", to: "wrong")
+        engine.fail("changeCalendarAccount", with: .Calendar(problem: .signIn))
+        await app.changeCalendarAccount("account", server: "https://dav.example.org", user: "ana@example.org", password: "wrong")
         #expect(app.calendar.adding == AddingCalendar(way: way, refusal: MailError.calendarMessage(.signIn)))
         #expect(app.alert == nil)
     }

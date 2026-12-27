@@ -142,9 +142,11 @@ struct WideMonth: View {
                     ForEach(week) { day in cell(day) }
                 }
                 ForEach(plan.short) { place in
+                    // One that goes on past midnight starts on its first day only.
+                    let starts = place.event.days().lowerBound == week[place.column]
                     EventBar(
                         event: place.event, day: week[place.column],
-                        time: width >= Self.timedWidth ? CalendarWords.time(place.event.start) : nil
+                        time: width >= Self.timedWidth && starts ? CalendarWords.time(place.event.start) : nil
                     ) { open(place.event) }
                         .placed(column: place.column, days: 1, y: head + step * CGFloat(place.line), width: width, height: line)
                 }

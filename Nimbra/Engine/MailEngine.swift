@@ -30,6 +30,8 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Network.
     func finishGoogleSignIn(requestId: String, callbackUrl: String) throws -> NimbraCore.Account
     func beginMicrosoftSignIn(redirectUri: String, accountId: String?, hint: String?) throws -> SignInRequest
+    /// Asks for the account's calendars too: `bringMailCalendars` adds them once it is signed in.
+    func beginMicrosoftSignInWithCalendars(redirectUri: String, accountId: String?, hint: String?) throws -> SignInRequest
     /// Network.
     func finishMicrosoftSignIn(requestId: String, callbackUrl: String) throws -> NimbraCore.Account
     func cancelSignIn(requestId: String)
@@ -595,8 +597,17 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func addCalendarAccount(account: CalendarAccount) throws -> String
     /// With the mail account's own sign-in. Network, Keychain and disk.
     func addMailAccountCalendars(accountId: String, server: String) throws -> String
+    /// Another server, user or password for an account that is here; no password keeps the one
+    /// it has. Its calendars that are there too stay as they are. Network, Keychain and disk.
+    func changeCalendarAccount(sourceId: String, account: CalendarAccount) throws
+    /// All of an account's calendars, where it was added by the address of one. Network,
     /// Keychain and disk.
-    func setCalendarPassword(sourceId: String, password: String) throws
+    func showWholeCalendarAccount(sourceId: String) throws
+    /// Adds the calendars of the Microsoft accounts of the mail whose sign-in was for both, once
+    /// each, and says whose can be offered. Network when there is one to look for, Keychain and disk.
+    func bringMailCalendars() throws -> MailCalendars
+    /// A mail account's calendars are not wanted: not offered again. Disk.
+    func declineMailCalendars(accountId: String) throws
     /// Off this device; nothing is deleted on its server. Disk and Keychain.
     func removeCalendarSource(sourceId: String) throws
     /// Disk.
