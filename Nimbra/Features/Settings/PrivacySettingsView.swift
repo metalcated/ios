@@ -4,8 +4,8 @@ import UIKit
 
 /// 08 · Settings · Privacy & Security, as on the Mac: the mail kept on this iPhone and
 /// clearing it (the system alert asks first, and says what goes with it), Apple Contacts
-/// with its switch and, under it, what keeps it from working with the way to fix it, then
-/// what Nimbra keeps and how.
+/// with its switch and, under it, what keeps it from working with the way to fix it, who
+/// answers the lookups behind senders' pictures, then what Nimbra keeps and how.
 struct PrivacySettingsView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.openURL) private var openURL
@@ -47,6 +47,8 @@ struct PrivacySettingsView: View {
             if let problem = app.systemContacts.problem {
                 problemCard(problem)
             }
+
+            EncryptedDnsSettings()
 
             SectionHeader("USAGE")
             GroupCard {

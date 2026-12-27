@@ -301,6 +301,10 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// host only, size-capped, with a timeout. Network. (`Engine` answers with the free
     /// function `NimbraCore.fetchRemoteImage`.)
     func fetchRemoteImage(url: String) throws -> Data
+    /// Whether the encrypted DNS server at `address` answers from here; nil when it is not
+    /// known. (The engine's free function `NimbraCore.checkDnsServer`.) Network, up to fifteen
+    /// seconds.
+    func checkDnsServer(address: String) -> DnsServerCheck?
     /// When an opened thread counts as read: at once (0), after a moment, or only when the
     /// user says so (nil).
     func markReadAfterMs() -> UInt32?
@@ -683,6 +687,11 @@ nonisolated extension Engine: MailEngine {
     /// The engine's free function, as a method fakes can answer.
     func fetchRemoteImage(url: String) throws -> Data {
         try NimbraCore.fetchRemoteImage(url: url)
+    }
+
+    /// The engine's free function, as a method fakes can answer.
+    func checkDnsServer(address: String) -> DnsServerCheck? {
+        try? NimbraCore.checkDnsServer(address: address)
     }
 
     // MARK: Compose
