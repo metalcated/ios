@@ -4,7 +4,7 @@ import SwiftUI
 struct SectionHeader: View {
     let title: LocalizedStringKey
     /// Faint on a plain background; the iPad sidebar's glass needs `textTertiary` to read
-    /// over the aurora behind it.
+    /// over what is behind it.
     var color = Color.textFaint
 
     init(_ title: LocalizedStringKey, color: Color = .textFaint) {

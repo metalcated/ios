@@ -27,10 +27,9 @@ struct InboxZeroTile: View {
 
     private func picture(in size: CGSize, at date: Date) -> some View {
         let sky = Daylight.place(at: date)
-        // The artwork wider than the picture: its stars across the top, its glow rising
-        // from the bottom.
+        // The artwork wider than the picture: its stars across the top.
         let width = size.width * 1.3
-        let height = width * InboxZeroView.aurora.height / InboxZeroView.aurora.width
+        let height = width * InboxZeroView.artwork.height / InboxZeroView.artwork.width
         let artwork = CGRect(x: (size.width - width) / 2, y: -0.12 * height, width: width, height: height)
         let horizonY = size.height * 0.78
         let horizon = CGRect(x: 0, y: horizonY, width: size.width, height: 1)

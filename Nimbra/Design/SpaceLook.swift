@@ -96,15 +96,28 @@ nonisolated struct SpaceTint: Sendable {
     static let washOpacity = 0.16
 }
 
-/// The contrast a Space's glyph keeps on its own wash (WCAG's 3:1 for what is not text).
+/// The contrast a glyph keeps on its own wash, and initials on a flat fill (WCAG's 3:1 for
+/// what is not text).
 nonisolated enum SpaceInk {
     static let contrast = 3.0
 
     /// `color` as a glyph on its wash (`color` at 16% over `base`), readable.
     static func readable(_ color: UIColor, on base: UIColor, dark: Bool) -> UIColor {
         let ink = RGB(color)
-        let behind = ink.over(RGB(base), alpha: SpaceTint.washOpacity)
-        if ink.contrast(with: behind) >= contrast { return color }
+        return readable(ink, behind: ink.over(RGB(base), alpha: SpaceTint.washOpacity), dark: dark) ?? color
+    }
+
+    /// The colour of a glyph or of initials on a flat `fill`: white where it reads there, else
+    /// `fill`'s own hue darkened until it does (the Mac's `ink_on`).
+    static func on(_ fill: UIColor) -> UIColor {
+        let behind = RGB(fill)
+        if RGB(red: 1, green: 1, blue: 1).contrast(with: behind) >= contrast { return .white }
+        return readable(behind, behind: behind, dark: false) ?? .white
+    }
+
+    /// `ink` moved along its lightness until it reads on `behind`; nil when it does as it is.
+    private static func readable(_ ink: RGB, behind: RGB, dark: Bool) -> UIColor? {
+        if ink.contrast(with: behind) >= contrast { return nil }
         let (hue, saturation, start) = ink.hsl
         var lightness = start
         for _ in 0..<50 {

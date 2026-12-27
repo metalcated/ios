@@ -1,11 +1,10 @@
 import SwiftUI
 
-/// Inbox zero's sky, as the screen and its picture in Settings › Appearance draw it: the
-/// aurora's glow (the Figma frame's own artwork) at `artwork`, its stars over it, as bright
-/// as `night` lets them (`InboxZeroLook.starlight`), and the iPad's horizon, a hairline
-/// across the glow, brightest in the middle.
+/// Inbox zero's sky over the list's own colour, as the screen and its picture in Settings ›
+/// Appearance draw it: the Figma frame's stars at `artwork`, as bright as `night` lets them
+/// (`InboxZeroLook.starlight`), and the iPad's horizon, a hairline across it.
 struct InboxZeroSky: View {
-    /// Where the aurora's artwork is drawn, in this view's points.
+    /// Where the stars' artwork is drawn, in this view's points.
     let artwork: CGRect
     /// The horizon line; nil where the frame has none (the iPhone's).
     var horizon: CGRect?
@@ -13,18 +12,14 @@ struct InboxZeroSky: View {
 
     var body: some View {
         ZStack {
-            Image(.aurora)
-                .resizable()
-                .frame(width: artwork.width, height: artwork.height)
-                .position(x: artwork.midX, y: artwork.midY)
-            // The artwork's stars, apart from its glow, so they can fade as the sun climbs.
+            // They fade as the sun climbs.
             Image(.auroraStars)
                 .resizable()
                 .frame(width: artwork.width, height: artwork.height)
                 .position(x: artwork.midX, y: artwork.midY)
                 .opacity(night)
             if let horizon {
-                LinearGradient(colors: [.clear, .horizon, .clear], startPoint: .leading, endPoint: .trailing)
+                Color.horizon
                     .frame(width: horizon.width, height: horizon.height)
                     .position(x: horizon.midX, y: horizon.midY)
             }

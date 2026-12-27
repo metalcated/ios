@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// The kit's Button (Kind=Primary): the brand gradient, its title in Headline on top, a
-/// soft violet glow under it. Dimmed while it cannot be used.
+/// The kit's Button (Kind=Primary): the brand's colour, its title in Headline on top. Dimmed
+/// while it cannot be used.
 struct PrimaryButton: View {
     let title: Text
     let action: () -> Void
@@ -19,7 +19,6 @@ struct PrimaryButton: View {
                 .foregroundStyle(Color.onAccent)
                 .frame(maxWidth: .infinity, minHeight: 52)
                 .background(.brandButton, in: .rect(cornerRadius: 14))
-                .shadow(color: Color.accent.opacity(0.35), radius: 6, y: 8)
                 .contentShape(.rect(cornerRadius: 14))
         }
         .buttonStyle(.plain)

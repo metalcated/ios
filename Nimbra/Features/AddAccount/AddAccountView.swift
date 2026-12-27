@@ -1,7 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// 09 · Add account: a welcome in Welcome's voice (its glow, the serif title), then
+/// 09 · Add account: a welcome in Welcome's voice (the fan, the serif title), then
 /// Google, Microsoft and another address as cards, each saying what it covers.
 struct AddAccountView: View {
     let close: () -> Void
@@ -93,11 +93,10 @@ struct AddAccountView: View {
         }
     }
 
-    /// The providers fanned out over the glow, the title and the line on privacy.
+    /// The providers fanned out, the title and the line on privacy.
     private var hero: some View {
         VStack(spacing: 14) {
             ProviderFan(arrived: arrived, reduceMotion: reduceMotion)
-                .background { glow }
                 .padding(.bottom, 10)
             Text("Add another \(Text("inbox").font(NimbraTextStyle.largeTitleItalic.font))")
                 .nimbraText(.largeTitle)
@@ -118,19 +117,6 @@ struct AddAccountView: View {
             .frame(maxWidth: 320)
             .arrival(arrived, order: 1, reduceMotion: reduceMotion)
         }
-    }
-
-    /// Welcome's sky: violet into rose behind the fan, fading before the cards.
-    private var glow: some View {
-        RadialGradient(
-            colors: [Color.accent.opacity(0.32), Color.accentRose.opacity(0.10), .clear],
-            center: .center, startRadius: 0, endRadius: 220
-        )
-        .frame(width: 520, height: 420)
-        .blur(radius: 36)
-        .opacity(arrived ? 1 : 0)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
     }
 
     private static let width: CGFloat = 440

@@ -56,13 +56,6 @@ struct EmptySpaceView: View {
                 .frame(width: 72, height: 72)
                 .background(tint.wash, in: .rect(cornerRadius: 20))
                 .overlay(RoundedRectangle(cornerRadius: 20).strokeBorder(tint.color.opacity(0.35)))
-                .background {
-                    // The glow around the tile.
-                    Circle()
-                        .fill(tint.color.opacity(0.35))
-                        .frame(width: 120, height: 120)
-                        .blur(radius: 30)
-                }
                 .accessibilityHidden(true)
             Text("Make \(space.name) yours.", comment: "Spaces: an empty Space's title. The name is the Space's.")
                 .nimbraText(.subject)
