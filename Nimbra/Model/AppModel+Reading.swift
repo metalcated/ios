@@ -87,7 +87,9 @@ extension AppModel {
     /// Preferences as reading follows them. Disk.
     func loadReadingOptions() async {
         let read = await engine { ReadingOptions($0.preferences(), markReadAfterMs: $0.markReadAfterMs()) }
-        if let read { readingOptions = read }
+        guard var read else { return }
+        read.loadImages = read.loadImages && ImageChoices.isAsked(in: deviceDefaults)
+        readingOptions = read
     }
 
     /// Marks an opened thread read at once, after the delay, or never, as Preferences say;
@@ -174,15 +176,16 @@ extension AppModel {
     }
 
     /// Whether a message's remote images load: the original view follows Preferences (Load
-    /// remote images, or a sender whose images always load and whose message passed DMARC:
-    /// the engine's `imagesLoad`), the reader asks every time, as on the Mac. The user's own
-    /// copies follow the plain setting. "Load images" allows them for the session: the only
+    /// remote images, its account's own switch, or a sender whose images always load and whose
+    /// message passed DMARC: the engine's `imagesLoad`), the reader asks every time, as on the
+    /// Mac. The user's own copies follow the switches alone. "Load images" allows them for the session: the only
     /// way in Spam and Trash (`isBinned`), and in a conversation with a message S/MIME
     /// decrypted (`Message.isChangeable`) unless its sender is listed and passed DMARC.
     func loadsImages(_ message: Message, in thread: MailThread.ID) -> Bool {
         if imagesAllowed.contains(message.id) { return true }
         guard showsOriginal(message), !isBinned(message, in: thread) else { return false }
-        let loadImages = readingOptions.loadImages && !conversation(of: message, in: thread).contains(where: \.isChangeable)
+        let isOn = readingOptions.loadImages || imagesIn.contains(thread.account)
+        let loadImages = isOn && !conversation(of: message, in: thread).contains(where: \.isChangeable)
         if message.ownCopy { return loadImages }
         if message.isChangeable, message.authenticity != .pass { return false }
         var rule = preferences

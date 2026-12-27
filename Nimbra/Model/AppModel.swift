@@ -260,6 +260,9 @@ final class AppModel {
     var addsAccountAfterSettings = false
     /// The engine's preferences, as last read or set (`loadPreferences`).
     var preferences = Preferences.standard
+    /// The accounts whose mail loads its remote images although Load remote images is off
+    /// (`setLoadsImages`), as this iPhone keeps them (`ImageChoices`).
+    var imagesIn: Set<Account.ID> = []
     /// Each account's signatures, as last read (`loadSignatures`).
     var signatures: [Account.ID: [SignatureInfo]] = [:]
 
@@ -513,6 +516,8 @@ final class AppModel {
         // Whether the lists are of conversations or of messages.
         await loadPreferences()
         await reloadAccounts()
+        // No account: a new install, or settings that could not be read, left as they are.
+        if !allAccounts.isEmpty { await holdImagesBack() }
         await restoreHeldDrafts()
         phase = accounts.isEmpty ? .welcome : .signedIn
         // Gmail's Send mail as addresses and JMAP identities, for From, while the inbox comes up.

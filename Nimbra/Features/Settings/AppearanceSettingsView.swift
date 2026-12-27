@@ -87,6 +87,15 @@ struct AppearanceSettingsView: View {
                     title: Text("Show attachments"), icon: .clip,
                     options: AttachmentsPlace.allCases, selection: app.preference(\.attachmentsPlace)
                 ) { Text($0.label) }
+                NavigationLink(value: SettingsRoute.imagesIn) {
+                    ListRow(Text("Always load images in"), icon: .mail) {
+                        if !app.imagesIn.isEmpty {
+                            ListRowValue(Text(app.imagesIn.count, format: .number))
+                        }
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
                 NavigationLink(value: SettingsRoute.imagesFrom) {
                     ListRow(Text("Always load images from"), icon: .users) {
                         if !app.preferences.imagesFrom.isEmpty {

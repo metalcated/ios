@@ -77,6 +77,7 @@ extension AppModel {
         forgetMail(of: id)
         forgetFirstSync(id)
         setAttachesOwnKey(false, for: id)
+        setLoadsImages(false, for: id)
         categories[id] = nil
         forgetHeldDrafts(of: id)
         await reloadAccounts()

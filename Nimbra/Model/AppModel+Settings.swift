@@ -6,10 +6,13 @@ import NimbraCore
 extension AppModel {
     // MARK: Preferences
 
-    /// Reads the preferences the engine keeps; whether they could be read. Disk.
+    /// Reads the preferences the engine keeps; whether they could be read. Load remote images
+    /// is on only once someone turned it on here (`ImageChoices`). Disk.
     @discardableResult
     func loadPreferences() async -> Bool {
-        guard let read = await engine(work: { $0.preferences() }) else { return false }
+        imagesIn = ImageChoices.accounts(in: deviceDefaults)
+        guard var read = await engine(work: { $0.preferences() }) else { return false }
+        read.loadImages = read.loadImages && ImageChoices.isAsked(in: deviceDefaults)
         let grouped = preferences.conversations
         preferences = read
         // Changed elsewhere (a settings backup): the lists follow.
@@ -28,9 +31,18 @@ extension AppModel {
         guard before != value else { return }
         preferences[keyPath: keyPath] = value
         let changed = preferences
+        let isImages = keyPath as AnyKeyPath == \Preferences.loadImages
+        // Before the engine keeps it, so its on is never read as one nobody chose.
+        if isImages, changed.loadImages { ImageChoices.setAsked(true, in: deviceDefaults) }
         if await engine(report: true, work: { try $0.setPreferences(preferences: changed) }) == nil {
             preferences[keyPath: keyPath] = before
+            if isImages { ImageChoices.setAsked(preferences.loadImages, in: deviceDefaults) }
             return
+        }
+        if isImages {
+            // An open conversation follows at once.
+            ImageChoices.setAsked(preferences.loadImages, in: deviceDefaults)
+            readingOptions.loadImages = preferences.loadImages
         }
         if keyPath as AnyKeyPath == \Preferences.readerImages {
             // Images in the reader on or off: everywhere at once, no conversation kept otherwise.
@@ -45,6 +57,28 @@ extension AppModel {
         // MARK: Push: every pushed account registered again for what it notifies about.
         let renewing = keyPath as AnyKeyPath == \Preferences.notifyAllFolders ? pushedAccounts : []
         await notificationPreferencesChanged(renewingPush: renewing)
+    }
+
+    // MARK: Remote images
+
+    /// Settings › Appearance › Always load images in: whether the account's mail loads its
+    /// remote images although Load remote images is off, except in Spam and Trash. An open
+    /// conversation follows at once.
+    func setLoadsImages(_ on: Bool, for account: Account.ID) {
+        if on { imagesIn.insert(account) } else { imagesIn.remove(account) }
+        ImageChoices.setAccounts(imagesIn, in: deviceDefaults)
+    }
+
+    /// Turns Load remote images off in the engine's settings when it is on there and nobody
+    /// turned it on here, so that a backup made of them says what the app does. Disk.
+    func holdImagesBack() async {
+        guard !ImageChoices.isAsked(in: deviceDefaults) else { return }
+        await engine { engine in
+            var kept = engine.preferences()
+            guard kept.loadImages else { return }
+            kept.loadImages = false
+            try engine.setPreferences(preferences: kept)
+        }
     }
 
     // MARK: Signatures

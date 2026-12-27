@@ -35,8 +35,10 @@ extension AppModel {
         defer { isBackingUp = false }
         let device = DevicePreferences(defaults: deviceDefaults)
         let accounts = allAccounts
+        let imagesIn = self.imagesIn
+        await holdImagesBack()
         let made = await engine(report: true) { engine in
-            try device.adding(to: try engine.exportSettings(), accounts: accounts)
+            try device.adding(to: try engine.exportSettings(), accounts: accounts, imagesIn: imagesIn)
         }
         guard let bytes = made else { return nil }
         return SettingsBackup(bytes: bytes, name: NimbraCore.settingsBackupFileName())
@@ -77,7 +79,7 @@ extension AppModel {
             await land()
             await spaceMutesChanged()
         }
-        await loadPreferences()
+        await importImageChoices(from: bytes)
         await loadTemplates()
         avatarColors.readAgain()
         await applyDevicePreferences(from: bytes)
@@ -92,6 +94,20 @@ extension AppModel {
         await notificationPreferencesChanged()
         if accountID != nil { await showInbox() }
         return done
+    }
+
+    /// Reads the preferences the engine just imported, with the file's choices about remote
+    /// images: its Load remote images, and its accounts' own switches by address. A file from
+    /// before they were held back has it on whether anyone chose it or not: that never turns
+    /// it on here. An open conversation follows at once.
+    private func importImageChoices(from bytes: Data) async {
+        let file = ImageChoices.backup(bytes)
+        if let loadsAll = file?.loadsAll { ImageChoices.setAsked(loadsAll, in: deviceDefaults) }
+        if let file { ImageChoices.setAccounts(file.applied(to: imagesIn, accounts: allAccounts), in: deviceDefaults) }
+        guard await loadPreferences() else { return }
+        ImageChoices.setAsked(preferences.loadImages, in: deviceDefaults)
+        readingOptions.loadImages = preferences.loadImages
+        await holdImagesBack()
     }
 
     /// Applies the backup's `app.ios`, each valid value through the defaults the screens

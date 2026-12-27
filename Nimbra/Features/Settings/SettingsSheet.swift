@@ -80,6 +80,7 @@ struct SettingsPage: View {
         case .blockedSenders: BlockedSendersView()
         case .appearance: AppearanceSettingsView()
         case .profilePictures: ProfilePicturesView()
+        case .imagesIn: ImagesInView()
         case .imagesFrom: ImagesFromView()
         case .privacy: PrivacySettingsView()
         case .about: AboutView()

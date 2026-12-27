@@ -37,6 +37,8 @@ nonisolated enum SettingsRoute: Hashable {
     case blockedSenders
     case appearance
     case profilePictures
+    /// The accounts whose mail always loads its remote images.
+    case imagesIn
     /// The senders and domains whose remote images always load.
     case imagesFrom
     case privacy
@@ -75,6 +77,7 @@ nonisolated enum SettingsRoute: Hashable {
         case "spaces": [.spaces]
         case "appearance": [.appearance]
         case "profile-pictures": [.appearance, .profilePictures]
+        case "images-in": [.appearance, .imagesIn]
         case "images-from": [.appearance, .imagesFrom]
         case "privacy": [.privacy]
         case "about": [.about]
