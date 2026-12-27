@@ -7,6 +7,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// The window's (a sheet's own content is always compact on the iPad).
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var hasSidebar = false
 
     var body: some View {
         @Bindable var app = app
@@ -89,6 +90,10 @@ struct RootView: View {
         // MARK: Settings
         .sheet(isPresented: $app.showsSettings, onDismiss: app.settingsClosed) {
             SettingsSheet()
+                .environment(\.hasSidebar, hasSidebar)
+        }
+        .onWindowSizeChange { window in
+            hasSidebar = SidebarLook.hasSidebar(window: window, isPhone: UIDevice.current.userInterfaceIdiom == .phone)
         }
         .appliesAppearance()
         .tintsWindows()

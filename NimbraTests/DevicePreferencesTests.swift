@@ -27,6 +27,7 @@ struct DevicePreferencesTests {
         var chosen = DevicePreferences(defaults: app.deviceDefaults)
         chosen.appearance = .dark
         chosen.themeColors = .nord
+        chosen.sidebarTransparency = false
         chosen.inboxType = .starredFirst
         chosen.accountColors = true
         chosen.inboxZero = .classic
@@ -65,6 +66,7 @@ struct DevicePreferencesTests {
         let ios = try #require(parts["ios"] as? [String: Any])
         #expect(ios["appearance"] as? String == "dark")
         #expect(ios["themeColors"] as? String == "nord")
+        #expect(ios["sidebarTransparency"] as? Bool == false)
         #expect(ios["inboxType"] as? String == "starred-first")
         #expect(ios["accountColors"] as? Bool == true)
         #expect(ios["inboxZero"] as? String == "classic")
@@ -112,7 +114,7 @@ struct DevicePreferencesTests {
         let current = chosen(in: to)
         current.save(to: to.deviceDefaults)
         let bad = ios(#"""
-        {"appearance":"purple","themeColors":7,"inboxType":true,"accountColors":1,"inboxZero":null,
+        {"appearance":"purple","themeColors":7,"sidebarTransparency":1,"inboxType":true,"accountColors":1,"inboxZero":null,
          "swipes":{"right":"explode","left":5,"leftFull":["trash"]},"usageCounts":"yes",
          "snoozeTime":99999,"snoozeOnlyIfNoReply":0,"notificationButtons":["done","bogus"],
          "notificationSound":"siren.caf","accountNotifications":{"ana@outlook.com":"on"}}
@@ -145,7 +147,7 @@ struct DevicePreferencesTests {
         ] {
             let to = await app()
             await importing(bytes, into: to)
-            for key in [Appearance.key, ThemeColors.key, InboxType.key, ListLook.accountColorsKey, InboxZeroLook.key, Swipes.Key.right, UsageCounts.onKey, SnoozeDefaults.timeKey] {
+            for key in [Appearance.key, ThemeColors.key, SidebarLook.transparencyKey, InboxType.key, ListLook.accountColorsKey, InboxZeroLook.key, Swipes.Key.right, UsageCounts.onKey, SnoozeDefaults.timeKey] {
                 #expect(to.deviceDefaults.object(forKey: key) == nil, "\(key) was written")
             }
             #expect((to.notifier as! FakeNotifier).buttons == nil)
