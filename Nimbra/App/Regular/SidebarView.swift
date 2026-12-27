@@ -1,7 +1,7 @@
 import NimbraCore
 import SwiftUI
 
-/// The kit's iPad/Sidebar: Mailboxes with the button that hides it, Search, the accounts
+/// The kit's iPad/Sidebar, without its title: the button that hides it, Search, the accounts
 /// (All inboxes first), the account's Split Inbox and mailboxes (or, with All inboxes, every
 /// account's), its labels, and Settings at the foot. Picking one shows it in the list.
 struct SidebarView: View {
@@ -71,14 +71,9 @@ struct SidebarView: View {
 
     private var header: some View {
         HStack {
-            Text("Mailboxes")
-                .nimbraText(.title)
-                .foregroundStyle(Color.textPrimary)
-                .accessibilityAddTraits(.isHeader)
             Spacer()
             GlassIconButton(icon: .sidebar, label: "Hide sidebar", action: hide)
         }
-        .padding(.leading, 8)
     }
 
     private var footer: some View {
