@@ -21,10 +21,14 @@ struct AddCalendarPage: View {
 
     init(adding: AddingCalendar) {
         self.adding = adding
-        if case .edit(_, let server, let user) = adding.way {
+        switch adding.way {
+        case .edit(_, let server, let user):
             _user = State(initialValue: user)
             _server = State(initialValue: server)
-        } else {
+        case .google(let user):
+            _user = State(initialValue: user)
+            _server = State(initialValue: "")
+        default:
             _user = State(initialValue: "")
             _server = State(initialValue: "")
         }
@@ -48,6 +52,16 @@ struct AddCalendarPage: View {
                 if !isMailAccount || adding.refusal != nil {
                     PrimaryButton(button) { add() }.disabled(!canAdd)
                 }
+                // Some work and school accounts can make no app password.
+                if case .google = way {
+                    GroupCard {
+                        Button { app.startAdding(.link(ofGoogle: true)) } label: {
+                            ListRow(Text("No app password? Add one calendar by its secret link"), icon: .link, divider: false)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .disabled(adding.isBusy)
+                }
             }
         }
         .task { await start() }
@@ -66,6 +80,7 @@ struct AddCalendarPage: View {
         switch way {
         case .mailAccount(_, let email): Text(verbatim: email)
         case .provider(let provider, _, _): Text(provider.title)
+        case .google: Text(CalendarProvider.google.title)
         case .account: Text("Another account")
         case .link: Text("By link")
         case .device: Text("On this device")
@@ -94,16 +109,23 @@ struct AddCalendarPage: View {
                 .foregroundStyle(Color.textSecondary)
                 .padding(.horizontal, 4)
             if source != nil, let hint, !adding.isBusy { GroupFootnote("Sign in again as \(hint).") }
+        case .google:
+            AppPasswordNote()
+            GroupCard {
+                address("Google address").onSubmit { focus = showsPassword ? .passwordShown : .password }
+                passwordRow("App password", prompt: "16 letters").submitLabel(.go).onSubmit(add)
+            }
         case .account:
             VStack(alignment: .leading, spacing: 4) {
                 account(password: "Required", server: "Optional")
                 GroupFootnote("Many providers want an app password here, made in your account’s security settings.")
             }
-        case .link:
+        case .link(let ofGoogle):
+            let label: LocalizedStringKey = ofGoogle ? "Secret address" : "Link"
             VStack(alignment: .leading, spacing: 4) {
                 GroupCard {
-                    FieldRow("Link", divider: false) {
-                        TextField("Link", text: $link, prompt: Text.fieldPrompt(verbatim: "https://example.com/team.ics"))
+                    FieldRow(label, divider: false) {
+                        TextField(label, text: $link, prompt: Text.fieldPrompt(verbatim: "https://example.com/team.ics"))
                             .keyboardType(.URL)
                             .plainTyping()
                             .focused($focus, equals: .link)
@@ -112,13 +134,18 @@ struct AddCalendarPage: View {
                     }
                     CalendarNameRow(name: $name, divider: true).focused($focus, equals: .name).onSubmit(add)
                 }
-                GroupFootnote("A link to an .ics file, or one that starts with webcal.")
+                GroupFootnote(
+                    ofGoogle
+                        ? "Google shows it only on a computer: at calendar.google.com, open Settings, choose your calendar on the left, then copy its “Secret address in iCal format”. A calendar added this way can be read, not changed."
+                        : "A link to an .ics file, or one that starts with webcal."
+                )
             }
         case .device:
             GroupCard { CalendarNameRow(name: $name, divider: false).focused($focus, equals: .name).onSubmit(add) }
             CalendarSwatches(selection: $color)
             GroupFootnote("It is kept on this device, and is not on any other.")
-        case .edit:
+        case .edit(_, let server, _):
+            if AppModel.isGoogles(server) { AppPasswordNote() }
             VStack(alignment: .leading, spacing: 4) {
                 account(password: "Unchanged", server: "Required")
                 GroupFootnote("The server’s address shows all of the account’s calendars. One calendar’s address shows only that one.")
@@ -129,16 +156,8 @@ struct AddCalendarPage: View {
     /// The account, its password and its server, each with what it says while it is empty.
     private func account(password: LocalizedStringKey, server: LocalizedStringKey) -> some View {
         GroupCard {
-            FieldRow("Account", divider: false) {
-                TextField("Account", text: $user, prompt: Text.fieldPrompt(verbatim: "you@example.com"))
-                    .textContentType(.username)
-                    .keyboardType(.emailAddress)
-                    .plainTyping()
-                    .focused($focus, equals: .user)
-                    .submitLabel(.next)
-                    .onSubmit { focus = showsPassword ? .passwordShown : .password }
-            }
-            passwordRow(prompt: password).submitLabel(.next).onSubmit { focus = .server }
+            address("Account").onSubmit { focus = showsPassword ? .passwordShown : .password }
+            passwordRow("Password", prompt: password).submitLabel(.next).onSubmit { focus = .server }
             FieldRow("Server", divider: true) {
                 TextField("Server", text: $server, prompt: Text.fieldPrompt(server))
                     .keyboardType(.URL)
@@ -150,10 +169,21 @@ struct AddCalendarPage: View {
         }
     }
 
-    private func passwordRow(prompt: LocalizedStringKey) -> some View {
-        FieldRow("Password", divider: true) {
+    private func address(_ label: LocalizedStringKey) -> some View {
+        FieldRow(label, divider: false) {
+            TextField(label, text: $user, prompt: Text.fieldPrompt(verbatim: "you@example.com"))
+                .textContentType(.username)
+                .keyboardType(.emailAddress)
+                .plainTyping()
+                .focused($focus, equals: .user)
+                .submitLabel(.next)
+        }
+    }
+
+    private func passwordRow(_ label: LocalizedStringKey, prompt: LocalizedStringKey) -> some View {
+        FieldRow(label, divider: true) {
             SecretField(
-                label: "Password", text: $password, revealed: showsPassword, isPassword: true,
+                label: label, text: $password, revealed: showsPassword, isPassword: true,
                 focus: $focus, hidden: .password, shown: .passwordShown, prompt: prompt
             )
         } accessory: {
@@ -175,7 +205,7 @@ struct AddCalendarPage: View {
     private var button: LocalizedStringKey {
         switch way {
         case .mailAccount: "Try again"
-        case .provider, .account: "Sign in"
+        case .provider, .google, .account: "Sign in"
         case .link, .device: "Add"
         case .edit: "Save"
         }
@@ -186,7 +216,7 @@ struct AddCalendarPage: View {
         guard !adding.isBusy else { return false }
         return switch way {
         case .mailAccount, .provider: true
-        case .account: isTyped(user) && !password.isEmpty
+        case .google, .account: isTyped(user) && isTyped(password)
         case .link: isTyped(link)
         case .device: isTyped(name)
         case .edit: isTyped(server) && isTyped(user)
@@ -196,6 +226,7 @@ struct AddCalendarPage: View {
     private func start() async {
         switch way {
         case .mailAccount(let id, _): await app.addMailAccountCalendars(id)
+        case .google(let user): focus = user.isEmpty ? .user : .password
         case .account: focus = .user
         case .link: focus = .link
         case .device:
@@ -216,6 +247,7 @@ struct AddCalendarPage: View {
             case .mailAccount(let id, _): await app.addMailAccountCalendars(id, server: server)
             case .provider(let provider, let source, let hint):
                 await app.signInToCalendars(of: provider, source: source, hint: hint, authenticate: authenticate)
+            case .google: await app.addGoogleCalendars(user: user, appPassword: password)
             case .account: await app.addCalendarAccount(server: server, user: user, password: password, authenticate: authenticate)
             case .link: await app.addCalendarLink(link, name: name)
             case .device: await app.addDeviceCalendar(name: name, color: color)
@@ -229,6 +261,20 @@ struct AddCalendarPage: View {
 
     private var isElsewhere: Binding<Bool> {
         Binding { adding.elsewhere != nil } set: { if !$0 { app.calendar.adding?.elsewhere = nil } }
+    }
+}
+
+/// What Google takes in place of its password, with its page for making one and the steps to it.
+private struct AppPasswordNote: View {
+    var body: some View {
+        GroupCard {
+            NoticeRow(
+                icon: .key, iconColor: .accent,
+                text: Text("Google takes an app password here, not your Google password. Make one on Google’s page (it needs 2-Step Verification on), then paste it below."),
+                link: (title: "Make an app password", label: "Make an app password in your Google Account", url: ImapSetup.googleAppPasswords),
+                more: (title: "Step by step", label: "Step by step", url: AppPasswordProvider.google.helpURL)
+            )
+        }
     }
 }
 

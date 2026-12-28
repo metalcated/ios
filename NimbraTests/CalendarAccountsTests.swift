@@ -3,8 +3,8 @@ import NimbraCore
 import Testing
 @testable import Nimbra
 
-/// The calendars' accounts: one changed, and those of a Microsoft account, which come with its
-/// mail. And the pages of days side by side.
+/// The calendars' accounts: one changed, Google's by an app password, and those that come with
+/// the mail of theirs. And the pages of days side by side.
 @MainActor
 struct CalendarAccountsTests {
     private let today = Day(year: 2026, month: 12, day: 9)
@@ -103,6 +103,102 @@ struct CalendarAccountsTests {
         await app.showWholeCalendarAccount("account", on: edit)
         #expect(calls(engine) == ["showWholeCalendarAccount account", "syncCalendars account"])
         #expect(app.calendar.adding == nil)
+    }
+
+    // MARK: The calendars of a Google account, by an app password
+
+    private let gmail = CalendarMailLogin(accountId: "i1", email: "ana@work.example", provider: nil)
+    private nonisolated static let refused = "Google did not take that app password. Make a new one for this account and try again."
+    private nonisolated static let closed = "Google did not open this account’s calendars to Nimbra. You can still add one by its secret link."
+
+    /// The IMAP account here is one at Google that signs in with an app password.
+    private func atGoogle(_ app: AppModel) { app.appPasswords["i1"] = .google }
+
+    @Test(arguments: [
+        (CalendarProblem.signIn, Self.refused),
+        (.refused(said: "403"), Self.closed),
+        (.noCalendars, Self.closed),
+        (.offline, MailError.calendarMessage(.offline)),
+        (.alreadyHere, "That account is here already."),
+    ])
+    func whatGoogleRefusesIsSaidOnItsPageAndTheNextTryAddsThem(_ problem: CalendarProblem, _ words: String) async {
+        let (app, engine) = await shown()
+        app.startAdding(.google())
+        engine.fail("addCalendarAccount", with: .Calendar(problem: problem))
+        await app.addGoogleCalendars(user: "ana@work.example", appPassword: "abcd efgh ijkl mnop")
+        // What was typed stays: its page is the same one.
+        #expect(app.calendar.adding == AddingCalendar(way: .google(), refusal: words))
+        forget(engine)
+        await app.addGoogleCalendars(user: " ana@work.example ", appPassword: "abcd efgh ijkl mnop")
+        #expect(calls(engine) == ["addCalendarAccount google.com ana@work.example abcd efgh ijkl mnop", "syncCalendars account"])
+        #expect(app.calendar.adding == nil)
+        #expect(app.alert == nil)
+    }
+
+    @Test func aGoogleAccountOfTheMailOpensWithItsPasswordOrAsksForAnother() async {
+        let (app, engine) = await shown()
+        atGoogle(app)
+        let way = AddWay.mailAccount(id: "i1", email: "ana@work.example")
+        await app.addCalendars(of: gmail)
+        // Its page looks for them at once.
+        #expect(app.calendar.adding == AddingCalendar(way: way))
+        engine.fail("addMailAccountCalendars", with: .Calendar(problem: .offline))
+        await app.addMailAccountCalendars("i1")
+        #expect(app.calendar.adding == AddingCalendar(way: way, refusal: MailError.calendarMessage(.offline)))
+        engine.fail("addMailAccountCalendars", with: .Calendar(problem: .signIn))
+        await app.addMailAccountCalendars("i1")
+        #expect(app.calendar.adding == AddingCalendar(way: .google(user: "ana@work.example"), refusal: Self.refused))
+
+        // Any other account of the mail keeps its page.
+        app.appPasswords = [:]
+        app.startAdding(way)
+        engine.fail("addMailAccountCalendars", with: .Calendar(problem: .signIn))
+        await app.addMailAccountCalendars("i1")
+        #expect(app.calendar.adding == AddingCalendar(way: way, refusal: MailError.calendarMessage(.signIn)))
+    }
+
+    @Test func aGoogleAccountsCalendarsAreOfferedWithoutMicrosoftsSignIn() async {
+        let (app, engine) = await shown(oauth: OAuthConfig(googleClientID: "", microsoftClientID: "", bundleID: "x")) {
+            $0.brought = MailCalendars(added: [], offers: [
+                CalendarMailLogin(accountId: "o1", email: "ana@outlook.com", provider: .microsoft),
+                CalendarMailLogin(accountId: "i1", email: "ana@work.example", provider: nil),
+            ])
+        }
+        #expect(app.calendar.offers == [gmail])
+        await app.addOfferedCalendars(gmail, authenticate: nobody)
+        #expect(app.calendar.sheet == .calendars)
+        #expect(app.calendar.adding == AddingCalendar(way: .mailAccount(id: "i1", email: "ana@work.example")))
+        bring(engine)
+        await app.addMailAccountCalendars("i1")
+        #expect(calls(engine) == ["addMailAccountCalendars i1 ", "syncCalendars account"])
+        #expect(app.calendar.offers.isEmpty)
+        #expect(app.calendar.adding == nil)
+    }
+
+    @Test func aGoogleAccountsCalendarsComeOnceItTookAnAppPassword() async {
+        let (app, engine) = await shown()
+        bring(engine, added: ["ana@work.example"])
+        #expect(await app.updateImapPassword("i1", password: "abcd efgh ijkl mnop") == nil)
+        #expect(await eventually { app.toast?.text == "The calendars of ana@work.example are in Calendar." })
+        #expect(await eventually { calls(engine) == ["syncCalendars -"] && !app.calendar.isSyncing })
+    }
+
+    @Test func aPasswordRefusedAtGoogleIsSaidInTheAccountsOwnPageToo() async {
+        let (app, engine) = await shown()
+        let server = "https://www.google.com/calendar/dav/ana@work.example/user"
+        let way = AddWay.edit(source: "account", server: server, user: "ana@work.example")
+        app.startAdding(way)
+        engine.fail("changeCalendarAccount", with: .Calendar(problem: .signIn))
+        await app.changeCalendarAccount("account", server: server, user: "ana@work.example", password: "wrong")
+        #expect(app.calendar.adding == AddingCalendar(way: way, refusal: Self.refused))
+    }
+
+    @Test(arguments: [
+        ("google.com", true), ("gmail.com", true), (" https://www.google.com/calendar/dav/a@b.example/user", true), ("HTTPS://Calendar.Google.com:443", true),
+        ("", false), ("https://dav.example.org/google.com", false), ("notgoogle.com", false), ("https://google.com.example.org", false),
+    ])
+    func onlyGooglesOwnServersAreTakenForGoogles(_ server: String, _ isGoogles: Bool) {
+        #expect(AppModel.isGoogles(server) == isGoogles)
     }
 
     // MARK: The calendars of a Microsoft account

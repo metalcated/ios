@@ -374,14 +374,19 @@ struct CalendarTests {
         #expect(app.alert == nil)
     }
 
-    @Test func aGmailAddressNeedsGooglesPage() async {
+    @Test func aGmailAddressIsAskedAtGoogle() async {
         let (app, engine, _) = await shown()
         app.startAdding(.account)
         forget(engine)
-        // Without a sign-in in this build, it says why a password is no use.
-        await app.addCalendarAccount(server: "", user: "ana@gmail.com", password: "secret", authenticate: nobody)
-        #expect(app.calendar.adding?.refusal?.hasPrefix("Google opens its calendars only to apps it has approved") == true)
-        #expect(calls(engine).isEmpty)
+        // Without a sign-in on Google's page in this build, an app password opens them.
+        engine.fail("addCalendarAccount", with: .Calendar(problem: .signIn))
+        await app.addCalendarAccount(server: "", user: "ana@gmail.com", password: "its password", authenticate: nobody)
+        #expect(app.calendar.adding == AddingCalendar(way: .account, refusal: "Google did not take that app password. Make a new one for this account and try again."))
+        await app.addCalendarAccount(server: "", user: " ana@gmail.com", password: "abcd efgh ijkl mnop", authenticate: nobody)
+        #expect(calls(engine) == [
+            "addCalendarAccount google.com ana@gmail.com its password", "addCalendarAccount google.com ana@gmail.com abcd efgh ijkl mnop", "syncCalendars account",
+        ])
+        #expect(app.calendar.adding == nil)
     }
 
     @Test func googlesPageAddsItsCalendars() async throws {

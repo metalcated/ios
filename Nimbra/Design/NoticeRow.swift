@@ -14,6 +14,8 @@ struct NoticeRow: View {
     /// A link under the text: its short title ("How?"), what it opens in full for VoiceOver,
     /// and where it goes (in the browser).
     var link: (title: LocalizedStringKey, label: LocalizedStringKey, url: URL)?
+    /// Another beside it, or under it where they are too long for that.
+    var more: (title: LocalizedStringKey, label: LocalizedStringKey, url: URL)?
 
     @State private var angle = Angle.zero
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -34,18 +36,20 @@ struct NoticeRow: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
                 if let link {
-                    Link(destination: link.url) {
-                        Text(link.title)
-                            .nimbraText(.subheadMedium)
-                            .foregroundStyle(Color.accent)
-                            .frame(minHeight: 44)
-                            .contentShape(.rect)
+                    if let more {
+                        ViewThatFits(in: .horizontal) {
+                            HStack(spacing: 20) {
+                                target(link)
+                                target(more)
+                            }
+                            VStack(alignment: .leading, spacing: 14) {
+                                target(link)
+                                target(more)
+                            }
+                        }
+                    } else {
+                        target(link)
                     }
-                    .buttonStyle(.plain)
-                    // A 44pt target over the row's padding, as the text's next line.
-                    .padding(.vertical, -10)
-                    .padding(.top, 6)
-                    .accessibilityLabel(Text(link.label))
                 }
             }
         }
@@ -57,5 +61,20 @@ struct NoticeRow: View {
         }
         // The link stays its own element, so VoiceOver can open it.
         .accessibilityElement(children: link == nil ? .combine : .contain)
+    }
+
+    private func target(_ link: (title: LocalizedStringKey, label: LocalizedStringKey, url: URL)) -> some View {
+        Link(destination: link.url) {
+            Text(link.title)
+                .nimbraText(.subheadMedium)
+                .foregroundStyle(Color.accent)
+                .frame(minHeight: 44)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        // A 44pt target over the row's padding, as the text's next line.
+        .padding(.vertical, -10)
+        .padding(.top, 6)
+        .accessibilityLabel(Text(link.label))
     }
 }

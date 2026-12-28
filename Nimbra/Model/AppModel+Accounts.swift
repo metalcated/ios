@@ -169,10 +169,13 @@ extension AppModel {
         !mailAlone.contains(account) && calendarsUseSignIn(of: account)
     }
 
-    /// Calendars here use the sign-in of a mail account at Microsoft.
+    /// Calendars here use the sign-in of a mail account: Microsoft's for both, or its password.
     private func calendarsUseSignIn(of account: Account.ID) -> Bool {
         calendar.sources.contains { source in
-            if case .microsoft(_, let mail) = source.origin { mail == account } else { false }
+            switch source.origin {
+            case .microsoft(_, let mail), .account(_, _, let mail): mail == account
+            case .device, .link, .google: false
+            }
         }
     }
 
@@ -204,6 +207,8 @@ extension AppModel {
         let added = try await host.call { try $0.addImapAccount(email: email, servers: servers, password: password) }
         isOffline = false
         await accountAdded(Account(added))
+        // Google's come with the mail, once it took an app password. Its page closes meanwhile.
+        Task { await calendarsAfterSignIn(to: added.id) }
     }
 
     /// Signs in again an account with its own servers: a new password, checked with both
@@ -224,6 +229,7 @@ extension AppModel {
         }
         reached(account)
         await refreshAll()
+        Task { await calendarsAfterSignIn(to: account) }
         return nil
     }
 

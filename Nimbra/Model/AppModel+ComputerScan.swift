@@ -152,9 +152,11 @@ extension AppModel {
         if !calendarsWaiting.isEmpty {
             parts.append(String(localized: "Sign in to \(Self.listed(calendarsWaiting)) in Calendar, under Calendars."))
         }
-        let stayed = given.missing + given.signIns.calendarsLeftOut
-        if !stayed.isEmpty {
-            parts.append(String(localized: "This version of Nimbra has no way to sign in to \(Self.listed(stayed)), so it stayed on the computer."))
+        if !given.signIns.calendarsLeftOut.isEmpty {
+            parts.append(String(localized: "Google’s calendars need an app password here. Add those of \(Self.listed(given.signIns.calendarsLeftOut)) in Calendar, under Calendars."))
+        }
+        if !given.missing.isEmpty {
+            parts.append(String(localized: "This version of Nimbra has no way to sign in to \(Self.listed(given.missing)), so it stayed on the computer."))
         }
         return parts.isEmpty ? nil : parts.joined(separator: " ")
     }

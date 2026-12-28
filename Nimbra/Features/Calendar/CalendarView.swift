@@ -58,6 +58,9 @@ struct CalendarView: View {
         .background(Color.bgList.ignoresSafeArea())
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+        // A keyboard over a sheet is none of its own: laid out again above it, the phone's month
+        // never settled. Only its search types here.
+        .ignoresSafeArea(isSearching ? [] : .keyboard, edges: .bottom)
         .task(id: scenePhase == .active) {
             guard scenePhase == .active else { return }
             await app.calendarShown()
