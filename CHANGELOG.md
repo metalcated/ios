@@ -5,6 +5,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 ## [Unreleased]
 
 ### New
+- **Reply and forward from the list.** Touch and hold a conversation for Reply, Reply all and Forward, side by side at the top of its menu, and Forward as attachment under them. Where it has files there is Reply with attachments, also in an open conversation's More menu: a reply that takes the message's own files along or, when the latest has none, those of the newest one before it that has. Calendar invitations stay out.
 - **New folders inside Inbox.** Touch and hold Inbox in Mailboxes, or in the sidebar, for New folder inside…: Inbox is chosen already, so a name is all it needs. Folders inside Inbox are listed under it, by their own names. Not for Gmail, whose labels are beside the inbox, or a mail server that keeps none there (core 0.1.132006).
 - **A “/” in a folder's name says what it does.** It always puts one folder inside another, so renaming Orders to Orders/Shipped ended in an error. The page now says so as you type, and offers a slash that looks the same and doesn't nest, to have it as one name (core 0.1.132006).
 - **Filters that say exactly which mail.** Each line of a filter can contain, be, start or end with what you write, be at a domain, or match a pattern (a regular expression), and new ones look at the message's text alone, its Cc, or an attached file's name. Mail can have to match all of the lines or any of them, and Except if leaves some alone. A pattern that can't be read says why as you type (core 0.1.132005).

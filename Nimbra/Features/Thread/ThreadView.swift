@@ -504,6 +504,11 @@ struct ThreadView: View {
         Button { answer(.forwardAsAttachment) } label: {
             Label { Text("Forward as attachment") } icon: { Icon(.clip) }
         }
+        if app.hasFilesToAnswer(thread) {
+            Button { answer(.replyWithAttachments) } label: {
+                Label { Text("Reply with attachments") } icon: { Icon(.reply) }
+            }
+        }
         Button { Task { await app.keepUnread(id) } } label: {
             Label { Text("Mark as unread") } icon: { Icon(.mail) }
         }

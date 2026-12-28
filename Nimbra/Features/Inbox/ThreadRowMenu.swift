@@ -2,7 +2,9 @@ import NimbraCore
 import SwiftUI
 
 /// A thread row's context menu, in the Mac's sections (desktop's `menus.rs`), each under its
-/// name. Mark: read, star, Done and Select, three side by side and a fourth under them.
+/// name. Respond (not in Drafts): Reply, Reply all and Forward side by side, then Forward as
+/// attachment and, where there are files, Reply with attachments.
+/// Mark: read, star, Done and Select, three side by side and a fourth under them.
 /// Organize: Move to inbox, Move to, Label, Always show in and Filter messages like this.
 /// Find (related mail) and Link (Copy Nimbra link and Open in Gmail) are a row that opens
 /// them. Remove, last: Report spam and Trash, in sight without scrolling the menu. The Inbox's
@@ -26,7 +28,14 @@ struct ThreadRowMenu: View {
 
     var body: some View {
         let id = thread.id
-        // Its own label: a section's name is not shown over buttons side by side.
+        // Their own labels: a section's name is not shown over buttons side by side.
+        if mailbox != .drafts {
+            ControlGroup { respond } label: { Text("Respond") }
+            Button("Forward as attachment") { answer(.forwardAsAttachment) }
+            if app.hasFilesToAnswer(thread) {
+                Button("Reply with attachments") { answer(.replyWithAttachments) }
+            }
+        }
         ControlGroup { mark } label: { Text("Mark") }
         Section("Organize") {
             if !mailbox.isInboxLike, mailbox.restoringAction != nil {
@@ -66,6 +75,26 @@ struct ThreadRowMenu: View {
                 Button("Move to trash", role: .destructive) { Task { await app.trash(id) } }
             }
         }
+    }
+
+    /// Reply all where it reaches anyone Reply does not, or that is not known yet.
+    @ViewBuilder
+    private var respond: some View {
+        Button { answer(.reply) } label: {
+            Label { Text("Reply") } icon: { Image(NimbraIcon.reply.rawValue) }
+        }
+        if app.replyAllReachesOthers(thread.id) != false {
+            Button { answer(.replyAll) } label: {
+                Label { Text("Reply all") } icon: { Image(NimbraIcon.replyAll.rawValue) }
+            }
+        }
+        Button { answer(.forward) } label: {
+            Label { Text("Forward") } icon: { Image(NimbraIcon.forward.rawValue) }
+        }
+    }
+
+    private func answer(_ answer: Answer) {
+        Task { await app.startAnswer(answer, to: thread.id) }
     }
 
     /// Buttons with their glyphs, to save room: under "Mark", a word on one line says each.

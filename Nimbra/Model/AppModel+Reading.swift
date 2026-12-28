@@ -13,6 +13,13 @@ extension AppModel {
         return latest.canReplyAll(ownAddresses: account.addresses)
     }
 
+    /// Whether Reply with attachments has any to take along (`Answer.messageWithFiles`): by the
+    /// thread's messages once they are read, before that by what its row says.
+    func hasFilesToAnswer(_ thread: MailThread) -> Bool {
+        let messages = self.thread(thread.id)?.messages ?? thread.messages
+        return messages.isEmpty ? thread.hasAttachments == true : Answer.messageWithFiles(in: messages) != nil
+    }
+
     /// Opens a thread: Preferences again, its messages, and marking it read when
     /// `markReadAfter` says (cancelled with the task, when the thread is left before then).
     func open(_ id: MailThread.ID) async {
