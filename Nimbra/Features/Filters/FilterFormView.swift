@@ -51,6 +51,12 @@ struct FilterFormView: View {
                 AccessibilityNotification.Announcement(refusal.text).post()
                 withAnimation(.smooth(duration: 0.3)) { scroll.scrollTo(Part(refusal), anchor: .top) }
             }
+            // Over an iPad's keyboard there is room for a line: what is wrong with the pattern
+            // being written comes in sight, once it is there.
+            .onChange(of: form.badPattern?.pattern) {
+                guard form.badPattern != nil, let focused else { return }
+                Task { withAnimation(.smooth(duration: 0.3)) { scroll.scrollTo(FilterLineView.Problem(line: focused)) } }
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { foot }
         .background(Color.surfaceRaised)

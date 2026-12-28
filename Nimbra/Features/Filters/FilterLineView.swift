@@ -116,7 +116,13 @@ struct FilterLineView: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .padding(.trailing, 14)
                 .padding(.bottom, chipsBottom)
+                .id(Problem(line: line.id))
         }
+    }
+
+    /// What is wrong with a line's pattern, for the page to scroll to.
+    struct Problem: Hashable {
+        let line: FilterMatch.Line.ID
     }
 
     // MARK: Values

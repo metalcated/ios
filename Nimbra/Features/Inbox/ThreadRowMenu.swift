@@ -4,8 +4,9 @@ import SwiftUI
 /// A thread row's context menu, in the Mac's sections (desktop's `menus.rs`), each under its
 /// name. Mark: read, star, Done and Select, three side by side and a fourth under them.
 /// Organize: Move to inbox, Move to, Label, Always show in and Filter messages like this.
-/// Find: related mail. Link: Copy Nimbra link and Open in Gmail. Remove, last: Report spam
-/// and Trash. The Inbox's rows and every mailbox's list show it.
+/// Find (related mail) and Link (Copy Nimbra link and Open in Gmail) are a row that opens
+/// them. Remove, last: Report spam and Trash, in sight without scrolling the menu. The Inbox's
+/// rows and every mailbox's list show it.
 struct ThreadRowMenu: View {
     let thread: MailThread
     /// The list the row is in.
@@ -43,12 +44,16 @@ struct ThreadRowMenu: View {
                 Button("Filter messages like this") { Task { filtering = await app.filterForm(likeRow: id) } }
             }
         }
-        // Without glyphs, as the rest of the row's menu.
-        RelatedMailItems(id: id, heading: "Find", showsIcons: false)
-        Section("Link") {
-            Button("Copy Nimbra link") { Task { await app.copyMessageLink(to: id) } }
-            if let gmail = app.gmailURL(for: id) {
-                Button("Open in Gmail") { openURL(gmail) }
+        Section {
+            Menu("Find and link") {
+                // Without glyphs, as the rest of the row's menu.
+                RelatedMailItems(id: id, heading: "Find", showsIcons: false)
+                Section("Link") {
+                    Button("Copy Nimbra link") { Task { await app.copyMessageLink(to: id) } }
+                    if let gmail = app.gmailURL(for: id) {
+                        Button("Open in Gmail") { openURL(gmail) }
+                    }
+                }
             }
         }
         Section("Remove") {
@@ -63,25 +68,25 @@ struct ThreadRowMenu: View {
         }
     }
 
-    /// Buttons with their glyphs, to save room.
+    /// Buttons with their glyphs, to save room: under "Mark", a word on one line says each.
     @ViewBuilder
     private var mark: some View {
         let id = thread.id
         Button {
             Task { thread.isUnread ? await app.markRead(id) : await app.markUnread(id) }
         } label: {
-            Label { Text(thread.isUnread ? "Mark as read" : "Mark as unread") } icon: { Image((thread.isUnread ? NimbraIcon.mailOpen : .mailDot).rawValue) }
+            Label { Text(thread.isUnread ? "Read" : "Unread") } icon: { Image((thread.isUnread ? NimbraIcon.mailOpen : .mailDot).rawValue) }
         }
         Button {
             Task { await app.toggleStar(id) }
         } label: {
-            Label { Text(thread.isStarred ? "Remove star" : "Star") } icon: { Image((thread.isStarred ? NimbraIcon.starMinus : .star).rawValue) }
+            Label { Text(thread.isStarred ? "Unstar" : "Star") } icon: { Image((thread.isStarred ? NimbraIcon.starMinus : .star).rawValue) }
         }
         if mailbox.isInboxLike {
             Button {
                 Task { await app.markDone(id) }
             } label: {
-                Label { Text("Mark done") } icon: { Image(NimbraIcon.done.rawValue) }
+                Label { Text("Done") } icon: { Image(NimbraIcon.done.rawValue) }
             }
         }
         if let select {
