@@ -10,6 +10,8 @@ import Testing
 struct ComputerScanTests {
     private static let code = "nimbra-setup:2:\(String(repeating: "A", count: 43)):9:127.0.0.1"
 
+    fileprivate nonisolated static let mac = PhoneComputer(id: "mac", name: "Ana’s Mac")
+
     private func app(_ engine: FakeEngine) async -> AppModel {
         let app = Fixture.app(engine)
         await app.start()
@@ -69,7 +71,11 @@ struct ComputerScanTests {
         #expect(offer.calendars == [PhoneCalendar(name: "Family", signedIn: true), PhoneCalendar(name: "ben@gmail.com", signedIn: false)])
         // Nothing is here before Add.
         #expect(app.accounts.isEmpty)
-        #expect(!engine.calls.contains("importSettingsBackup"))
+        #expect(!engine.calls.contains("importComputerSettings"))
+        // The computer heard first what is here, and this device will be paired with it.
+        #expect(engine.calls.contains("tellPhoneSetup"))
+        #expect(offer.computer == Self.mac)
+        #expect(!offer.isInUse)
 
         await scan.add(to: app)
         let added = try #require(added(scan))
@@ -82,8 +88,133 @@ struct ComputerScanTests {
         #expect(app.signedOut == ["added-ben@gmail.com"])
         #expect(app.appPasswords == ["added-ben@gmail.com": .google])
         // The sign-ins go in once their accounts are there.
-        let calls = engine.calls.filter { ["importSettingsBackup", "keepPhoneSignIns"].contains($0) }
-        #expect(calls == ["importSettingsBackup", "keepPhoneSignIns"])
+        let calls = engine.calls.filter { ["importComputerSettings", "keepPhoneSignIns", "newFromComputers"].contains($0) }
+        // Then the computer hears what is here now.
+        #expect(calls == ["importComputerSettings", "keepPhoneSignIns", "newFromComputers"])
+        #expect(added.computer == Self.mac)
+        #expect(app.pairedComputers == [Self.mac])
+    }
+
+    @Test func aDeviceInUseGetsOnlyWhatIsNewAndKeepsItsPlace() async throws {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { state in
+            state.backupReview = BackupReview(accounts: ["ana@gmail.com"], added: ["ana@example.org"], missing: [])
+            state.backupKind = .imap
+            state.phoneSignIns = { id in
+                PhoneSignIns(accounts: [id("ana@example.org")].compactMap(\.self), calendars: [], calendarsToSignIn: [], calendarsLeftOut: [])
+            }
+        }
+        let app = await app(engine)
+        let images = app.imagesIn
+        let computer = FakeComputer()
+        computer.answer(.success(Data(#"{"accounts":[{"email":"ana@gmail.com","loadImages":true}]}"#.utf8)))
+        let scan = ComputerScan { computer }
+        await scan.saw(Self.code, for: app)
+        let offer = try #require(offer(scan))
+        #expect(offer.isInUse)
+        #expect(!offer.hasNothingNew)
+
+        await scan.add(to: app)
+        let added = try #require(added(scan))
+        // The one that was here is not among what came, and nothing about it changed.
+        #expect(added.accounts == ["added-ana@example.org"])
+        #expect(app.allAccounts.map(\.id) == ["g1", "added-ana@example.org"])
+        #expect(app.accountID == "g1")
+        #expect(app.signedOut.isEmpty)
+        #expect(app.imagesIn == images)
+    }
+
+    @Test func withNothingNewTheScanOnlyPairs() async throws {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { $0.backupReview = BackupReview(accounts: [], added: [], missing: []) }
+        let app = await app(engine)
+        let computer = FakeComputer(calendars: [])
+        computer.answer(.success(Data()))
+        let scan = ComputerScan { computer }
+        await scan.saw(Self.code, for: app)
+        // No Add to tap: there is nothing to add.
+        let added = try #require(added(scan))
+        #expect(added.accounts.isEmpty)
+        #expect(added.wasInUse)
+        #expect(added.computer == Self.mac)
+        #expect(app.pairedComputers == [Self.mac])
+        #expect(app.accounts.map(\.id) == ["g1"])
+    }
+
+    @Test func anOlderComputerDoesNotPair() async throws {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { $0.backupReview = BackupReview(accounts: ["ana@gmail.com"], added: [], missing: []) }
+        let app = await app(engine)
+        let computer = FakeComputer(calendars: [], pairsWith: nil)
+        computer.answer(.success(Data()))
+        let scan = ComputerScan { computer }
+        await scan.saw(Self.code, for: app)
+        #expect(offer(scan) != nil)
+        await scan.add(to: app)
+        #expect(added(scan)?.computer == nil)
+        #expect(app.pairedComputers.isEmpty)
+        #expect(!engine.calls.contains("newFromComputers"))
+    }
+
+    // MARK: What a paired computer sends later
+
+    @Test func anAccountSentLaterComesSignedInAndIsTold() async throws {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { state in
+            state.computers = [Self.mac]
+            state.backupKind = .imap
+            state.addedLater = ["ana@example.org", "ben@example.org"]
+            state.signedOut = ["added-ben@example.org"]
+            state.fromComputers = { id in
+                [FromComputer(
+                    computer: Self.mac, added: ["ana@example.org", "ben@example.org"], missing: [],
+                    signIns: PhoneSignIns(accounts: [id("ana@example.org")].compactMap(\.self), calendars: [], calendarsToSignIn: [], calendarsLeftOut: [])
+                )]
+            }
+        }
+        let app = await app(engine)
+        let shown = app.accountID
+        let news = try #require(await app.askComputers())
+        #expect(news.contains("Mac"))
+        #expect(news.contains("ana@example.org") && news.contains("ben@example.org"))
+        #expect(app.allAccounts.map(\.id) == ["g1", "added-ana@example.org", "added-ben@example.org"])
+        #expect(app.signedOut == ["added-ben@example.org"])
+        #expect(app.accountID == shown)
+        // Nothing the next time, which is the usual answer.
+        #expect(await app.askComputers() == nil)
+        #expect(app.alert == nil)
+    }
+
+    @Test func theComputersAreAskedWhileTheAppIsInFrontAndOnlyWhenThereAreAny() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        let app = await app(engine)
+        let clock = TestClock()
+        app.clock = clock.clock
+        let asked = { engine.calls.count { $0 == "newFromComputers" } }
+        let following = Task { await app.followComputers() }
+        await until { clock.sleeping > 0 }
+        #expect(asked() == 0)
+
+        engine.state.withLock { $0.computers = [Self.mac] }
+        await app.loadComputers()
+        clock.advance(by: AppModel.computerWait)
+        await until { asked() == 1 }
+        await until { clock.sleeping > 0 }
+        clock.advance(by: AppModel.computerWait)
+        await until { asked() == 2 }
+        following.cancel()
+        await following.value
+    }
+
+    @Test func aRemovedComputerIsAskedNoMoreAndItsAccountsStay() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { $0.computers = [Self.mac] }
+        let app = await app(engine)
+        await app.loadComputers()
+        await app.forgetComputer(Self.mac)
+        #expect(engine.calls.contains("forgetComputer mac"))
+        #expect(app.pairedComputers.isEmpty)
+        #expect(app.accounts.count == 1)
     }
 
     @Test func aComputerThatSaysNoLeavesNothingAndTheNextCodeIsAnotherScan() async {
@@ -132,7 +263,7 @@ struct ComputerScanTests {
         computer.answer(.success(Data()))
         let scan = ComputerScan { computer }
         await scan.saw(Self.code, for: app)
-        engine.fail("importSettingsBackup", with: .Invalid(message: "Not now."))
+        engine.fail("importComputerSettings", with: .Invalid(message: "Not now."))
         await scan.add(to: app)
         #expect(offer(scan) != nil)
         #expect(app.alert == .invalid("Not now."))
@@ -152,7 +283,17 @@ private nonisolated final class FakeComputer: PhoneSetup, @unchecked Sendable {
     private let state = Mutex(State())
     private let answered = DispatchSemaphore(value: 0)
 
-    init() { super.init(noHandle: NoHandle()) }
+    private let gives: [PhoneCalendar]
+    private let pairsWith: PhoneComputer?
+
+    init(
+        calendars: [PhoneCalendar] = [PhoneCalendar(name: "Family", signedIn: true), PhoneCalendar(name: "ben@gmail.com", signedIn: false)],
+        pairsWith: PhoneComputer? = ComputerScanTests.mac
+    ) {
+        gives = calendars
+        self.pairsWith = pairsWith
+        super.init(noHandle: NoHandle())
+    }
 
     required init(unsafeFromHandle handle: UInt64) { fatalError("made without the engine") }
 
@@ -178,8 +319,7 @@ private nonisolated final class FakeComputer: PhoneSetup, @unchecked Sendable {
 
     override func number() -> String? { state.withLock { $0.isAsking ? "482 913" : nil } }
     override func signedIn() -> [String] { ["ana@example.org"] }
-    override func calendars() -> [PhoneCalendar] {
-        [PhoneCalendar(name: "Family", signedIn: true), PhoneCalendar(name: "ben@gmail.com", signedIn: false)]
-    }
+    override func calendars() -> [PhoneCalendar] { gives }
+    override func computer() -> PhoneComputer? { pairsWith }
     override func cancel() { state.withLock { $0.isCancelled = true } }
 }

@@ -373,6 +373,11 @@ final class AppModel {
     var clearingAccounts: Set<Account.ID> = []
     /// A settings backup is being made, read or imported (Settings › Backup).
     var isBackingUp = false
+    // MARK: Paired computers (`AppModel+ComputerScan`)
+    /// The computers this device was set up from, which can send it accounts added there later.
+    var pairedComputers: [PhoneComputer] = []
+    /// They are being asked now.
+    var isAskingComputers = false
     /// Where senders' pictures come from, in order, each on or off, as last read or set.
     var avatarSources: [AvatarSource] = []
     /// The sources' last write, so writes reach the engine in the order they were made.

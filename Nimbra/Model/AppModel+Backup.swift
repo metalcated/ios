@@ -66,11 +66,17 @@ extension AppModel {
     /// it did (`importedSentence` says it), or nil when it was refused (the alert says why).
     @discardableResult
     func importSettingsBackup(_ pending: PendingBackupImport) async -> BackupReview? {
+        let bytes = pending.bytes
+        return await importSettings(bytes) { try $0.importSettingsBackup(bytes: bytes) }
+    }
+
+    /// `importSettingsBackup` for settings that `work` puts in place: a backup's, or those of
+    /// a computer for a device without accounts (`addFromComputer`).
+    func importSettings(_ bytes: Data, work: @escaping @Sendable (any MailEngine) throws -> BackupReview) async -> BackupReview? {
         guard !isBackingUp else { return nil }
         isBackingUp = true
         defer { isBackingUp = false }
-        let bytes = pending.bytes
-        guard let done = await engine(report: true, work: { try $0.importSettingsBackup(bytes: bytes) }) else { return nil }
+        guard let done = await engine(report: true, work: work) else { return nil }
         // A file with Spaces shows its own Space shown (`land`), not the account shown's.
         await reloadAccounts(following: done.spaces == 0)
         // MARK: Spaces: the file's replaced this iPhone's; the Space shown opens as on a switch.
@@ -83,17 +89,23 @@ extension AppModel {
         await loadTemplates()
         avatarColors.readAgain()
         await applyDevicePreferences(from: bytes)
-        let added = Set(done.added.map { $0.lowercased() })
+        await waitForSignIns(of: done.added)
+        if accountID != nil { await showInbox() }
+        return done
+    }
+
+    /// The accounts `added` by address have no sign-in until one is kept for them; then what
+    /// came with settings is read again.
+    func waitForSignIns(of added: [String]) async {
+        let added = Set(added.map { $0.lowercased() })
         for account in allAccounts {
             if added.contains(account.email.lowercased()), !account.isOff { signedOut.insert(account.id) }
             await loadSignatures(account.id)
         }
-        // MARK: Filters: the file's were added to those here.
+        // MARK: Filters: the settings' were added to those here.
         await loadAllFilters()
-        // The file's per-account switches and Spaces: the badge, the returns and the pushes.
+        // Their per-account switches and Spaces: the badge, the returns and the pushes.
         await notificationPreferencesChanged()
-        if accountID != nil { await showInbox() }
-        return done
     }
 
     /// Reads the preferences the engine just imported, with the file's choices about remote

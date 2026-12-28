@@ -74,6 +74,7 @@ struct SettingsPage: View {
         case .importPublicKey: ImportKeyView(kind: .publicKeys)
         case .notifications: NotificationSettingsView()
         case .spaces: SpacesSettingsView()
+        case .computers: PairedComputersView()
         case .filters: FiltersView()
         case .filter(let account, let filter): FilterPage(accountID: account, filterID: filter)
         case .caughtMail(let account, let query, let count): CaughtMailView(accountID: account, query: query, count: count)

@@ -61,6 +61,12 @@ struct RootView: View {
             await app.loadAccountPhotos()
         }
         .keepsCalendar()
+        // MARK: Paired computers
+        // An account sent to this device from a computer comes while the app is in front.
+        .task(id: Foreground(isActive: scenePhase == .active, phase: app.phase, account: nil)) {
+            guard scenePhase == .active else { return }
+            await app.followComputers()
+        }
         // MARK: Notifications
         // Starts over when the snoozes change, to wait for the soonest.
         .task(id: OnTime(isActive: scenePhase == .active, phase: app.phase, snoozed: app.snoozedThreads)) {

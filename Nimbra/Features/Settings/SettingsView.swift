@@ -36,6 +36,16 @@ struct SettingsView: View {
                     }
                 }
                 .buttonStyle(.plain)
+                // MARK: Paired computers
+                if !app.pairedComputers.isEmpty {
+                    NavigationLink(value: SettingsRoute.computers) {
+                        ListRow(Text("Paired computers"), icon: .qr) {
+                            ListRowValue(Text(app.pairedComputers.count, format: .number))
+                            ListRowChevron()
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
             }
 
             SectionHeader("MAIL")
