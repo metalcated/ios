@@ -29,8 +29,8 @@ struct PhoneSidebarPanel: View {
         let width = Self.width(screen: screen, start: start)
         let distance = width + Self.inset
         ZStack(alignment: .topLeading) {
+            // Under the slim sidebar too, for the status bar over it.
             Color.scrim
-                .padding(.leading, start)
                 .ignoresSafeArea()
                 .opacity(sidebar.progress)
                 .onTapGesture { sidebar.hide() }

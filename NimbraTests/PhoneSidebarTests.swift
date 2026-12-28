@@ -82,6 +82,11 @@ struct PhoneSidebarTests {
         app.openPhoneSidebar()
         #expect(!app.showsEveryAccount)
         #expect(!app.isInboxMerged)
+        // With a second one there are, and it opens on them.
+        let next = await self.app([Fixture.gmail, Fixture.imap])
+        next.deviceDefaults = app.deviceDefaults
+        next.openPhoneSidebar()
+        #expect(next.isInboxMerged)
     }
 
     @Test func pickingAnAccountListsItsInboxAlone() async {

@@ -85,6 +85,10 @@ struct MainTabView: View {
         .onChange(of: app.showsEveryAccount) { _, every in
             if hasPhoneSidebar { app.inboxMergesAccounts = every }
         }
+        // With a second account there are All inboxes, and it opens on them, once.
+        .onChange(of: app.spaceAccounts.count > 1) { _, several in
+            if several, hasPhoneSidebar { app.openPhoneSidebar() }
+        }
         // It never waits behind a thread or Search.
         .onChange(of: bar.isListShown) { _, isShown in
             if !isShown { phoneSidebar.hide() }
@@ -148,6 +152,10 @@ struct MainTabView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        // VoiceOver stays in the two while the sidebar is out: hiding the page under them does
+        // not reach the lists inside the tabs' controllers.
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(phoneSidebar.isOut ? .isModal : [])
         .bringsSidebarOut(
             phoneSidebar, from: hasSlimSidebar ? SlimSidebar.width : Self.edgeReach,
             isEnabled: navigation.isAtList && bar.isShown

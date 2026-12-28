@@ -6,16 +6,16 @@ extension AppModel {
     /// The sidebar is in use, on All inboxes or an account as it was left. The first time, with
     /// several accounts, that is All inboxes, as the tabs' Inbox lists them.
     func openPhoneSidebar() {
-        if !deviceDefaults.bool(forKey: PhoneNavigation.openedKey) {
+        if spaceAccounts.count > 1, !deviceDefaults.bool(forKey: PhoneNavigation.openedKey) {
             deviceDefaults.set(true, forKey: PhoneNavigation.openedKey)
-            if spaceAccounts.count > 1 { showsEveryAccount = true }
+            showsEveryAccount = true
         }
         inboxMergesAccounts = showsEveryAccount
     }
 
     /// Changed in Settings from the bottom bar: the sidebar opens on what the Inbox listed.
     func openPhoneSidebarFromTabs() {
-        deviceDefaults.set(true, forKey: PhoneNavigation.openedKey)
+        if spaceAccounts.count > 1 { deviceDefaults.set(true, forKey: PhoneNavigation.openedKey) }
         showsEveryAccount = isInboxMerged
         inboxMergesAccounts = showsEveryAccount
     }

@@ -24,6 +24,8 @@ struct SlimSidebar: View {
     static let item: CGFloat = 44
     /// Where its buttons say they are.
     nonisolated static let space = "SlimSidebar"
+    /// Its corner at the page's side.
+    private static let corner: CGFloat = 20
     /// Between one button and the next.
     private static let gap: CGFloat = 2
     /// Around the accounts in the group they share.
@@ -57,10 +59,15 @@ struct SlimSidebar: View {
         .frame(maxHeight: .infinity, alignment: .top)
         // Its icons keep their circles.
         .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+        // Under the status bar, whose clock its edge would cross; the lines at the screen's own
+        // edges are past them.
         .background {
-            Color.bgSidebar
-                .overlay(alignment: .trailing) { Color.borderSubtle.frame(width: 1) }
-                .ignoresSafeArea()
+            UnevenRoundedRectangle(topTrailingRadius: Self.corner)
+                .fill(Color.bgSidebar)
+                .strokeBorder(Color.borderSubtle)
+                .padding(.leading, -2)
+                .padding(.bottom, -2)
+                .ignoresSafeArea(edges: [.leading, .bottom])
         }
         .coordinateSpace(.named(Self.space))
         .overlay(alignment: .topLeading) { name }

@@ -21,7 +21,8 @@ nonisolated enum PhoneNavigation: String, CaseIterable, Identifiable, Sendable {
     /// slim sidebar beside it has them, as on the Mac.
     static let accountsKey = "SidebarAccounts"
     static let accountsByDefault = true
-    /// Whether the phone's sidebar was in use before (`AppModel.openPhoneSidebar`).
+    /// Whether the phone's sidebar was in use before with several accounts
+    /// (`AppModel.openPhoneSidebar`).
     static let openedKey = "sidebar.opened"
 
     /// Whether the mailboxes are in a sidebar, not in a tab.
