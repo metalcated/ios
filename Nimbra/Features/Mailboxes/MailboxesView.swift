@@ -403,22 +403,11 @@ struct MailboxesView: View {
         SectionHeader(account.kind.hasLabels ? "LABELS · \(name)" : "FOLDERS · \(name)")
         let labels = app.labels(account.id)
         let names = Set(labels.map(\.name))
-        let shown = LabelTree.nodes(labels).filter { !LabelFolds.isHidden($0, in: account.id, among: names, folds) }
+        // Those inside the inbox are under its row (`link`).
+        let shown = shownLabels(of: account).filter { !$0.inInbox }
         GroupCard {
             ForEach(Array(shown.enumerated()), id: \.element.id) { index, node in
-                let label = node.label
-                Button { openMailbox(ListingKey(account: account.id, mailbox: .label(id: label.id))) } label: {
-                    LabelTreeRow(
-                        node: node, count: app.count(.label(id: label.id), in: account.id),
-                        isFolded: LabelFolds.isFolded(label.name, in: account.id, folds), divider: index > 0
-                    ) {
-                        withAnimation(.smooth(duration: 0.25)) {
-                            folds = LabelFolds.toggled(label.name, in: account.id, folds)
-                        }
-                    }
-                }
-                .buttonStyle(.plain)
-                .contextMenu { labelMenu(label, in: account.id) }
+                row(node, of: account, divider: index > 0)
             }
             Button {
                 labelEdit = .new(account: account.id, thread: nil)
@@ -441,6 +430,31 @@ struct MailboxesView: View {
                 : Text("Touch and hold a folder to edit it, nest it, or make one inside it."))
         }
         sharedSections(of: account)
+    }
+
+    /// The account's own labels as a tree, without those a fold hides.
+    private func shownLabels(of account: Account) -> [LabelTree.Node] {
+        let labels = app.labels(account.id)
+        let names = Set(labels.map(\.name))
+        return LabelTree.nodes(labels, inbox: app.inboxFolders[account.id])
+            .filter { !LabelFolds.isHidden($0, in: account.id, among: names, folds) }
+    }
+
+    /// One of the account's own labels in the tree, with its menu.
+    private func row(_ node: LabelTree.Node, of account: Account, divider: Bool) -> some View {
+        let label = node.label
+        return Button { openMailbox(ListingKey(account: account.id, mailbox: .label(id: label.id))) } label: {
+            LabelTreeRow(
+                node: node, count: app.count(.label(id: label.id), in: account.id),
+                isFolded: LabelFolds.isFolded(label.name, in: account.id, folds), divider: divider
+            ) {
+                withAnimation(.smooth(duration: 0.25)) {
+                    folds = LabelFolds.toggled(label.name, in: account.id, folds)
+                }
+            }
+        }
+        .buttonStyle(.plain)
+        .contextMenu { labelMenu(label, in: account.id) }
     }
 
     /// Each mailbox shared with the account (Microsoft 365): its folders, the ones with a job
@@ -496,15 +510,28 @@ struct MailboxesView: View {
         }
     }
 
+    /// A mailbox's row. The inbox has the folders inside it under it, and a menu to make one
+    /// there where its server takes them.
+    @ViewBuilder
     private func link(_ mailbox: Mailbox, in account: Account, divider: Bool) -> some View {
         let key = ListingKey(account: account.id, mailbox: mailbox)
-        return Button { openMailbox(key) } label: {
+        Button { openMailbox(key) } label: {
             MailboxRow(
                 icon: mailbox.icon, title: key.mailbox.title.map { Text($0) } ?? Text(verbatim: ""),
                 count: app.count(mailbox, in: account.id), divider: divider
             )
         }
         .buttonStyle(.plain)
+        .contextMenu {
+            if mailbox == .inbox, let folder = app.inboxFolders[account.id] {
+                Button { labelEdit = .new(account: account.id, thread: nil, inside: folder) } label: {
+                    Label { account.kind.hasLabels ? Text("New label inside…") : Text("New folder inside…") } icon: { Icon(.plus) }
+                }
+            }
+        }
+        if mailbox == .inbox {
+            ForEach(shownLabels(of: account).filter(\.inInbox)) { row($0, of: account, divider: true) }
+        }
     }
 }
 

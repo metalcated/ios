@@ -19,6 +19,37 @@ struct LabelTreeTests {
         #expect(tree[5].tintIndex == 2)
     }
 
+    @Test func aLabelInsideTheInboxIsOneStepInUnderItsOwnName() {
+        let all = labels(["INBOX/Trips/2026", "INBOX/Trips", "Work", "Work/INBOX"])
+        let tree = LabelTree.nodes(all, inbox: "INBOX")
+        let inside = tree.filter(\.inInbox)
+        #expect(inside.map(\.own) == ["Trips", "2026"])
+        #expect(inside.map(\.depth) == [1, 2])
+        #expect(inside.map(\.parent) == ["INBOX", "INBOX/Trips"])
+        // "Work/INBOX" is in Work: only a name that starts at the inbox is in it.
+        let others = tree.filter { !$0.inInbox }
+        #expect(others.map(\.own) == ["Work", "INBOX"])
+        #expect(others.map(\.depth) == [0, 1])
+        // Where none are kept in the inbox, a name is what it says.
+        #expect(LabelTree.nodes(all).first?.own == "INBOX/Trips")
+        #expect(!LabelTree.nodes(all).contains(where: \.inInbox))
+        #expect(!LabelTree.isInInbox("INBOX/", "INBOX"))
+        #expect(!LabelTree.isInInbox("INBOX", "INBOX"))
+    }
+
+    @Test func aSlashInANameSaysWhatItDoes() {
+        #expect(LabelTree.slash(in: "Orders", path: "Orders", was: "Orders") == nil)
+        #expect(LabelTree.slash(in: "Orders", path: "INBOX/Orders", was: nil) == nil)
+        // The label would go inside itself.
+        #expect(LabelTree.slash(in: "Orders/Shipped", path: "Orders/Shipped", was: "Orders") == .itself)
+        #expect(LabelTree.slash(in: "Orders/Shipped", path: "INBOX/Orders/Shipped", was: "INBOX/Orders") == .itself)
+        // It goes inside another.
+        #expect(LabelTree.slash(in: "Orders/Shipped", path: "Orders/Shipped", was: nil) == .nests(name: "Shipped", parent: "Orders"))
+        #expect(LabelTree.slash(in: "a / b / c", path: "a / b / c", was: "Orders") == .nests(name: "c", parent: "a / b"))
+        // Edited for its colour alone, a name that has one already says nothing.
+        #expect(LabelTree.slash(in: "Travel/2026", path: "Travel/2026", was: "Travel/2026") == nil)
+    }
+
     @Test func aLabelUnderANameThatIsNoLabelStaysAtTheTop() {
         let tree = LabelTree.nodes(labels(["Travel/2026"]))
         #expect(tree.first?.depth == 0)

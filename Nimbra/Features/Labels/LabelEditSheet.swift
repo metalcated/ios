@@ -1,9 +1,12 @@
+import NimbraCore
 import SwiftUI
 
 /// 15 · Labels · Edit label and New label (inside): the label's own name, its colour (the
 /// Mac's swatches), and under Nest under, the label it goes inside (Top level, or any label but itself and those inside
 /// it), as a tree. One design for every kind of account: Gmail's labels, a server's
-/// folders. Saved, the engine renames or makes it there, the labels inside going along.
+/// folders. Saved, the engine renames or makes it there, the labels inside going along. A "/"
+/// typed in the name nests it, which is said under it, with a slash that only looks the same
+/// to pick instead.
 struct LabelEditSheet: View {
     let edit: LabelEdit
     @Environment(AppModel.self) private var app
@@ -22,6 +25,7 @@ struct LabelEditSheet: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 8) {
                     nameField
+                    if let slash { note(on: slash) }
                     SectionHeader("COLOR")
                     GroupCard {
                         ColorSwatches(palette: app.palette, selection: color) { color = $0 }
@@ -52,8 +56,8 @@ struct LabelEditSheet: View {
             NavTitle(title: title, subtitle: subtitle.map { Text(verbatim: $0) })
                 .frame(maxWidth: .infinity)
             GlassIconButton(icon: .check, label: isNew ? "Create" : "Save", action: save)
-                .disabled(own.isEmpty)
-                .opacity(own.isEmpty ? 0.4 : 1)
+                .disabled(isRefused)
+                .opacity(isRefused ? 0.4 : 1)
         }
         .padding(.horizontal, 20)
         .padding(.top, 28)
@@ -76,10 +80,41 @@ struct LabelEditSheet: View {
             .background(Color.surfaceHover, in: .rect(cornerRadius: 18))
     }
 
-    /// Top level, then every label it can go inside.
+    /// Under the name: what the "/" typed in it does, and the name with one that only looks
+    /// the same, to keep by a tap.
+    private func note(on slash: LabelTree.Slash) -> some View {
+        let lookAlike = lookAlikeSlash(name: own)
+        return VStack(alignment: .leading, spacing: 0) {
+            Group {
+                switch slash {
+                case .itself:
+                    hasLabels
+                        ? Text("“/” can’t be part of a label’s name. It puts one label inside another.")
+                        : Text("“/” can’t be part of a folder’s name. Mail servers use it to put one folder inside another.")
+                case .nests(let name, let parent):
+                    Text("With “/”, this is “\(name)” inside “\(parent)”.")
+                }
+            }
+            .foregroundStyle(slash == .itself ? Color.accentRose : Color.textSecondary)
+            Button { name = lookAlike } label: {
+                Text("Use a look-alike slash: “\(lookAlike)”")
+                    .foregroundStyle(Color.accent)
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+        }
+        .nimbraText(.footnote)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.horizontal, 4)
+    }
+
+    /// Top level, the inbox where its server takes folders there and those inside it, then
+    /// every other label it can go inside.
     @ViewBuilder
     private var places: some View {
         place(nil, own: Text("Top level"), depth: 0, tint: nil, divider: false)
+        if let inbox { place(inbox, own: Text("Inbox"), depth: 0, tint: nil, divider: true) }
         ForEach(choices) { node in
             place(node.label.name, own: Text(verbatim: node.own), depth: node.depth, tint: node.tint, divider: true)
         }
@@ -131,8 +166,12 @@ struct LabelEditSheet: View {
     private var labels: [MailLabel] { app.labels(account) }
 
     private var choices: [LabelTree.Node] {
-        LabelTree.nodes(labels, leaving: editing)
+        let nodes = LabelTree.nodes(labels, leaving: editing, inbox: inbox)
+        return nodes.filter(\.inInbox) + nodes.filter { !$0.inInbox }
     }
+
+    /// The inbox, as the account's names spell it; nil where it takes no labels inside.
+    private var inbox: String? { app.inboxFolders[account] }
 
     /// The name typed, without a "/" at either end.
     private var own: String {
@@ -144,6 +183,18 @@ struct LabelEditSheet: View {
     /// Its whole name once saved: "Parent/Name".
     private var path: String {
         parent.map { "\($0)/\(own)" } ?? own
+    }
+
+    /// What the "/" typed in the name does.
+    private var slash: LabelTree.Slash? { LabelTree.slash(in: own, path: path, was: editing) }
+
+    /// There is no name, or it would put the label inside itself.
+    private var isRefused: Bool { own.isEmpty || slash == .itself }
+
+    /// A path as the subtitle shows it, the inbox by its name.
+    private func shown(_ path: String) -> String {
+        guard let inbox, path == inbox || LabelTree.isInInbox(path, inbox) else { return LabelTree.shown(path) }
+        return LabelTree.shown(String(localized: "Inbox") + path.dropFirst(inbox.count))
     }
 
     private var title: Text {
@@ -163,9 +214,9 @@ struct LabelEditSheet: View {
     /// Where it is (Edit: its path as it will be), or where it is made (New: "In …").
     private var subtitle: String? {
         if isNew {
-            return parent.map { String(localized: "In \(LabelTree.shown($0))") }
+            return parent.map { String(localized: "In \(shown($0))") }
         }
-        return own.isEmpty ? nil : LabelTree.shown(path)
+        return own.isEmpty ? nil : shown(path)
     }
 
     /// Where its colour is kept: in Gmail (which shows it too), else on this iPhone.
@@ -197,7 +248,9 @@ struct LabelEditSheet: View {
         case .new(_, let thread, _):
             let made: String
             if let parent {
-                let own = TreeName.own(parent, in: LabelTree.parent(of: parent, among: Set(labels.map(\.name))))
+                let own = parent == inbox
+                    ? String(localized: "Inbox")
+                    : TreeName.own(parent, in: LabelTree.parent(of: parent, among: Set(labels.map(\.name))) ?? inbox)
                 made = gmail ? String(localized: "Made in Gmail too, inside \(own).") : String(localized: "Made on your mail server too, inside \(own).")
             } else {
                 made = gmail ? String(localized: "Made in Gmail too.") : String(localized: "Made on your mail server too.")
@@ -219,7 +272,7 @@ struct LabelEditSheet: View {
         case .rename(let label, _):
             color = labels.first { $0.id == label.id }?.color
             let names = Set(labels.map(\.name))
-            parent = LabelTree.parent(of: label.name, among: names)
+            parent = LabelTree.parent(of: label.name, among: names) ?? (LabelTree.isInInbox(label.name, inbox) ? inbox : nil)
             name = TreeName.own(label.name, in: parent)
         case .delete:
             break
@@ -228,7 +281,7 @@ struct LabelEditSheet: View {
     }
 
     private func save() {
-        guard !own.isEmpty else { return }
+        guard !isRefused else { return }
         let edit = edit
         let path = path
         let account = account
