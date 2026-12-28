@@ -108,8 +108,8 @@ struct CalendarAccountsTests {
     // MARK: The calendars of a Google account, by an app password
 
     private let gmail = CalendarMailLogin(accountId: "i1", email: "ana@work.example", provider: nil)
-    private static let refused = "Google did not take that app password. Make a new one for this account and try again."
-    private static let closed = "Google did not open this account’s calendars to Nimbra. You can still add one by its secret link."
+    private nonisolated static let refused = "Google did not take that app password. Make a new one for this account and try again."
+    private nonisolated static let closed = "Google did not open this account’s calendars to Nimbra. You can still add one by its secret link."
 
     /// The IMAP account here is one at Google that signs in with an app password.
     private func atGoogle(_ app: AppModel) { app.appPasswords["i1"] = .google }
