@@ -1,19 +1,28 @@
 import SwiftUI
 
 /// Inbox, Mailboxes (Snoozed is a mailbox) and Calendar, with the app's own Liquid Glass bar
-/// over them (`PhoneTabBarView`): the tabs and Compose in a pill, and the Spaces beside it.
+/// over them (`PhoneTabBarView`): the tabs in a pill, and the Spaces and Compose beside it.
 /// Compose opens the composer, or a new event on the calendar; it is never a tab of its own.
+/// With a sidebar in the bar's place (`PhoneNavigation`), Compose alone is at the foot: the
+/// mailboxes slide out from the left (`PhoneSidebarPanel`), from the slim sidebar
+/// (`SlimSidebar`) or from a button in each list's bar.
 /// The system's `TabView` keeps each tab's page and stack, its bar hidden: that one cannot
 /// fold into an icon.
 struct MainTabView: View {
     @Environment(AppModel.self) private var app
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var direction
     @Binding var navigation: MailboxNavigation
     /// On the unfolded Duo in portrait, Mailboxes opens as a floating sidebar. The Spaces are
     /// at its foot, one tap away, and it follows a switch with the list it shows, so the bar
     /// has no Space button here.
     var usesFloatingSidebar = false
+    /// What an iPhone has in Settings › Appearance › Navigation.
+    var phoneNavigation = PhoneNavigation.bottomBar
     @State private var showsSidebar = false
+    @State private var phoneSidebar = PhoneSidebar()
+    /// Where Mail goes back to from the calendar.
+    @State private var mailTab = AppTab.inbox
     @State private var bar = PhoneTabBar()
     /// The bottom safe area (the home indicator's), the keyboard left out.
     @State private var bottomInset: CGFloat = 0
@@ -47,7 +56,7 @@ struct MainTabView: View {
                 .ignoresSafeArea(.keyboard, edges: .bottom)
         }
         .overlay { tabBar }
-        .accessibilityHidden(showsSidebar)
+        .accessibilityHidden(showsSidebar || (phoneSidebar.isOut && hasPhoneSidebar))
         .overlay {
             if showsSidebar {
                 FloatingSidebar(list: sidebarList) {
@@ -55,12 +64,33 @@ struct MainTabView: View {
                 }
             }
         }
+        .overlay { if hasPhoneSidebar { besidePages } }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
         .onWindowSizeChange { windowWidth = $0.width }
         .onAppear {
-            if usesFloatingSidebar, navigation.tab == .mailboxes, navigation.mailboxPath.isEmpty {
+            if usesFloatingSidebar || hasPhoneSidebar, navigation.tab == .mailboxes, navigation.mailboxPath.isEmpty {
                 navigation.tab = .inbox
             }
+            if hasPhoneSidebar {
+                navigation.putAllInboxesInInbox()
+                app.openPhoneSidebar()
+                #if DEBUG
+                // `-ShowSidebar YES`: the sidebar is out at launch, for screenshots.
+                if DemoLaunch.bool("ShowSidebar") { phoneSidebar.show() }
+                #endif
+            }
+        }
+        // MARK: The phone's sidebar
+        .onChange(of: hasPhoneSidebar) { _, hasSidebar in changedNavigation(hasSidebar: hasSidebar) }
+        .onChange(of: app.showsEveryAccount) { _, every in
+            if hasPhoneSidebar { app.inboxMergesAccounts = every }
+        }
+        // It never waits behind a thread or Search.
+        .onChange(of: bar.isListShown) { _, isShown in
+            if !isShown { phoneSidebar.hide() }
+        }
+        .onChange(of: app.isSearching) { _, isSearching in
+            if isSearching { phoneSidebar.hide() }
         }
         .onGeometryChange(for: ToastAlignment.self) { proxy in
             .window(leadingInset: proxy.safeAreaInsets.leading, trailingInset: proxy.safeAreaInsets.trailing)
@@ -68,11 +98,17 @@ struct MainTabView: View {
         // Another Space shown: a mailbox left open in the one before is not its own. (The
         // sidebar picks the list itself.)
         .onChange(of: app.activeSpace) { before, _ in
-            if !before.isEmpty, !usesFloatingSidebar { navigation.mailboxPath = [] }
+            guard !before.isEmpty, !usesFloatingSidebar else { return }
+            // With a phone's sidebar, the Space opens on its own Inbox, or All inboxes.
+            if hasPhoneSidebar { navigation.tab = .inbox }
+            navigation.mailboxPath = []
         }
         // A tapped reminder's event is on the calendar, not under the sidebar.
-        .onChange(of: navigation.tab) { _, tab in
-            if tab == .calendar { showsSidebar = false }
+        .onChange(of: navigation.tab) { before, tab in
+            if tab == .calendar {
+                showsSidebar = false
+                mailTab = before
+            }
         }
         // A tapped notification's thread opens in the Inbox (`InboxView` pushes it), also
         // when the tap started the app and the tabs are only now on screen.
@@ -80,23 +116,132 @@ struct MainTabView: View {
             if notified != nil {
                 navigation.tab = .inbox
                 showsSidebar = false
+                phoneSidebar.hide()
             }
         }
     }
+
+    // MARK: The phone's sidebar
+
+    private var hasPhoneSidebar: Bool { !usesFloatingSidebar && phoneNavigation.hasSidebar }
+    private var hasSlimSidebar: Bool { hasPhoneSidebar && phoneNavigation == .slimSidebar }
+    /// The slim sidebar's room beside each list.
+    private var slimSidebarRoom: CGFloat { hasSlimSidebar ? SlimSidebar.width : 0 }
+
+    /// The slim sidebar, and the sidebar that slides out from behind it.
+    private var besidePages: some View {
+        ZStack(alignment: .leading) {
+            if phoneSidebar.isPresented {
+                PhoneSidebarPanel(
+                    sidebar: phoneSidebar, list: phoneSidebarList, start: slimSidebarRoom, screen: width ?? 0,
+                    isBesideSlimSidebar: hasSlimSidebar
+                )
+            }
+            // It goes under a thread, and stays beside a list that is selecting, whose rows keep
+            // their places. Reduce Motion fades it in place.
+            if hasSlimSidebar, bar.isListShown || !reduceMotion {
+                slimSidebar
+                    .offset(x: bar.isListShown || reduceMotion ? 0 : 2 * SlimSidebar.width * (direction == .rightToLeft ? 1 : -1))
+                    .allowsHitTesting(bar.isListShown)
+                    .accessibilityHidden(!bar.isListShown)
+                    .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .bringsSidebarOut(
+            phoneSidebar, from: hasSlimSidebar ? SlimSidebar.width : Self.edgeReach,
+            isEnabled: navigation.isAtList && bar.isShown
+        )
+    }
+
+    private var slimSidebar: some View {
+        SlimSidebar(
+            showsCalendar: navigation.tab == .calendar, isSidebarOut: phoneSidebar.isOut,
+            toggleSidebar: { phoneSidebar.toggle() },
+            // The sidebar, when out, stays: the mailboxes in it are now this account's.
+            pick: { account in
+                app.endSelecting()
+                showInbox()
+                Task { await app.pickInSidebar(account) }
+            },
+            // Back to what was listed before the calendar; from a mailbox, to the Inbox.
+            showMail: {
+                phoneSidebar.hide()
+                app.endSelecting()
+                if navigation.tab == .calendar { navigation.tab = mailTab } else { showInbox() }
+            },
+            showCalendar: {
+                phoneSidebar.hide()
+                app.endSelecting()
+                if navigation.tab == .calendar { app.showToday() } else { navigation.list = .calendar }
+            },
+            showSettings: {
+                phoneSidebar.hide()
+                app.showsSettings = true
+            }
+        )
+    }
+
+    /// The Inbox's list, from its top when it is already shown.
+    private func showInbox() {
+        if navigation.list == .inbox, navigation.isAtList { reselections[.inbox, default: 0] += 1 }
+        navigation.list = .inbox
+        navigation.backToList()
+    }
+
+    /// All inboxes in it is the Inbox itself, every account's in one.
+    private var phoneSidebarList: Binding<ListChoice> {
+        Binding {
+            navigation.list == .inbox && app.isInboxMerged ? .listing(.allInboxes) : navigation.list
+        } set: { list in
+            app.endSelecting()
+            phoneSidebar.hide()
+            switch list {
+            case .inbox, .listing(.allInboxes):
+                app.inboxMergesAccounts = list != .inbox
+                showInbox()
+            default:
+                navigation.list = list
+                navigation.backToList()
+            }
+        }
+    }
+
+    /// Changed in Settings: what the other way left open is not in this one's reach.
+    private func changedNavigation(hasSidebar: Bool) {
+        guard !usesFloatingSidebar else { return }
+        phoneSidebar.hide()
+        app.endSelecting()
+        navigation = MailboxNavigation()
+        if hasSidebar { app.openPhoneSidebarFromTabs() } else { app.inboxMergesAccounts = true }
+    }
+
+    /// How near the screen's edge a swipe brings the sidebar out, without the slim one.
+    private static let edgeReach: CGFloat = 24
 
     // MARK: The bar
 
     /// Over every page, at the height the system's bar floats, the keyboard passing over it.
     private var tabBar: some View {
         // Alone, the tabs are centred on the window (the Duo's cover), as their toast is.
-        let alignment = showsSpaces ? ToastAlignment() : toastAlignment
+        let alignment = showsSpaces || hasPhoneSidebar ? ToastAlignment() : toastAlignment
         return ZStack(alignment: .bottom) {
             // Reduce Motion fades it in place.
             if bar.isShown || !reduceMotion {
-                PhoneTabBarView(
-                    bar: bar, tab: navigation.tab, showsSpaces: showsSpaces, isIconOnly: isIconOnly,
-                    choose: choose, compose: { Task { await navigation.tab == .calendar ? app.startEvent() : app.compose() } }
-                )
+                Group {
+                    if hasPhoneSidebar {
+                        ComposeButton(
+                            size: TabBarGeometry.height, glyphSize: TabBarGeometry.composeIconSize,
+                            writesEvent: navigation.tab == .calendar, action: compose
+                        )
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    } else {
+                        PhoneTabBarView(
+                            bar: bar, tab: navigation.tab, showsSpaces: showsSpaces, isIconOnly: isIconOnly,
+                            choose: choose, compose: compose
+                        )
+                    }
+                }
                 .padding(.horizontal, TabBarGeometry.margin)
                 .padding(.leading, alignment.leading)
                 .padding(.trailing, alignment.trailing)
@@ -110,6 +255,11 @@ struct MainTabView: View {
         .ignoresSafeArea(edges: .bottom)
         .allowsHitTesting(bar.isShown)
         .accessibilityHidden(!bar.isShown)
+    }
+
+    /// A new message, or a new event on the calendar.
+    private func compose() {
+        Task { await navigation.tab == .calendar ? app.startEvent() : app.compose() }
     }
 
     private var showsSpaces: Bool { app.hasSpaces && !usesFloatingSidebar }
@@ -151,25 +301,29 @@ struct MainTabView: View {
             switch tab {
             case .inbox: InboxView(path: $navigation.inboxPages, reservesHeaderSpace: usesFloatingSidebar)
             case .mailboxes:
-                if usesFloatingSidebar {
+                if usesFloatingSidebar || hasPhoneSidebar {
                     if let key = navigation.mailbox {
                         MailboxListView(
-                            key: key, portraitPath: $navigation.mailboxPages,
+                            key: key, portraitPath: $navigation.mailboxPages, reservesHeaderSpace: usesFloatingSidebar,
                             onPortraitAccountSelected: { navigation.list = .inbox }
                         )
                         .id(key)
                     } else if let scheduled = navigation.scheduled {
-                        NavigationStack { ScheduledView(list: scheduled) }
+                        NavigationStack { ScheduledView(list: scheduled).showsSidebarInBar() }
+                            .besideSlimSidebar()
                             .id(scheduled)
                     } else if navigation.showsTemplates {
-                        NavigationStack { TemplatesView() }
+                        NavigationStack { TemplatesView().showsSidebarInBar() }
+                            .besideSlimSidebar()
                     } else {
                         Color.bgList.ignoresSafeArea()
                     }
                 } else {
                     MailboxesView(path: $navigation.mailboxPath)
                 }
-            case .calendar: CalendarView()
+            case .calendar:
+                CalendarView(leading: hasPhoneSidebar && !hasSlimSidebar ? showSidebar : nil)
+                    .besideSlimSidebar()
             }
         }
         // MARK: Sending
@@ -196,6 +350,7 @@ struct MainTabView: View {
                     .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
+            .padding(.leading, slimSidebarRoom)
             .offset(y: -tabBarRoom)
         }
         .animation(.smooth(duration: 0.25), value: app.windowToast)
@@ -212,10 +367,16 @@ struct MainTabView: View {
         .environment(\.threadActionsAreCompact, isNarrow)
         .environment(\.threadActionsMatchTabBarHeight, usesFloatingSidebar)
         .environment(\.tabReselections, reselections[tab] ?? 0)
-        // The iPhone's Inbox is every account's.
+        .environment(\.phoneSidebar, hasPhoneSidebar ? phoneSidebar : nil)
+        .environment(\.slimSidebarRoom, slimSidebarRoom)
+        // The tabs' Inbox is every account's; a sidebar's, what is picked in it.
         .onAppear {
-            if !usesFloatingSidebar { app.inboxMergesAccounts = true }
+            if !usesFloatingSidebar, !hasPhoneSidebar { app.inboxMergesAccounts = true }
         }
+    }
+
+    private var showSidebar: ListColumn.SidebarButton {
+        ListColumn.SidebarButton(label: "Show sidebar", leadingInset: FloatingChrome.margin) { phoneSidebar.show() }
     }
 
     /// As wide as an iPhone (or not measured yet).

@@ -101,8 +101,19 @@ same way: Starred, Sent or a label is `show(ListingKey(account: id, mailbox: .st
 
 **The phone's bar.** `MainTabView` hides the system's tab bar and draws its own over the pages, as that one cannot fold
 into an icon: `PhoneTabBar` is its state, `PhoneTabBarView` draws it, and `TabBarGeometry`, `SpaceRow`, `SpaceRowScroll`
-and `SpaceSlide` are its layout, scrolling and gestures without any UI (`Nimbra/App/TabBar/`). A page under it ends its
-list with `clearsTabBar()`; a page that takes its place says `slidesTabBarAway()`. `DuoSplitView` keeps the system's.
+and `SpaceSlide` are its layout, scrolling and gestures without any UI (`Nimbra/App/TabBar/`). The tabs share one pill,
+and Compose is a round button after it. A page under it ends its list with `clearsTabBar()`; a page that takes its place
+says `slidesTabBarAway()`. `DuoSplitView` keeps the system's.
+
+**The phone's sidebar.** `PhoneNavigation` (Settings › Appearance › Navigation, kept on the device) is how a compact
+window gets around: the slim sidebar (the default), the sidebar alone, or the bar above. With a sidebar `MainTabView`
+keeps its pages and shows Compose alone at the foot; the lists come from the iPad's `SidebarView`, which slides out over
+the page (`PhoneSidebar` is its state, `PhoneSidebarPanel` draws it, `Nimbra/App/Phone/`). `SlimSidebar` lies over the
+page's leading edge: a list keeps its room with `besideSlimSidebar()`, the Inbox's row and the toasts by
+`slimSidebarRoom`, and it slides away with the bar under a thread, but not under a selection (`PhoneTabBar.Cover`). All
+inboxes is the Inbox itself there, merged, so `inboxMergesAccounts` follows `showsEveryAccount`
+(`AppModel+PhoneSidebar`); on a wider window it is a list of its own again (`MailboxNavigation`). The swipe from the edge
+is UIKit's, on the window's root view (`SidebarEdgeSwipe`), and only over a list with nothing open.
 
 **Accounts turned off.** `allAccounts` is every account, as Settings lists them; `accounts` leaves out the ones turned
 off, whose every call that opens them the engine refuses. Anything that asks the engine for mail goes over `accounts` (or

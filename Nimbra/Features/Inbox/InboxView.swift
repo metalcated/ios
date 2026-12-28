@@ -14,6 +14,7 @@ struct InboxView: View {
     @Environment(\.usesDuoSideReaderToolbar) private var usesDuoSideReaderToolbar
     /// The Inbox tab tapped while open: back to the list, or up to its top.
     @Environment(\.tabReselections) private var reselections
+    @Environment(\.phoneSidebar) private var phoneSidebar
     @State private var scroll = ScrollPosition(edge: .top)
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
@@ -92,6 +93,7 @@ struct InboxView: View {
                         .ignoresSafeArea()
                 }
             }
+            .besideSlimSidebar()
             .navigationTitle("Inbox")
             .toolbarTitleDisplayMode(.inline)
             .toolbar {
@@ -104,7 +106,7 @@ struct InboxView: View {
             .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
                 switch page {
                 case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, path.contains(.gatekeeper))
-                case .gatekeeper: GatekeeperView(key: app.inboxKey).inboxHeader(.gatekeeper)
+                case .gatekeeper: GatekeeperView(key: app.inboxKey).besideSlimSidebar().inboxHeader(.gatekeeper)
                 case .mailbox, .scheduled, .templates: EmptyView()
                 }
             }
@@ -126,7 +128,7 @@ struct InboxView: View {
                     InboxHeaderRow(header: header, listActionsOnSide: usesDuoSideReaderToolbar) {
                         if !path.isEmpty { path.removeLast() }
                     } listLeading: {
-                        InboxToolbar.Account()
+                        if let phoneSidebar { ShowSidebarButton(sidebar: phoneSidebar) } else { InboxToolbar.Account() }
                     } listTitle: {
                         InboxToolbar.Title(wrapsAtAccessibilitySizes: header.reservesSpace)
                     } listFirst: {

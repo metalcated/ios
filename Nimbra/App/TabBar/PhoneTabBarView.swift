@@ -1,14 +1,14 @@
 import NimbraCore
 import SwiftUI
 
-/// The phone's bar: Inbox, Mailboxes, Calendar and Compose (a new event, on the calendar) in
-/// one glass pill, and the round Space
-/// button beside it, the glyph of the Space shown on its wash. A tap on the button folds
-/// the tabs into the open one's icon while the Spaces come out of the button in a row;
+/// The phone's bar: Inbox, Mailboxes and Calendar in one glass pill, and Compose (a new event,
+/// on the calendar) as a round button of its own at the end, as Android's. With Spaces, the round
+/// Space button is between them, the glyph of the Space shown on its wash. A tap on the button
+/// folds the tabs into the open one's icon while the Spaces come out of the button in a row;
 /// pressing it and sliding picks one in a single movement; holding it still, or a Space in
-/// the row, opens its menu. Without Spaces, the tabs alone.
+/// the row, opens its menu.
 ///
-/// Both shapes stay where they are and change size, so the glass moves between them by
+/// The shapes stay where they are and change size, so the glass moves between them by
 /// itself, in one container. Everything in them is placed by `TabBarGeometry` and
 /// `SpaceRow`, measured from the side reading starts on: the views themselves are laid out
 /// left to right, and each place is mirrored for a right-to-left language.
@@ -90,11 +90,11 @@ struct PhoneTabBarView: View {
         isRTL ? span.mirrored(in: container) : span
     }
 
-    // MARK: The two shapes
+    // MARK: The shapes
 
     private func shapes(width: CGFloat) -> some View {
         let geometry = TabBarGeometry(width: width, hasSpaces: !spaces.isEmpty)
-        // Close enough only when the spring brings them together.
+        // Close enough only when the spring brings two of them together.
         return GlassEffectContainer(spacing: TabBarGeometry.gap / 2) {
             BarMorph(progress: bar.isOpen ? 1 : 0) { motion in
                 ZStack(alignment: .topLeading) {
@@ -102,6 +102,8 @@ struct PhoneTabBarView: View {
                     if geometry.hasSpaces {
                         spacesShape(geometry, motion.progress)
                     }
+                    ComposeButton(size: TabBarGeometry.height, glyphSize: TabBarGeometry.composeIconSize, writesEvent: tab == .calendar, action: compose)
+                        .offset(x: placed(geometry.compose, in: width).x)
                 }
                 .frame(width: width, height: TabBarGeometry.height, alignment: .topLeading)
             }
@@ -112,8 +114,8 @@ struct PhoneTabBarView: View {
 
     private func tabsShape(_ geometry: TabBarGeometry, _ progress: CGFloat) -> some View {
         let span = geometry.tabs(progress)
-        let items = TabBarItem.items(on: tab)
-        let open = items.firstIndex(of: .tab(tab)) ?? 0
+        let items = AppTab.allCases
+        let open = items.firstIndex(of: tab) ?? 0
         return ZStack(alignment: .topLeading) {
             // The open tab's highlight, sliding to the next.
             BarMorph(progress: bar.isOpen ? 1 : 0, x: CGFloat(open)) { motion in
@@ -140,7 +142,7 @@ struct PhoneTabBarView: View {
         .offset(x: placed(span, in: geometry.width).x)
     }
 
-    private func tabButton(_ item: TabBarItem, isOpen: Bool, width: CGFloat, _ progress: CGFloat) -> some View {
+    private func tabButton(_ item: AppTab, isOpen: Bool, width: CGFloat, _ progress: CGFloat) -> some View {
         let labelled = isIconOnly ? 0 : TabBarGeometry.early(progress)
         // Folded, only the open tab is left, and brings the others back.
         let isFolded = bar.isOpen
@@ -148,17 +150,14 @@ struct PhoneTabBarView: View {
             if bar.isOpen {
                 bar.fold()
             } else {
-                switch item {
-                case .tab(let tab): choose(tab)
-                case .compose, .newEvent: compose()
-                }
+                choose(item)
             }
         } label: {
             ZStack {
                 Icon(item.icon, size: Self.tabIconSize + (Self.foldedIconSize - Self.tabIconSize) * TabBarGeometry.unit(progress))
                     .offset(y: isIconOnly ? 0 : -Self.iconLift * (1 - TabBarGeometry.unit(progress)))
                 if !isIconOnly {
-                    item.title
+                    Text(item.title)
                         .nimbraText(.tab)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
@@ -175,11 +174,11 @@ struct PhoneTabBarView: View {
         .buttonStyle(.plain)
         .opacity(isOpen ? 1 : TabBarGeometry.early(progress))
         .allowsHitTesting(isOpen || !isFolded)
-        .accessibilityLabel(isFolded ? Text("Show tabs", comment: "The bar with the Spaces open: VoiceOver on the folded tabs' one icon, which brings the tabs back.") : item.title)
+        .accessibilityLabel(isFolded ? Text("Show tabs", comment: "The bar with the Spaces open: VoiceOver on the folded tabs' one icon, which brings the tabs back.") : Text(item.title))
         .accessibilityAddTraits(isOpen && !isFolded ? .isSelected : [])
         .accessibilityHidden(isFolded && !isOpen)
         .accessibilityShowsLargeContentViewer {
-            Label { item.title } icon: { Image(item.icon.rawValue) }
+            Label { Text(item.title) } icon: { Image(item.icon.rawValue) }
         }
     }
 
@@ -415,33 +414,6 @@ struct PhoneTabBarView: View {
                 case nil: break
                 }
             }
-    }
-}
-
-/// What the pill offers: a tab, or Compose, which opens the composer and is never open
-/// itself. On the calendar it writes an event instead.
-nonisolated private enum TabBarItem: Hashable {
-    case tab(AppTab)
-    case compose, newEvent
-
-    static func items(on tab: AppTab) -> [TabBarItem] {
-        AppTab.allCases.map { .tab($0) } + [tab == .calendar ? .newEvent : .compose]
-    }
-
-    var title: Text {
-        switch self {
-        case .tab(let tab): Text(tab.title)
-        case .compose: Text("Compose")
-        case .newEvent: Text("New event")
-        }
-    }
-
-    var icon: NimbraIcon {
-        switch self {
-        case .tab(let tab): tab.icon
-        case .compose: .compose
-        case .newEvent: .plus
-        }
     }
 }
 

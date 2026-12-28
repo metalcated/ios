@@ -3,11 +3,18 @@ import SwiftUI
 
 /// The kit's iPad/Sidebar, without its title: Search with the button that hides it, the accounts
 /// (All inboxes first), the account's Split Inbox and mailboxes (or, with All inboxes, every
-/// account's), its labels, and Settings at the foot. Picking one shows it in the list.
+/// account's), its labels, and Settings at the foot. Picking one shows it in the list. A phone's
+/// slim sidebar beside it has the button, the calendar and Settings, so it goes without, and it
+/// lists the accounts as Settings says.
 struct SidebarView: View {
     @Binding var list: ListChoice
-    /// Hides the sidebar.
-    let hide: () -> Void
+    /// Hides the sidebar; nil where the slim sidebar's button does.
+    let hide: (() -> Void)?
+    var listsAccounts = true
+    var listsCalendar = true
+    var listsSettings = true
+    /// Picks the list itself as another Space is shown.
+    var followsSpaces = true
     @Environment(AppModel.self) private var app
     @State private var labelEdit: LabelEdit?
 
@@ -23,11 +30,11 @@ struct SidebarView: View {
                             EmptySpaceView(space: space)
                                 .padding(.top, 8)
                             templates
-                            calendar
+                            if listsCalendar { calendar }
                         } else {
-                            accounts
+                            if listsAccounts { accounts }
                             templates
-                            calendar
+                            if listsCalendar { calendar }
                             if app.showsEveryAccount {
                                 everyAccount
                             } else if let account = app.account {
@@ -46,7 +53,7 @@ struct SidebarView: View {
                 .stepsSpaces()
                 SpaceSwitcher()
                     .padding(.top, 8)
-                footer
+                if listsSettings { footer }
             }
         }
         .padding(12)
@@ -66,6 +73,7 @@ struct SidebarView: View {
         .labelEditing($labelEdit)
         // Another Space shown: its All inboxes, or its account's inbox, where it opened.
         .onChange(of: app.activeSpace) {
+            guard followsSpaces else { return }
             list = app.showsEveryAccount ? .listing(.allInboxes) : .inbox
         }
     }
@@ -73,7 +81,7 @@ struct SidebarView: View {
     private var header: some View {
         HStack(spacing: 8) {
             SidebarSearchField { app.isSearching = true }
-            GlassIconButton(icon: .sidebar, label: "Hide sidebar", action: hide)
+            if let hide { GlassIconButton(icon: .sidebar, label: "Hide sidebar", action: hide) }
         }
     }
 
@@ -172,7 +180,8 @@ struct SidebarView: View {
             header("MAILBOX · \(name)")
             inbox(nil, icon: .inbox, title: Text("Inbox"))
         }
-        ForEach(app.mailboxes(account.id, in: .mailboxes), id: \.mailbox) { entry in
+        // An inbox that is not divided is listed there too, and has its row above.
+        ForEach(app.mailboxes(account.id, in: .mailboxes).filter { $0.mailbox != .inbox }, id: \.mailbox) { entry in
             row(entry.mailbox, key: ListingKey(account: account.id, mailbox: entry.mailbox), count: app.count(entry.mailbox, in: account.id))
             if entry.mailbox == .snoozed { scheduled(ScheduledList(account: account.id)) }
         }

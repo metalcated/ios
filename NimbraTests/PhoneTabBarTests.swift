@@ -51,7 +51,7 @@ struct PhoneTabBarTests {
 
     @Test func slidingFromTheButtonNamesTheSpaceUnderTheFinger() {
         let bar = bar()
-        bar.dragged(x: 261, y: 31)
+        bar.dragged(x: 191, y: 31)
         #expect(bar.isOpen)
         #expect(bar.named == 0)
         bar.dragged(x: middle(of: 1, in: bar), y: 31)
@@ -63,7 +63,7 @@ struct PhoneTabBarTests {
 
     @Test func aSlideTakenAwayPicksNothing() {
         let bar = bar()
-        bar.dragged(x: 261, y: 31)
+        bar.dragged(x: 191, y: 31)
         bar.dragged(x: middle(of: 1, in: bar), y: 31)
         bar.dragCancelled()
         #expect(!bar.isOpen)
@@ -88,6 +88,27 @@ struct PhoneTabBarTests {
         #expect(!bar.isShown)
         #expect(!bar.isOpen)
         bar.set(visible: true, animated: false)
+        #expect(bar.isShown)
+    }
+
+    @Test func aSelectionHidesTheBarAndNotTheListItIsIn() {
+        let bar = bar()
+        bar.set(visible: false, under: .selection, animated: false)
+        #expect(!bar.isShown)
+        #expect(bar.isListShown)
+        bar.set(visible: true, under: .selection, animated: false)
+        #expect(bar.isShown)
+        bar.set(visible: false, animated: false)
+        #expect(!bar.isListShown)
+    }
+
+    @Test func itComesBackOnceNothingHasItsPlace() {
+        let bar = bar()
+        bar.set(visible: false, under: .selection, animated: false)
+        bar.set(visible: false, under: .page, animated: false)
+        bar.set(visible: true, under: .selection, animated: false)
+        #expect(!bar.isShown)
+        bar.set(visible: true, under: .page, animated: false)
         #expect(bar.isShown)
     }
 

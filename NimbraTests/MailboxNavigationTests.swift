@@ -187,4 +187,46 @@ struct MailboxNavigationTests {
         #expect(navigation.tab == .inbox)
         #expect(navigation.readerThread == thread)
     }
+
+    @Test func whatIsOpenOverAListClosesAndTheListStays() {
+        let thread = MailThread.ID(account: "g1", thread: "first")
+        var navigation = MailboxNavigation(inboxThread: thread)
+        #expect(!navigation.isAtList)
+        navigation.backToList()
+        #expect(navigation.isAtList)
+        #expect(navigation.list == .inbox)
+
+        let starred = ListingKey(account: "g1", mailbox: .starred)
+        navigation.list = .listing(starred)
+        #expect(navigation.isAtList)
+        navigation.mailboxPages = [.gatekeeper, .thread(thread)]
+        #expect(!navigation.isAtList)
+        navigation.backToList()
+        #expect(navigation.isAtList)
+        #expect(navigation.list == .listing(starred))
+        navigation.list = .calendar
+        #expect(navigation.isAtList)
+    }
+
+    @Test func allInboxesIsTheInboxBesideAPhonesSidebar() {
+        let thread = MailThread.ID(account: "g1", thread: "first")
+        var navigation = MailboxNavigation()
+        navigation.list = .listing(.allInboxes)
+        navigation.readerThread = thread
+        // An iPad's window made as narrow as a phone, and wide again.
+        navigation.putAllInboxesInInbox()
+        #expect(navigation.list == .inbox)
+        #expect(navigation.inboxPages == [.thread(thread)])
+        navigation.takeAllInboxesFromInbox()
+        #expect(navigation.list == .listing(.allInboxes))
+        #expect(navigation.readerThread == thread)
+
+        // Another mailbox is the same list in both.
+        let starred = MailboxNavigation.MailboxPage.mailbox(ListingKey(account: "g1", mailbox: .starred))
+        navigation.mailboxPath = [starred]
+        navigation.putAllInboxesInInbox()
+        #expect(navigation.mailboxPath == [starred])
+        navigation.takeAllInboxesFromInbox()
+        #expect(navigation.mailboxPath == [starred])
+    }
 }

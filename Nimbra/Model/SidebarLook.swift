@@ -22,7 +22,7 @@ nonisolated enum SidebarLook {
 
     /// Whether this device ever shows the sidebar, so whether Settings has the switch: every
     /// iPad (a narrow window can be made wider) and an unfolded iPhone Duo (`window`, safe
-    /// areas included). Other iPhones have the tabs instead.
+    /// areas included). Other iPhones have the tabs, or a sidebar that is always solid.
     static func hasSidebar(window: CGSize, isPhone: Bool) -> Bool {
         !isPhone || DuoPosture.isUnfoldedPhone(window: window, isPhone: isPhone)
     }

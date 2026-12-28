@@ -26,6 +26,8 @@ struct CalendarView: View {
     private static let wideWidth: CGFloat = 600
     /// And the narrowest with the views beside the title.
     private static let oneBarWidth: CGFloat = 740
+    /// As wide as the longest month and its year.
+    private static let monthWidth: CGFloat = 140
 
     private var calendar: CalendarState { app.calendar }
     private var isWide: Bool { width >= Self.wideWidth }
@@ -81,6 +83,7 @@ struct CalendarView: View {
                         .textCase(.uppercase)
                         .nimbraText(.overline)
                         .foregroundStyle(Color.textTertiary)
+                        .minimumScaleFactor(0.8)
                 }
             }
             .lineLimit(1)
@@ -131,10 +134,16 @@ struct CalendarView: View {
     private var title: String {
         // The first of the days side by side, which the day in front may not be.
         let first = calendar.span == .week ? pages(isWide ? 7 : 3).first(with: calendar.day) : calendar.day
-        // "Dec 2026" where large text would cut the full name.
-        if !isWide, dynamicTypeSize > .xLarge { return CalendarWords.shortMonth(first) }
+        // "Dec 2026" where large text, or the bar beside a phone's sidebar, would cut the full name.
+        if !isWide, dynamicTypeSize > .xLarge || titleRoom < Self.monthWidth { return CalendarWords.shortMonth(first) }
         guard calendar.span == .week else { return CalendarWords.month(first) }
         return CalendarWords.months(from: first, to: first.adding(isWide ? 6 : 2))
+    }
+
+    /// What the bar's buttons leave the title.
+    private var titleRoom: CGFloat {
+        let buttons: CGFloat = leading == nil ? 3 : 4
+        return width - 2 * FloatingChrome.margin - buttons * (GlassIconButton.size + FloatingChrome.itemGap)
     }
 
     private var status: Text? {

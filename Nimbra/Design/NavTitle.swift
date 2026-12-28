@@ -8,10 +8,12 @@ struct NavTitle: View {
     /// The Overline's color: tertiary, or amber for the Inbox's Offline state (14 · Offline).
     var subtitleColor = Color.textTertiary
     var wrapsAtAccessibilitySizes = false
+    /// Leading where a phone's sidebar leaves the title at the bar's start.
+    var alignment = HorizontalAlignment.center
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: alignment, spacing: 0) {
             title
                 .nimbraText(.headline)
                 .foregroundStyle(Color.textPrimary)
