@@ -234,6 +234,8 @@ struct MainTabView: View {
                             size: TabBarGeometry.height, glyphSize: TabBarGeometry.composeIconSize,
                             writesEvent: navigation.tab == .calendar, action: compose
                         )
+                        // Its icon grows only as far as the bar's.
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                     } else {
                         PhoneTabBarView(
