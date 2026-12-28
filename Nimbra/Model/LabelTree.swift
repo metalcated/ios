@@ -22,6 +22,9 @@ nonisolated enum LabelTree {
         /// The colour of the label at the top it is in (`#rrggbb`), which it shares when it
         /// has none of its own; nil for none.
         var topColor: String?
+        /// It is inside the inbox, which lists it: `depth` counts the inbox, and `parent` is
+        /// it at the top there.
+        var inInbox = false
 
         var id: String { label.id }
 
@@ -33,8 +36,10 @@ nonisolated enum LabelTree {
     }
 
     /// The tree, a parent just before the labels inside it. Without `leaving` and the
-    /// labels inside it (the label being edited, which cannot go inside itself).
-    static func nodes(_ labels: [MailLabel], leaving: String? = nil) -> [Node] {
+    /// labels inside it (the label being edited, which cannot go inside itself). `inbox` is
+    /// how the account's names spell the inbox (`AppModel.inboxFolders`): "INBOX/Work" is
+    /// Work inside it.
+    static func nodes(_ labels: [MailLabel], leaving: String? = nil, inbox: String? = nil) -> [Node] {
         let kept = labels.filter { label in leaving.map { !isInside(label.name, of: $0, orIs: true) } ?? true }
         let names = Set(kept.map(\.name))
         let colors = Dictionary(kept.map { ($0.name, $0.color) }, uniquingKeysWith: { first, _ in first })
@@ -58,9 +63,14 @@ nonisolated enum LabelTree {
                 tops[label.name] = topCount
                 topCount += 1
             }
-            let own = parent.map { String(label.name.dropFirst($0.count + 1)) } ?? label.name
+            let inInbox = isInInbox(label.name, inbox)
+            let within = parent ?? (inInbox ? inbox : nil)
+            let own = within.map { String(label.name.dropFirst($0.count + 1)) } ?? label.name
             let hasInside = names.contains { $0.hasPrefix(label.name + "/") }
-            return Node(label: label, depth: depth, own: own, parent: parent, hasInside: hasInside, tintIndex: tops[top] ?? 0, topColor: colors[top] ?? nil)
+            return Node(
+                label: label, depth: inInbox ? depth + 1 : depth, own: own, parent: within, hasInside: hasInside,
+                tintIndex: tops[top] ?? 0, topColor: colors[top] ?? nil, inInbox: inInbox
+            )
         }
     }
 
@@ -77,6 +87,32 @@ nonisolated enum LabelTree {
     /// `name` is inside `parent` (or, with `orIs`, is it).
     static func isInside(_ name: String, of parent: String, orIs: Bool = false) -> Bool {
         (orIs && name == parent) || name.hasPrefix(parent + "/")
+    }
+
+    /// `name` is inside the inbox, spelled `inbox`; nil where labels are not kept there.
+    static func isInInbox(_ name: String, _ inbox: String?) -> Bool {
+        guard let inbox else { return false }
+        return name.count > inbox.count + 1 && isInside(name, of: inbox)
+    }
+
+    /// What a "/" in a label's own name as typed does (`slash(in:path:was:)`).
+    enum Slash: Hashable, Sendable {
+        /// It goes inside another: `name` inside `parent`, as typed.
+        case nests(name: String, parent: String)
+        /// The label edited would go inside itself ("Orders" as "Orders/Shipped"), which no
+        /// server does.
+        case itself
+    }
+
+    /// What the "/" in `own`, the name typed, does once saved as `path`: nil without one, and
+    /// while the label edited (`was`) keeps its name.
+    static func slash(in own: String, path: String, was: String?) -> Slash? {
+        guard let cut = own.lastIndex(of: "/"), path != was else { return nil }
+        if let was, isInside(path, of: was) { return .itself }
+        return .nests(
+            name: own[own.index(after: cut)...].trimmingCharacters(in: .whitespaces),
+            parent: own[..<cut].trimmingCharacters(in: .whitespaces)
+        )
     }
 
     /// `name` once `old` is renamed to `new`: itself or a label inside it moved along; nil

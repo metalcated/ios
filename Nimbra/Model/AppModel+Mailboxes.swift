@@ -225,9 +225,12 @@ extension AppModel {
 
     /// An account's mailboxes as last fetched. Disk.
     func loadMailboxes(_ account: Account.ID) async {
-        if let boxes = await engine(for: account, work: { try $0.mailboxes(accountId: account) }) {
-            mailboxes[account] = boxes
+        let read = await engine(for: account) { engine -> ([MailboxEntry], String?) in
+            (try engine.mailboxes(accountId: account), try engine.inboxFolder(accountId: account))
         }
+        guard let (boxes, inbox) = read else { return }
+        mailboxes[account] = boxes
+        inboxFolders[account] = inbox
     }
 
     /// An account's counts as last fetched. Disk.

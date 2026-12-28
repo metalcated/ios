@@ -182,6 +182,9 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func brandLogo(domain: String) throws -> Data?
     /// Network.
     func labels(accountId: String) throws -> [NimbraCore.Label]
+    /// The inbox as the name of a label made inside it starts ("INBOX"); nil where the server
+    /// keeps none there. Memory and disk.
+    func inboxFolder(accountId: String) throws -> String?
     /// Network (disk when it exists).
     func createLabel(accountId: String, name: String) throws -> NimbraCore.Label
     /// Network.

@@ -574,6 +574,11 @@ nonisolated final class SampleEngine: MailEngine {
         } + sharedLabels(accountId)
     }
 
+    /// As the engine says it: a server's inbox takes folders, Gmail's labels are beside it.
+    func inboxFolder(accountId: String) throws -> String? {
+        try account(accountId).kind == .gmail ? nil : "INBOX"
+    }
+
     func createLabel(accountId: String, name: String) throws -> NimbraCore.Label {
         _ = try account(accountId)
         return state.withLock { state in

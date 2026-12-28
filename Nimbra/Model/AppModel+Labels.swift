@@ -16,6 +16,13 @@ extension AppModel {
         }
     }
 
+    /// A label by its name as shown: one kept inside the inbox ("INBOX/Work") without the
+    /// inbox's part, as the Mac's.
+    func labelShown(_ name: String, in account: Account.ID) -> String {
+        guard let inbox = inboxFolders[account], LabelTree.isInInbox(name, inbox) else { return name }
+        return String(name.dropFirst(inbox.count + 1))
+    }
+
     /// The labels a thread has, by id (its rows carry their names).
     func labelIDs(of id: MailThread.ID) -> Set<String> {
         let names = Set(thread(id)?.labels ?? [])
@@ -25,12 +32,14 @@ extension AppModel {
     /// The account's labels fetched again, then its list of mailboxes, and the folders of
     /// the mailboxes shared with it (which that list leaves out). Network.
     func refreshLabels(_ account: Account.ID) async {
-        let read = await engine(for: account) { engine -> ([NimbraCore.Label], [MailboxEntry]) in
-            (try engine.labels(accountId: account), try engine.mailboxes(accountId: account))
+        // After the labels: what their server says of the inbox is known then.
+        let read = await engine(for: account) { engine -> ([NimbraCore.Label], [MailboxEntry], String?) in
+            (try engine.labels(accountId: account), try engine.mailboxes(accountId: account), try engine.inboxFolder(accountId: account))
         }
-        guard let (labels, boxes) = read else { return }
+        guard let (labels, boxes, inbox) = read else { return }
         reached(account)
         mailboxes[account] = boxes
+        inboxFolders[account] = inbox
         sharedFolders[account] = SharedFolder.all(in: labels)
     }
 
@@ -46,7 +55,7 @@ extension AppModel {
         guard let made = await engine(for: account, report: true, work: { try $0.createLabel(accountId: account, name: name) }) else { return nil }
         reached(account)
         await loadMailboxes(account)
-        show(Toast(icon: .tag, text: String(localized: "Created “\(made.name)”.")))
+        show(Toast(icon: .tag, text: String(localized: "Created “\(labelShown(made.name, in: account))”.")))
         return labels(account).first { $0.id == made.id } ?? MailLabel(id: made.id, name: made.name, index: 0, color: made.color)
     }
 
@@ -123,7 +132,7 @@ extension AppModel {
             return
         }
         reached(id.account)
-        show(Toast(icon: .folder, text: String(localized: "Moved to “\(label.name)”.")))
+        show(Toast(icon: .folder, text: String(localized: "Moved to “\(labelShown(label.name, in: id.account))”.")))
         // A read while it was on its way still had it.
         if waiting != nil { await loadWaitingMail() }
     }

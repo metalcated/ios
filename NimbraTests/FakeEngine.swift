@@ -138,6 +138,8 @@ nonisolated final class FakeEngine: MailEngine {
         // MARK: Mailboxes
         /// Each account's labels (the Mailboxes' labels section), by id and name.
         var labels: [String: [NimbraCore.Label]] = [:]
+        /// The accounts whose inbox takes folders inside it, as their names spell it.
+        var inboxFolders: [String: String] = [:]
         var blocked: [String: [String]] = [:]
         // MARK: Filters (`FakeEngine+Filters`)
         var filters: [String: [MailFilter]] = [:]
@@ -1276,6 +1278,10 @@ nonisolated final class FakeEngine: MailEngine {
     func labels(accountId: String) throws -> [NimbraCore.Label] {
         try record("labels \(accountId)", "labels")
         return state.withLock { $0.labels[accountId, default: Self.travel] }
+    }
+
+    func inboxFolder(accountId: String) throws -> String? {
+        state.withLock { $0.inboxFolders[accountId] }
     }
 
     func createLabel(accountId: String, name: String) throws -> NimbraCore.Label {

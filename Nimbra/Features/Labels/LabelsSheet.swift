@@ -138,7 +138,7 @@ struct LabelsSheet: View {
         } label: {
             HStack(spacing: 12) {
                 Icon(.tag).foregroundStyle(label.tint)
-                Text(verbatim: label.name)
+                Text(verbatim: app.labelShown(label.name, in: request.thread.account))
                     .nimbraText(.body)
                     .foregroundStyle(Color.textPrimary)
                     .frame(maxWidth: .infinity, alignment: .leading)

@@ -71,6 +71,27 @@ struct MailboxesTests {
         #expect(engine.calls.filter { $0.hasPrefix("createLabel") } == ["createLabel Receipts"])
     }
 
+    @Test func makesTheFirstFolderInsideTheInbox() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        engine.state.withLock { $0.inboxFolders["i1"] = "INBOX" }
+        let app = await app(engine)
+        await app.showMailboxes("i1")
+        await app.showMailboxes("g1")
+        // Offered before one is there, and only where the server takes them.
+        #expect(app.inboxFolders == ["i1": "INBOX"])
+
+        let made = await app.createLabel("INBOX/Trips", in: "i1")
+        #expect(made?.name == "INBOX/Trips")
+        #expect(app.toast?.text == "Created “Trips”.")
+        #expect(app.labelShown("INBOX/Trips", in: "i1") == "Trips")
+        #expect(app.labelShown("INBOX/Trips", in: "g1") == "INBOX/Trips")
+
+        // The server takes none any more: no longer offered.
+        engine.state.withLock { $0.inboxFolders = [:] }
+        await app.showMailboxes("i1")
+        #expect(app.inboxFolders.isEmpty)
+    }
+
     @Test func renamingAndDeletingALabelFollowsItsThreads() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         let travel = ListingKey(account: "g1", mailbox: .label(id: "L1"))

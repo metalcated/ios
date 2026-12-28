@@ -189,7 +189,7 @@ struct ListColumn: View {
         case .listing(let key):
             if key == .allInboxes { return String(localized: "All inboxes") }
             if let title = key.mailbox.title { return String(localized: title) }
-            if case .label(let id) = key.mailbox { return app.labels(key.account).first { $0.id == id }?.name ?? app.sharedFolder(id, in: key.account)?.title ?? "" }
+            if case .label(let id) = key.mailbox { return app.labels(key.account).first { $0.id == id }.map { app.labelShown($0.name, in: key.account) } ?? app.sharedFolder(id, in: key.account)?.title ?? "" }
             return ""
         case .scheduled:
             return String(localized: "Scheduled")

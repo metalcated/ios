@@ -169,48 +169,29 @@ struct SidebarView: View {
     @ViewBuilder
     private func sections(of account: Account) -> some View {
         let name = account.name.uppercased()
+        let nodes = LabelTree.nodes(app.labels(account.id), inbox: app.inboxFolders[account.id])
+        let inside = nodes.filter(\.inInbox)
+        let labels = nodes.filter { !$0.inInbox }
         if app.hasSplitInbox(account.id) {
             header("INBOX CATEGORIES · \(name)")
-            inbox(nil, icon: .inbox, title: Text("Inbox"))
+            wholeInbox(of: account, holding: inside)
             ForEach(app.splits(account.id)) { category in
                 inbox(category, icon: category.icon, title: Text(category.title))
             }
             header("MAILBOX · \(name)")
         } else {
             header("MAILBOX · \(name)")
-            inbox(nil, icon: .inbox, title: Text("Inbox"))
+            wholeInbox(of: account, holding: inside)
         }
         // An inbox that is not divided is listed there too, and has its row above.
         ForEach(app.mailboxes(account.id, in: .mailboxes).filter { $0.mailbox != .inbox }, id: \.mailbox) { entry in
             row(entry.mailbox, key: ListingKey(account: account.id, mailbox: entry.mailbox), count: app.count(entry.mailbox, in: account.id))
             if entry.mailbox == .snoozed { scheduled(ScheduledList(account: account.id)) }
         }
-        let labels = app.labels(account.id)
         if !labels.isEmpty {
             // An IMAP or Microsoft account has folders, as the Mac calls them; Gmail and JMAP labels.
             header(account.kind.hasLabels ? "LABELS · \(name)" : "FOLDERS · \(name)")
-            ForEach(LabelTree.nodes(labels)) { node in
-                let label = node.label
-                let key = ListingKey(account: account.id, mailbox: .label(id: label.id))
-                SidebarRow(
-                    title: Text(verbatim: node.own), count: app.count(.label(id: label.id), in: account.id),
-                    isSelected: list == .listing(key)
-                ) {
-                    list = .listing(key)
-                } leading: {
-                    Icon(.tag).foregroundStyle(node.tint)
-                        .padding(.leading, 22 * CGFloat(node.depth))
-                }
-                .contextMenu {
-                    Button("Edit…") { labelEdit = .rename(label, account: account.id) }
-                    Button { labelEdit = .new(account: account.id, thread: nil, inside: label.name) } label: {
-                        account.kind.hasLabels ? Text("New label inside…") : Text("New folder inside…")
-                    }
-                    Button(role: .destructive) { labelEdit = .delete(label, account: account.id) } label: {
-                        account.kind.hasLabels ? Text("Delete label…") : Text("Delete folder…")
-                    }
-                }
-            }
+            ForEach(labels) { row($0, of: account) }
         }
         ForEach(app.sharedMailboxes(account.id)) { mailbox in
             header("SHARED · \(mailbox.name.uppercased())")
@@ -234,6 +215,45 @@ struct SidebarView: View {
                     Icon(.tag).foregroundStyle(node.tint)
                         .padding(.leading, 22 * CGFloat(node.depth))
                 }
+            }
+        }
+    }
+
+    /// The inbox, with a menu to make a folder inside it where its server takes them, then
+    /// those there.
+    @ViewBuilder
+    private func wholeInbox(of account: Account, holding inside: [LabelTree.Node]) -> some View {
+        inbox(nil, icon: .inbox, title: Text("Inbox"))
+            .contextMenu {
+                if let folder = app.inboxFolders[account.id] {
+                    Button { labelEdit = .new(account: account.id, thread: nil, inside: folder) } label: {
+                        account.kind.hasLabels ? Text("New label inside…") : Text("New folder inside…")
+                    }
+                }
+            }
+        ForEach(inside) { row($0, of: account) }
+    }
+
+    /// One of the account's own labels in the tree, with its menu.
+    private func row(_ node: LabelTree.Node, of account: Account) -> some View {
+        let label = node.label
+        let key = ListingKey(account: account.id, mailbox: .label(id: label.id))
+        return SidebarRow(
+            title: Text(verbatim: node.own), count: app.count(.label(id: label.id), in: account.id),
+            isSelected: list == .listing(key)
+        ) {
+            list = .listing(key)
+        } leading: {
+            Icon(.tag).foregroundStyle(node.tint)
+                .padding(.leading, 22 * CGFloat(node.depth))
+        }
+        .contextMenu {
+            Button("Edit…") { labelEdit = .rename(label, account: account.id) }
+            Button { labelEdit = .new(account: account.id, thread: nil, inside: label.name) } label: {
+                account.kind.hasLabels ? Text("New label inside…") : Text("New folder inside…")
+            }
+            Button(role: .destructive) { labelEdit = .delete(label, account: account.id) } label: {
+                account.kind.hasLabels ? Text("Delete label…") : Text("Delete folder…")
             }
         }
     }

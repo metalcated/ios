@@ -219257,6 +219257,155 @@
         }
       }
     },
+    "Use a look-alike slash: “%@”" : {
+      "comment" : "A button in LabelEditSheet. The value is the name typed, with a slash that only looks the same.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Použít podobně vypadající lomítko: „%@“"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Brug en skråstreg, der ligner: “%@”"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ähnlich aussehenden Schrägstrich verwenden: „%@“"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χρήση κάθετου που μοιάζει ίδια: «%@»"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar una barra de aspecto igual: «%@»"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Käytä samannäköistä vinoviivaa: ”%@”"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utiliser une barre d’apparence identique : « %@ »"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hasonló kinézetű perjel használata: „%@”"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usa una barra dall’aspetto identico: «%@»"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "見た目が同じスラッシュを使う：「%@」"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "모양이 같은 빗금 사용: “%@”"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bruk en skråstrek som ser lik ut: «%@»"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebruik een schuine streep die er hetzelfde uitziet: “%@”"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Użyj podobnie wyglądającego ukośnika: „%@”"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar uma barra de aparência igual: “%@”"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar uma barra de aspeto igual: “%@”"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Folosește o bară care arată la fel: „%@”"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Использовать похожую косую черту: «%@»"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Përdor një vijë të pjerrët që duket njësoj: “%@”"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Använd ett snedstreck som ser likadant ut: ”%@”"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aynı görünen bir eğik çizgi kullan: “%@”"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Використати схожу косу риску: «%@»"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用外观相同的斜杠：“%@”"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用外觀相同的斜線：「%@」"
+          }
+        }
+      }
+    },
     "Use a password instead" : {
       "localizations" : {
         "cs" : {
@@ -223864,6 +224013,155 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "網站圖像"
+          }
+        }
+      }
+    },
+    "With “/”, this is “%@” inside “%@”." : {
+      "comment" : "Shown by LabelEditSheet, under the name while it has a “/”. The first value is the name after it, the second what it goes inside.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se znakem „/“ je to „%1$@“ uvnitř „%2$@“."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Med “/” er dette “%1$@” i “%2$@”."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit „/“ ist das „%1$@“ in „%2$@“."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Με το «/», αυτό είναι «%1$@» μέσα σε «%2$@»."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con «/», esto es «%1$@» dentro de «%2$@»."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Merkin ”/” kanssa tämä on ”%1$@” kohteen ”%2$@” sisällä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Avec « / », c’est « %1$@ » dans « %2$@ »."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A „/” jellel ez „%1$@” a következőben: „%2$@”."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Con «/», questa è «%1$@» dentro «%2$@»."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "「/」を使うと、「%2$@」の中の「%1$@」になります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/”를 쓰면 “%2$@” 안의 “%1$@”이(가) 됩니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Med «/» er dette «%1$@» i «%2$@»."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Met “/” is dit “%1$@” in “%2$@”."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ze znakiem „/” to „%1$@” w „%2$@”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com “/”, isto é “%1$@” dentro de “%2$@”."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Com “/”, isto é “%1$@” dentro de “%2$@”."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cu „/”, aceasta este „%1$@” în „%2$@”."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Со знаком «/» это «%1$@» внутри «%2$@»."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Me “/”, kjo është “%1$@” brenda “%2$@”."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Med ”/” är detta ”%1$@” i ”%2$@”."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” ile bu, “%2$@” içinde “%1$@” olur."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Зі знаком «/» це «%1$@» всередині «%2$@»."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用“/”时，这是“%2$@”中的“%1$@”。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用「/」時，這是「%2$@」中的「%1$@」。"
           }
         }
       }
@@ -232351,6 +232649,304 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "“/” can’t be part of a folder’s name. Mail servers use it to put one folder inside another." : {
+      "comment" : "Shown by LabelEditSheet, under the name while it has a “/” that would put the folder inside itself.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znak „/“ nemůže být součástí názvu složky. Poštovní servery jím vkládají jednu složku do druhé."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” kan ikke være en del af en mappes navn. Mailservere bruger det til at placere en mappe i en anden."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„/“ kann nicht Teil eines Ordnernamens sein. Mailserver legen damit einen Ordner in einen anderen."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το «/» δεν μπορεί να είναι μέρος του ονόματος ενός φακέλου. Οι διακομιστές αλληλογραφίας το χρησιμοποιούν για να βάζουν έναν φάκελο μέσα σε άλλον."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«/» no puede formar parte del nombre de una carpeta. Los servidores de correo la usan para poner una carpeta dentro de otra."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”/” ei voi olla osa kansion nimeä. Sähköpostipalvelimet sijoittavat sillä kansion toisen sisään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« / » ne peut pas faire partie du nom d’un dossier. Les serveurs de messagerie s’en servent pour placer un dossier dans un autre."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A „/” nem lehet része egy mappa nevének. A levelezőszerverek ezzel tesznek egy mappát egy másikba."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«/» non può far parte del nome di una cartella. I server di posta lo usano per mettere una cartella dentro un’altra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "フォルダ名に「/」は使えません。メールサーバーでは、フォルダを別のフォルダの中に入れる記号です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "폴더 이름에는 “/”를 쓸 수 없습니다. 메일 서버에서 폴더를 다른 폴더 안에 넣을 때 쓰는 기호입니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«/» kan ikke være en del av et mappenavn. E-posttjenere bruker det til å plassere en mappe i en annen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” kan geen deel zijn van een mapnaam. Mailservers gebruiken het om een map in een andere te plaatsen."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znak „/” nie może być częścią nazwy folderu. Serwery poczty umieszczają nim jeden folder w drugim."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” não pode fazer parte do nome de uma pasta. Os servidores de e-mail usam esse sinal para colocar uma pasta dentro de outra."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” não pode fazer parte do nome de uma pasta. Os servidores de e-mail usam este sinal para colocar uma pasta dentro de outra."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„/” nu poate face parte din numele unui dosar. Serverele de e-mail îl folosesc pentru a pune un dosar în altul."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знак «/» не может быть частью названия папки. С его помощью почтовые серверы вкладывают одну папку в другую."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” nuk mund të jetë pjesë e emrit të një dosjeje. Serverët e postës e përdorin për të vendosur një dosje brenda një tjetre."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”/” kan inte vara en del av en mapps namn. E-postservrar använder det för att placera en mapp i en annan."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” bir klasör adının parçası olamaz. Posta sunucuları bunu bir klasörü başka birinin içine koymak için kullanır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знак «/» не може бути частиною назви папки. За його допомогою поштові сервери вкладають одну папку в іншу."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "文件夹名称不能包含“/”。邮件服务器用它把一个文件夹放进另一个文件夹。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "資料夾名稱不能包含「/」。郵件伺服器用它把一個資料夾放進另一個資料夾。"
+          }
+        }
+      }
+    },
+    "“/” can’t be part of a label’s name. It puts one label inside another." : {
+      "comment" : "Shown by LabelEditSheet, under the name while it has a “/” that would put the label inside itself.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znak „/“ nemůže být součástí názvu štítku. Vkládá jeden štítek do druhého."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” kan ikke være en del af en etikets navn. Det placerer en etiket i en anden."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„/“ kann nicht Teil eines Labelnamens sein. Damit wird ein Label in ein anderes gelegt."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Το «/» δεν μπορεί να είναι μέρος του ονόματος μιας ετικέτας. Βάζει μια ετικέτα μέσα σε άλλη."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«/» no puede formar parte del nombre de una etiqueta. Pone una etiqueta dentro de otra."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”/” ei voi olla osa tunnisteen nimeä. Se sijoittaa tunnisteen toisen sisään."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "« / » ne peut pas faire partie du nom d’un libellé. Il place un libellé dans un autre."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A „/” nem lehet része egy címke nevének. Ezzel kerül egy címke egy másikba."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«/» non può far parte del nome di un’etichetta. Mette un’etichetta dentro un’altra."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ラベル名に「/」は使えません。ラベルを別のラベルの中に入れる記号です。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "라벨 이름에는 “/”를 쓸 수 없습니다. 라벨을 다른 라벨 안에 넣을 때 쓰는 기호입니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "«/» kan ikke være en del av et etikettnavn. Det plasserer en etikett i en annen."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” kan geen deel zijn van een labelnaam. Het plaatst een label in een ander label."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znak „/” nie może być częścią nazwy etykiety. Umieszcza jedną etykietę w drugiej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” não pode fazer parte do nome de um marcador. Esse sinal coloca um marcador dentro de outro."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” não pode fazer parte do nome de uma etiqueta. Este sinal coloca uma etiqueta dentro de outra."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "„/” nu poate face parte din numele unei etichete. Pune o etichetă în alta."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знак «/» не может быть частью названия ярлыка. Он вкладывает один ярлык в другой."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” nuk mund të jetë pjesë e emrit të një etikete. Ajo vendos një etiketë brenda një tjetre."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "”/” kan inte vara en del av en etiketts namn. Det placerar en etikett i en annan."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "“/” bir etiket adının parçası olamaz. Bir etiketi başka birinin içine koyar."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Знак «/» не може бути частиною назви мітки. Він вкладає одну мітку в іншу."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标签名称不能包含“/”。它会把一个标签放进另一个标签。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標籤名稱不能包含「/」。它會把一個標籤放進另一個標籤。"
           }
         }
       }
