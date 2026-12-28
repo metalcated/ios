@@ -29,6 +29,8 @@ nonisolated struct Toast: Identifiable, Equatable, Sendable {
     /// Said of a filter (saved, deleted with Undo): Settings shows it while it is open
     /// (`AppModel.settingsToast`).
     var isAboutFilters = false
+    /// Says what a paired computer sent, which comes at any time: Settings shows it too.
+    var isFromComputer = false
 
     init(
         icon: NimbraIcon, text: String, action: Action? = nil, duration: Duration? = .seconds(4),

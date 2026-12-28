@@ -41,6 +41,9 @@ final class ComputerScan {
         let device = UIDevice.current.name
         let watching = Task { await showNumber(of: setup) }
         defer { watching.cancel() }
+        await app.tellComputer(for: setup)
+        // The page may be gone meanwhile: no computer is asked for it.
+        guard setup === self.setup else { return }
         do {
             let bytes = try await BlockingWork.run { try setup.receive(code: text, deviceName: device) }
             guard setup === self.setup else { return }
@@ -50,6 +53,8 @@ final class ComputerScan {
             }
             guard setup === self.setup else { return }
             step = .review(offer)
+            // Nothing to look at first: the computer's user chose Pair.
+            if offer.hasNothingNew { await add(to: app) }
         } catch {
             guard setup === self.setup else { return }
             step = .failed(error as? PhoneSetupError ?? .Interrupted)
@@ -105,8 +110,19 @@ nonisolated struct ComputerOffer: Sendable {
     let signedIn: [String]
     /// Its calendar accounts and links.
     let calendars: [PhoneCalendar]
+    /// The computer this device stays paired with once they are added; nil when it does not
+    /// pair (an older Nimbra).
+    var computer: PhoneComputer?
+    /// There are accounts here already: only those that are not are added, and the settings
+    /// of this device stay.
+    var isInUse = false
 
     var review: BackupReview { settings.review }
+
+    /// All it had for this device is here: there is only the pairing to keep.
+    var hasNothingNew: Bool {
+        isInUse && computer != nil && review.accounts.isEmpty && review.added.isEmpty && review.missing.isEmpty && calendars.isEmpty
+    }
 
     func isSignedIn(_ email: String) -> Bool {
         signedIn.contains { $0.caseInsensitiveCompare(email) == .orderedSame }
@@ -115,8 +131,8 @@ nonisolated struct ComputerOffer: Sendable {
 
 /// What was added from a computer, and what still needs something.
 nonisolated struct ComputerAccounts: Sendable {
-    /// The accounts that came, by id, as they are listed here. `AppModel.signedOut` has those
-    /// that need signing in to.
+    /// The accounts that came or were signed in to, by id, as they are listed here.
+    /// `AppModel.signedOut` has those that need signing in to.
     var accounts: [Account.ID] = []
     /// The mail accounts that came signed in.
     var signedIn: [Account.ID] = []
@@ -127,6 +143,17 @@ nonisolated struct ComputerAccounts: Sendable {
     var calendarsToSignIn: [String] = []
     /// Google accounts whose calendars can't come to this build, by address.
     var calendarsLeftOut: [String] = []
+    /// The computer this device is paired with now.
+    var computer: PhoneComputer?
+    /// There were accounts here before.
+    var wasInUse = false
+}
+
+extension PhoneComputer {
+    /// What a sentence calls it.
+    nonisolated var title: String {
+        name.isEmpty ? String(localized: "your computer", comment: "Where accounts come from, when the computer has no name.") : name
+    }
 }
 
 extension PhoneSetupError {

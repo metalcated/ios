@@ -204,25 +204,35 @@ struct ComputerScanView: View {
     private static let corner: CGFloat = 24
 
     #if DEBUG
-    /// `-ScanDemo number|failed|review|added`: a step on the sample accounts, for screenshots.
+    /// `-ScanDemo number|failed|review|new|added|paired`: a step on the sample accounts, for screenshots.
     private func showDemo() {
+        let computer = PhoneComputer(id: "sample-mac", name: "Luan’s MacBook Pro")
         let offer = ComputerOffer(
             settings: PendingBackupImport(
                 name: "", bytes: Data(),
                 review: BackupReview(accounts: [], added: [SampleData.work.email, SampleData.personal.email, "ana@gmail.com"], missing: [])
             ),
             signedIn: [SampleData.work.email, SampleData.personal.email],
-            calendars: [PhoneCalendar(name: "Family", signedIn: true), PhoneCalendar(name: "ana@gmail.com", signedIn: false)]
+            calendars: [PhoneCalendar(name: "Family", signedIn: true), PhoneCalendar(name: "ana@gmail.com", signedIn: false)],
+            computer: computer
         )
         switch DemoLaunch.string("ScanDemo") {
         case "number": scan.show(.asking(number: "482 913"))
         case "failed": scan.show(.failed(.NotFound))
         case "review": scan.show(.review(offer))
+        case "new":
+            scan.show(.review(ComputerOffer(
+                settings: PendingBackupImport(
+                    name: "", bytes: Data(), review: BackupReview(accounts: [], added: ["team@example.com"], missing: [])
+                ),
+                signedIn: ["team@example.com"], calendars: [], computer: computer, isInUse: true
+            )))
+        case "paired": scan.show(.added(ComputerAccounts(computer: computer, wasInUse: true)))
         case "added":
             app.signedOut = [SampleData.personal.id]
             scan.show(.added(ComputerAccounts(
                 accounts: [SampleData.work.id, SampleData.personal.id], signedIn: [SampleData.work.id],
-                calendarsLeftOut: ["ana@gmail.com"]
+                calendarsLeftOut: ["ana@gmail.com"], computer: computer
             )))
         default: break
         }
@@ -235,15 +245,22 @@ private struct ComputerReview: View {
     let offer: ComputerOffer
 
     var body: some View {
-        let all = offer.review.accounts + offer.review.added
-        if !all.isEmpty {
+        let added = offer.review.added, here = offer.review.accounts
+        if !added.isEmpty || !here.isEmpty {
             SectionHeader("ACCOUNTS")
             GroupCard {
-                ForEach(Array(all.enumerated()), id: \.offset) { index, email in
+                ForEach(Array(added.enumerated()), id: \.offset) { index, email in
                     let signedIn = offer.isSignedIn(email)
                     ScannedRow(
                         title: email, detail: signedIn ? nil : Text("You sign in to it here after this"),
                         icon: signedIn ? .check : .key, tint: signedIn ? .accentMint : .accentAmber, divider: index > 0
+                    )
+                }
+                // Only an older Nimbra sends these.
+                ForEach(Array(here.enumerated()), id: \.offset) { index, email in
+                    ScannedRow(
+                        title: email, detail: Text("Already here, stays as it is"),
+                        icon: .check, tint: .textTertiary, divider: index > 0 || !added.isEmpty
                     )
                 }
             }
@@ -259,17 +276,17 @@ private struct ComputerReview: View {
                 }
             }
         }
-        GroupFootnote(note)
+        GroupFootnote(
+            offer.isInUse
+                ? Text("Only what is new is added. Your settings and accounts here stay as they are.")
+                : Text("Nimbra’s preferences on your computer come too, in place of the ones here.")
+        )
+        if let computer = offer.computer {
+            GroupFootnote(Text("This device stays paired with \(computer.title), so an account you add there later can come here too. The computer asks you first."))
+        }
         if !offer.review.missing.isEmpty {
             GroupFootnote(Text("This version of Nimbra has no way to sign in to \(AppModel.listed(offer.review.missing)), so it stays on the computer."))
         }
-    }
-
-    /// What it changes here besides.
-    private var note: Text {
-        offer.review.accounts.isEmpty
-            ? Text("Nimbra’s preferences on your computer come too, in place of the ones here.")
-            : Text("Nimbra’s preferences on your computer come too, in place of the ones here, and so do the signatures of the accounts you have here already.")
     }
 }
 
@@ -305,9 +322,33 @@ private struct ComputerResult: View {
         if !added.missing.isEmpty {
             GroupFootnote(Text("This version of Nimbra has no way to sign in to \(AppModel.listed(added.missing)), so it stayed on the computer."))
         }
-        if accounts.isEmpty, added.missing.isEmpty, added.calendars.isEmpty {
-            GroupFootnote("The computer had no accounts to give.")
+        let isEmpty = accounts.isEmpty && added.missing.isEmpty && added.calendars.isEmpty && added.calendarsToSignIn.isEmpty
+        if isEmpty, let computer = added.computer {
+            paired(computer)
+        } else {
+            if isEmpty {
+                GroupFootnote(added.wasInUse ? Text("Everything the computer sent is here already.") : Text("The computer had no accounts to give."))
+            }
+            if let computer = added.computer {
+                GroupFootnote(Text("Paired with \(computer.title). You can change that in Settings › Paired computers."))
+            }
         }
+    }
+
+    /// There was only the pairing to keep.
+    private func paired(_ computer: PhoneComputer) -> some View {
+        VStack(spacing: 16) {
+            Icon(.check, size: 32).foregroundStyle(Color.accentMint)
+            Text("Paired with \(computer.title)")
+                .nimbraText(.headline)
+                .foregroundStyle(Color.textPrimary)
+            Text("When you add an account there, it asks whether this device should have it too. It comes here while Nimbra is open, on the same network.")
+                .nimbraText(.subhead)
+                .foregroundStyle(Color.textSecondary)
+        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .padding(.top, 88)
     }
 
     @ViewBuilder

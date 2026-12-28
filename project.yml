@@ -16,7 +16,7 @@ options:
 packages:
   NimbraCore:
     url: https://github.com/metalcated/core
-    exactVersion: 0.1.132003
+    exactVersion: 0.1.132004
 # The team, the bundle id and the OAuth client ids (Config/OAuth.xcconfig, gitignored)
 # through Config/Shared.xcconfig.
 configFiles:

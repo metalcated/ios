@@ -17,7 +17,7 @@ struct SettingsSheet: View {
         .presentationBackground(Color.surfaceRaised)
         .presentationDragIndicator(.visible)
         // The window's toast is behind this sheet: what its filters say (Filter deleted, with
-        // its Undo) shows here instead.
+        // its Undo) and what a paired computer sent shows here instead.
         .overlay(alignment: .bottom) {
             if let toast = app.settingsToast {
                 ToastView(toast: toast) { action in Task { await app.run(action) } }
@@ -74,6 +74,7 @@ struct SettingsPage: View {
         case .importPublicKey: ImportKeyView(kind: .publicKeys)
         case .notifications: NotificationSettingsView()
         case .spaces: SpacesSettingsView()
+        case .computers: PairedComputersView()
         case .filters: FiltersView()
         case .filter(let account, let filter): FilterPage(accountID: account, filterID: filter)
         case .caughtMail(let account, let query, let count): CaughtMailView(accountID: account, query: query, count: count)

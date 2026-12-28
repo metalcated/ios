@@ -190,6 +190,23 @@ nonisolated extension SampleEngine {
         try reviewSettingsBackup(bytes: bytes)
     }
 
+    func tellPhoneSetup(setup: PhoneSetup) {}
+
+    func reviewComputerSettings(bytes: Data) throws -> BackupReview { try reviewSettingsBackup(bytes: bytes) }
+
+    func importComputerSettings(bytes: Data) throws -> BackupReview { try importSettingsBackup(bytes: bytes) }
+
+    /// `-SettingsScreen computers`: two of them, for screenshots.
+    func pairedComputers() -> [PhoneComputer] {
+        DemoLaunch.string("SettingsScreen") == "computers"
+            ? [PhoneComputer(id: "sample-mac", name: "Luan’s MacBook Pro"), PhoneComputer(id: "sample-pc", name: "")]
+            : []
+    }
+
+    func forgetComputer(id: String) throws {}
+
+    func newFromComputers(deviceName: String) -> [FromComputer] { [] }
+
     /// Nothing is signed in to in the sample.
     func keepPhoneSignIns(setup: PhoneSetup) -> PhoneSignIns {
         PhoneSignIns(accounts: [], calendars: [], calendarsToSignIn: [], calendarsLeftOut: [])
