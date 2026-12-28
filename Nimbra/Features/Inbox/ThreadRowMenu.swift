@@ -2,10 +2,10 @@ import NimbraCore
 import SwiftUI
 
 /// A thread row's context menu, in the Mac's sections (desktop's `menus.rs`), each under its
-/// name. Mark: read, star, Done and Select, side by side. Organize: Move to inbox, Move to,
-/// Label, Always show in and Filter messages like this. Find: related mail. Link: Copy Nimbra
-/// link and Open in Gmail. Remove, last: Report spam and Trash. The Inbox's rows and every
-/// mailbox's list show it.
+/// name. Mark: read, star, Done and Select, three side by side and a fourth under them.
+/// Organize: Move to inbox, Move to, Label, Always show in and Filter messages like this.
+/// Find: related mail. Link: Copy Nimbra link and Open in Gmail. Remove, last: Report spam
+/// and Trash. The Inbox's rows and every mailbox's list show it.
 struct ThreadRowMenu: View {
     let thread: MailThread
     /// The list the row is in.
@@ -25,9 +25,8 @@ struct ThreadRowMenu: View {
 
     var body: some View {
         let id = thread.id
-        Section("Mark") {
-            ControlGroup { mark }
-        }
+        // Its own label: a section's name is not shown over buttons side by side.
+        ControlGroup { mark } label: { Text("Mark") }
         Section("Organize") {
             if !mailbox.isInboxLike, mailbox.restoringAction != nil {
                 Button("Move to inbox") { Task { await app.moveToInbox(id) } }
