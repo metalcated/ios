@@ -278,7 +278,7 @@ private struct ComputerReview: View {
         }
         GroupFootnote(
             offer.isInUse
-                ? Text("Only these are added. Your settings and accounts here stay as they are.")
+                ? Text("Only what is new is added. Your settings and accounts here stay as they are.")
                 : Text("Nimbra’s preferences on your computer come too, in place of the ones here.")
         )
         if let computer = offer.computer {
@@ -330,7 +330,7 @@ private struct ComputerResult: View {
                 GroupFootnote(added.wasInUse ? Text("Everything the computer sent is here already.") : Text("The computer had no accounts to give."))
             }
             if let computer = added.computer {
-                GroupFootnote(Text("Paired with \(computer.title). Settings › Paired computers has it."))
+                GroupFootnote(Text("Paired with \(computer.title). You can change that in Settings › Paired computers."))
             }
         }
     }

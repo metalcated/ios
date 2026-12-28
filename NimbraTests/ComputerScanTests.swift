@@ -14,6 +14,8 @@ struct ComputerScanTests {
 
     private func app(_ engine: FakeEngine) async -> AppModel {
         let app = Fixture.app(engine)
+        // The computer listens again at once.
+        app.clock = AppClock(now: { .now }, sleep: { _ in try await Task.sleep(for: .milliseconds(1)) })
         await app.start()
         return app
     }

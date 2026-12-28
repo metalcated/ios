@@ -8,6 +8,8 @@ import UIKit
 extension AppModel {
     /// How long after one look the paired computers are asked again, while the app is in front.
     nonisolated static let computerWait: Duration = .seconds(60)
+    /// How long a computer that just gave its accounts takes to listen for this device again.
+    nonisolated static let computerListens: Duration = .seconds(2)
 
     /// The computer that `setup` is about to ask is told what is here, to offer the rest.
     func tellComputer(for setup: PhoneSetup) async {
@@ -61,8 +63,10 @@ extension AppModel {
     func openFromComputer(_ added: ComputerAccounts) async {
         if !added.wasInUse, accountID != nil { await showInbox() }
         await openAccounts(added.accounts, signedIn: added.signedIn, calendars: added.calendars)
-        // The computer hears what is here now, and lists it.
-        if added.computer != nil { await askComputers() }
+        // The computer hears what is here now, and lists it: it listens a moment after it gave.
+        guard added.computer != nil else { return }
+        try? await clock.sleep(Self.computerListens)
+        await askComputers()
     }
 
     /// `added` are here now, and nothing else changed: listed, waiting for their sign-ins.
