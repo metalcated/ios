@@ -61,8 +61,8 @@ extension AppModel {
 
     /// Renames a label by its path, here and on the server: "Parent/Name" moves it inside
     /// Parent, a name without "/" to the top. The labels inside it move along, on every
-    /// kind of account (the engine renames them, and lists the labels again). Whether it
-    /// was renamed. Network.
+    /// kind of account (the engine renames them, and lists the labels again), and the
+    /// account's filters follow. Whether it was renamed. Network.
     @discardableResult
     func renameLabel(_ label: MailLabel, to name: String, in account: Account.ID) async -> Bool {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -74,6 +74,8 @@ extension AppModel {
         reached(account)
         await loadMailboxes(account)
         renameOnThreads(label.name, to: name, in: account)
+        // The filters that name it followed, in the engine.
+        if filters[account] != nil { await loadFilters(account) }
         return true
     }
 

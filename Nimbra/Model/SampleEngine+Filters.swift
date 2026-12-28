@@ -11,14 +11,14 @@ nonisolated extension SampleEngine {
     func filterProblem(accountId: String, filter: MailFilter) throws -> FilterProblem? {
         let match = FilterMatch(filter)
         guard !match.kept.isEmpty else { return .notASearch }
-        if let bad = match.lines.filter({ $0.how == .pattern }).flatMap(\.values).first(where: { Self.pattern($0) == nil }) {
+        if let bad = match.lines.filter({ $0.how.plain == .pattern }).flatMap(\.values).first(where: { Self.pattern($0) == nil }) {
             return .badPattern(pattern: bad, why: "it is not closed")
         }
         let words = match.lines.filter { $0.kind == .words }.flatMap(\.values)
         if words.contains(where: { word in Self.gmailWords.contains { word.lowercased().contains($0) } }) { return .onlyGmailKnows }
         // Only what leaves mail out, a place or a date catches everything else.
         let isWide = { (line: FilterMatch.Line) in
-            line.kind == .words && line.values.contains { word in
+            line.kind == .words && line.how == .has && line.values.contains { word in
                 word.hasPrefix("-") || Self.wideWords.contains { word.lowercased().hasPrefix($0) }
             }
         }
@@ -140,7 +140,7 @@ nonisolated extension SampleEngine {
     }
 
     private static func matches(_ line: FilterMatch.Line, _ mail: Searched) -> Bool {
-        switch line.kind {
+        let isSo = switch line.kind {
         case .from: has(line, mail.from)
         case .to: has(line, mail.to)
         case .cc: has(line, mail.cc)
@@ -152,19 +152,21 @@ nonisolated extension SampleEngine {
         case .words: line.values.contains { matches($0, mail) }
         case .attachment: !mail.files.isEmpty
         }
+        return isSo != line.how.isNot
     }
 
-    /// Whether one of a line's values is in one of the texts, as the line compares them.
+    /// Whether one of a line's values is in one of the texts, as the line compares them,
+    /// whichever way around.
     static func has(_ line: FilterMatch.Line, _ texts: [String]) -> Bool {
         line.values.contains { value in
             texts.contains { text in
-                switch line.how {
+                switch line.how.plain {
                 case .has: text.localizedStandardContains(value)
                 case .is: text.lowercased() == value.lowercased()
                 case .at: text.contains("@") && ".\(text.lowercased().split(separator: "@").last ?? "")".hasSuffix(".\(value.lowercased())")
                 case .starts: text.lowercased().hasPrefix(value.lowercased())
                 case .ends: text.lowercased().hasSuffix(value.lowercased())
-                case .pattern: pattern(value).map { text.contains($0) } ?? false
+                default: pattern(value).map { text.contains($0) } ?? false
                 }
             }
         }

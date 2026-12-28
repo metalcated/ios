@@ -89,6 +89,53 @@ struct FilterMatchTests {
         #expect(FilterMatch(MailFilter(id: "", query: "", rule: match.kept.rule)).kept == match.kept)
     }
 
+    @Test func whatMailMustNotHaveIsARuleAndReadsBackTheSame() {
+        for kind in FilterMatch.Kind.allCases {
+            for how in kind.hows where how.isNot {
+                let line = Line(kind: kind, values: kind == .attachment ? [] : ["tea", "milk"], how: how)
+                let kept = FilterMatch(lines: [Line(kind: .from, values: ["ana"]), line]).kept
+                #expect(kept.rule == MailRule(when: [RuleCondition(field: .from, how: .has, values: ["ana"]), RuleCondition(field: kind.field, how: how, values: line.values)]))
+                let back = FilterMatch(MailFilter(id: "", query: "", rule: kept.rule))
+                #expect(back.kept == kept)
+                #expect(back.lines.map(\.how) == [.has, how])
+            }
+        }
+        // Two things it must not have at once stay one line: apart, either would be enough.
+        let both = MailRule(when: [RuleCondition(field: .words, how: .hasNot, values: ["red blue"])])
+        #expect(said(FilterMatch(MailFilter(id: "", query: "", rule: both))) == ["words hasNot: red AND blue"])
+    }
+
+    @Test func aLineTurnedAroundKeepsWhatIsInIt() {
+        let account = Account(Fixture.gmail)
+        let form = FilterForm(account: account)
+        let from = form.match.lines[0].id
+        form.match.lines[0].values = ["ana"]
+        form.compare(from, .hasNot)
+        #expect(form.match.lines[0].values == ["ana"])
+        #expect(form.kept.rule == MailRule(when: [RuleCondition(field: .from, how: .hasNot, values: ["ana"])]))
+        // It becomes a pattern, to be written on; turned around, it is still one.
+        form.compare(from, .patternNot)
+        #expect(form.match.lines[0].typed == "ana")
+        form.match.lines[0].keep()
+        form.compare(from, .pattern)
+        #expect(form.match.lines[0].values == ["ana"])
+    }
+
+    @Test func eachWayToCompareHasItsOppositeAfterIt() {
+        #expect(FilterMatch.Kind.body.hows == [.has, .hasNot, .pattern, .patternNot])
+        for how in FilterMatch.Kind.from.hows {
+            #expect(how.opposite.opposite == how)
+            #expect(how.opposite.isNot != how.isNot)
+            #expect(how.opposite.plain == how.plain)
+        }
+        // A pattern is one value, whichever way around.
+        #expect(Line(kind: .subject, typed: "a, b OR c", how: .patternNot).all == ["a, b OR c"])
+        #expect(!Line(kind: .subject, typed: "a,", how: .patternNot).endsValue)
+        #expect(Line(kind: .attachment, how: .hasNot).name == "Has no attachment")
+        #expect(Line(kind: .words, how: .hasNot).name == "Doesn’t have the words")
+        #expect(Line(kind: .subject, how: .hasNot).name == "Subject doesn’t contain")
+    }
+
     @Test func aRulesWordsSideBySideAreLines() {
         let rule = MailRule(when: [RuleCondition(field: .words, how: .has, values: ["from:ana tea OR milk"]), RuleCondition(field: .subject, how: .starts, values: ["Re"])])
         let match = FilterMatch(MailFilter(id: "", query: "", rule: rule))

@@ -93,7 +93,7 @@ nonisolated extension SampleEngine {
     func messages(_ search: FilterMatch, in accountId: String) throws -> [NimbraCore.ThreadRow] {
         let senders = search.any ? [] : search.wanted.filter { $0.kind == .from }
         return try messages(of: conversations(search, in: accountId), in: accountId).map(\.row).filter { row in
-            senders.allSatisfy { Self.has($0, Self.said(Person(name: row.sender, email: row.senderAddress ?? ""))) }
+            senders.allSatisfy { Self.has($0, Self.said(Person(name: row.sender, email: row.senderAddress ?? ""))) != $0.how.isNot }
         }
     }
 

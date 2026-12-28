@@ -17,9 +17,9 @@ nonisolated enum FilterWords {
     private static func words(_ line: FilterMatch.Line) -> String {
         let values = line.values.joined(separator: or)
         return switch line.kind {
-        case .words: values
-        case .attachment: line.kind.name
-        default: line.how == .has ? "\(line.kind.name) \(values)" : "\(line.kind.name) \(line.how.name) \(values)"
+        case .words: line.how == .has ? values : "\(line.name) \(values)"
+        case .attachment: line.name
+        default: line.how == .has ? "\(line.kind.name) \(values)" : "\(line.name) \(values)"
         }
     }
 
@@ -61,6 +61,20 @@ nonisolated extension FilterMatch.Kind {
         case .words: String(localized: "Has the words")
         }
     }
+
+    /// The same, for a kind whose name says how it compares: the other way around too.
+    func name(_ how: RuleHow) -> String {
+        switch self {
+        case .attachment where how.isNot: String(localized: "Has no attachment", comment: "What a filter's line looks at.")
+        case .words where how.isNot: String(localized: "Doesn’t have the words", comment: "What a filter's line looks at: mail with none of the words after it.")
+        default: name
+        }
+    }
+}
+
+nonisolated extension FilterMatch.Line {
+    /// What it looks at and how it compares: "From contains", "Has no attachment".
+    var name: String { kind.saysHow ? kind.name(how) : "\(kind.name) \(how.name)" }
 }
 
 nonisolated extension RuleHow {
@@ -73,6 +87,12 @@ nonisolated extension RuleHow {
         case .starts: String(localized: "starts with", comment: "How a filter compares, after From, Subject and the like.")
         case .ends: String(localized: "ends with", comment: "How a filter compares, after From, Subject and the like.")
         case .pattern: String(localized: "matches pattern", comment: "How a filter compares, after From, Subject and the like: a regular expression.")
+        case .hasNot: String(localized: "doesn’t contain", comment: "How a filter compares, after From, Subject and the like.")
+        case .isNot: String(localized: "is not", comment: "How a filter compares, after From, Subject and the like.")
+        case .atNot: String(localized: "is not at", comment: "How a filter compares, after From or To: no address at a domain.")
+        case .startsNot: String(localized: "doesn’t start with", comment: "How a filter compares, after From, Subject and the like.")
+        case .endsNot: String(localized: "doesn’t end with", comment: "How a filter compares, after From, Subject and the like.")
+        case .patternNot: String(localized: "doesn’t match pattern", comment: "How a filter compares, after From, Subject and the like: a regular expression.")
         }
     }
 }
