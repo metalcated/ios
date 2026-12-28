@@ -411,7 +411,7 @@ extension AppModel {
 extension Answer {
     var composerKind: Composer.Kind {
         switch self {
-        case .reply: .reply
+        case .reply, .replyWithAttachments: .reply
         case .replyAll: .replyAll
         // Composed as a forward: only what it starts with differs.
         case .forward, .forwardAsAttachment: .forward
