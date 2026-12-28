@@ -208,6 +208,33 @@ struct ComputerScanTests {
         await following.value
     }
 
+    @Test func whatAComputerSentIsSaidOverSettingsToo() async throws {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { state in
+            state.computers = [Self.mac]
+            state.backupKind = .imap
+            state.addedLater = ["ben@example.org"]
+            state.fromComputers = { _ in
+                [FromComputer(
+                    computer: Self.mac, added: ["ben@example.org"], missing: [],
+                    signIns: PhoneSignIns(accounts: [], calendars: [], calendarsToSignIn: [], calendarsLeftOut: [])
+                )]
+            }
+        }
+        let app = await app(engine)
+        app.clock = TestClock().clock
+        app.showsSettings = true
+        let following = Task { await app.followComputers() }
+        await until { app.toast != nil }
+        #expect(app.settingsToast?.text.contains("ben@example.org") == true)
+        // Never twice.
+        #expect(app.windowToast == nil)
+        app.showsSettings = false
+        #expect(app.windowToast?.text.contains("ben@example.org") == true)
+        following.cancel()
+        await following.value
+    }
+
     @Test func aRemovedComputerIsAskedNoMoreAndItsAccountsStay() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         engine.state.withLock { $0.computers = [Self.mac] }

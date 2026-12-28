@@ -101,7 +101,9 @@ extension AppModel {
         await loadComputers()
         while !Task.isCancelled {
             if !pairedComputers.isEmpty, hasNetwork, let news = await askComputers() {
-                show(Toast(icon: .mail, text: news, duration: .seconds(8)))
+                var toast = Toast(icon: .mail, text: news, duration: Toast.telling)
+                toast.isFromComputer = true
+                show(toast)
             }
             try? await clock.sleep(Self.computerWait)
         }

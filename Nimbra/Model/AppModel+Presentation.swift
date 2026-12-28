@@ -31,9 +31,13 @@ extension AppModel {
             && composer == nil && addingAccount == nil && !showsSettings && !isSearching && !isAskingForNotifications
     }
 
-    /// The toast Settings shows over its pages: only what its filters say. Any other (Undo
-    /// send) stays in the window, where its action can open what it needs to.
-    var settingsToast: Toast? { showsSettings && toast?.isAboutFilters == true ? toast : nil }
+    /// The toast Settings shows over its pages: only what its filters say, and what a paired
+    /// computer sent. Any other (Undo send) stays in the window, where its action can open what
+    /// it needs to.
+    var settingsToast: Toast? {
+        guard showsSettings, let toast, toast.isAboutFilters || toast.isFromComputer else { return nil }
+        return toast
+    }
 
     /// The toast the window shows: the one up, unless Settings has it.
     var windowToast: Toast? { settingsToast == nil ? toast : nil }

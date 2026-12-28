@@ -19,8 +19,10 @@ struct PairedComputersView: View {
                     row(computer, divider: index > 0)
                 }
             }
-            GroupFootnote("Add an account in Nimbra on one of these, and it asks whether this device should have it too. It comes here while Nimbra is open, on the same network.")
-            if !app.pairedComputers.isEmpty {
+            if app.pairedComputers.isEmpty {
+                GroupFootnote("Scan the code Nimbra shows on a computer, in Settings › Accounts, and that computer is paired with this device.")
+            } else {
+                GroupFootnote("Add an account in Nimbra on one of these, and it asks whether this device should have it too. It comes here while Nimbra is open, on the same network.")
                 GroupCard {
                     Button(action: check) {
                         ListRow(app.isAskingComputers ? Text("Checking…") : Text("Check now"), icon: .reload, divider: false)
