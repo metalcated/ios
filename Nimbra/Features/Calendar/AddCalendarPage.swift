@@ -113,7 +113,7 @@ struct AddCalendarPage: View {
             AppPasswordNote()
             GroupCard {
                 address("Google address").onSubmit { focus = showsPassword ? .passwordShown : .password }
-                passwordRow("App password", prompt: "16 letters from Google").submitLabel(.go).onSubmit(add)
+                passwordRow("App password", prompt: "16 letters").submitLabel(.go).onSubmit(add)
             }
         case .account:
             VStack(alignment: .leading, spacing: 4) {
