@@ -7,6 +7,16 @@ import Synchronization
 /// It records every call that changes something.
 nonisolated final class FakeEngine: MailEngine {
     struct State {
+        /// Accounts that came with settings, signed out.
+        mutating func add(_ emails: [String]) {
+            for email in emails {
+                accounts.append(NimbraCore.Account(
+                    id: "added-\(email)", email: email, kind: backupKind, isDefault: false, aliases: [], fastmail: false,
+                    jmapPassword: false, replyTo: "", gmailSignature: false
+                ))
+            }
+        }
+
         var accounts: [NimbraCore.Account] = []
         /// What Gmail lists as "Send mail as", by account (`refreshAliases`).
         var gmailAliases: [String: [NimbraCore.Alias]] = [:]
@@ -198,12 +208,17 @@ nonisolated final class FakeEngine: MailEngine {
         var backupReview: BackupReview?
         /// The bytes last reviewed or imported.
         var backupRead: Data?
-        /// The accounts `importSettingsBackup` adds, when not Gmail ones.
+        /// The accounts `importSettingsBackup` and a computer add, when not Gmail ones.
         var backupKind: NimbraCore.AccountKind = .gmail
         /// What `keepPhoneSignIns` says, by the addresses of the accounts it signs in to.
         var phoneSignIns: @Sendable (_ id: (String) -> String?) -> PhoneSignIns = { _ in
             PhoneSignIns(accounts: [], calendars: [], calendarsToSignIn: [], calendarsLeftOut: [])
         }
+        /// The computers this device is paired with.
+        var computers: [PhoneComputer] = []
+        /// The accounts `newFromComputers` adds the next time, and what it says then.
+        var addedLater: [String] = []
+        var fromComputers: @Sendable (_ id: (String) -> String?) -> [FromComputer] = { _ in [] }
         /// What `appPasswordProvider` answers, by account.
         var appPasswords: [String: AppPasswordProvider] = [:]
         /// Accounts with no sign-in: a refresh or a check of one is refused, as the engine's is.
@@ -379,20 +394,57 @@ nonisolated final class FakeEngine: MailEngine {
         return try state.withLock { state in
             state.backupRead = bytes
             guard let review = state.backupReview else { throw NimbraError.Invalid(message: "This file is not a Nimbra settings backup.") }
-            for email in review.added {
-                state.accounts.append(NimbraCore.Account(
-                    id: "added-\(email)", email: email, kind: state.backupKind, isDefault: false, aliases: [], fastmail: false,
-                    jmapPassword: false, replyTo: "", gmailSignature: false
-                ))
-            }
+            state.add(review.added)
             state.templateBook.templates += state.backupTemplates
             return review
+        }
+    }
+
+    func tellPhoneSetup(setup: PhoneSetup) { try? record("tellPhoneSetup", "tellPhoneSetup") }
+
+    func reviewComputerSettings(bytes: Data) throws -> BackupReview {
+        try record("reviewComputerSettings", "reviewComputerSettings")
+        return try state.withLock { state in
+            state.backupRead = bytes
+            guard let review = state.backupReview else { throw NimbraError.Invalid(message: "This file is not a Nimbra settings backup.") }
+            return review
+        }
+    }
+
+    /// Adds the review's `added` accounts, signed out, and nothing else.
+    func importComputerSettings(bytes: Data) throws -> BackupReview {
+        try record("importComputerSettings", "importComputerSettings")
+        return try state.withLock { state in
+            state.backupRead = bytes
+            guard let review = state.backupReview else { throw NimbraError.Invalid(message: "This file is not a Nimbra settings backup.") }
+            state.add(review.added)
+            return review
+        }
+    }
+
+    func pairedComputers() -> [PhoneComputer] { state.withLock { $0.computers } }
+
+    func forgetComputer(id: String) throws {
+        try record("forgetComputer \(id)", "forgetComputer")
+        state.withLock { $0.computers.removeAll { $0.id == id } }
+    }
+
+    func newFromComputers(deviceName: String) -> [FromComputer] {
+        try? record("newFromComputers", "newFromComputers")
+        return state.withLock { state in
+            state.add(state.addedLater)
+            state.addedLater = []
+            let accounts = state.accounts
+            let given = state.fromComputers { email in accounts.first { $0.email == email }?.id }
+            state.fromComputers = { _ in [] }
+            return given
         }
     }
 
     func keepPhoneSignIns(setup: PhoneSetup) -> PhoneSignIns {
         try? record("keepPhoneSignIns", "keepPhoneSignIns")
         return state.withLock { state in
+            if let computer = setup.computer(), !state.computers.contains(computer) { state.computers.append(computer) }
             let accounts = state.accounts
             return state.phoneSignIns { email in accounts.first { $0.email == email }?.id }
         }

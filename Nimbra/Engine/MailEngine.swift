@@ -340,6 +340,21 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     /// Imports a backup: accounts here take what it has, the ones it has a connection for
     /// are added signed out. Disk.
     func importSettingsBackup(bytes: Data) throws -> BackupReview
+    /// Tells `setup` what is here already, before it receives: the computer then offers only
+    /// the rest. Disk and Keychain the first time.
+    func tellPhoneSetup(setup: PhoneSetup)
+    /// `reviewSettingsBackup` for what a computer gave: with accounts here already, only those
+    /// that are not are added, and nothing else changes.
+    func reviewComputerSettings(bytes: Data) throws -> BackupReview
+    /// Does what `reviewComputerSettings` said. Then `keepPhoneSignIns`. Disk and Keychain.
+    func importComputerSettings(bytes: Data) throws -> BackupReview
+    /// The computers this device stays paired with. Memory only.
+    func pairedComputers() -> [PhoneComputer]
+    /// Ends the pairing with one; the accounts that came from it stay. Keychain and disk.
+    func forgetComputer(id: String) throws
+    /// What the paired computers have for this device since, added and signed in to. Empty
+    /// when none has anything, is on, or is on this network. Local network.
+    func newFromComputers(deviceName: String) -> [FromComputer]
     /// Keeps the sign-ins that came with a computer's settings, once those are imported, and
     /// adds its calendar accounts. Keychain and disk.
     func keepPhoneSignIns(setup: PhoneSetup) -> PhoneSignIns
