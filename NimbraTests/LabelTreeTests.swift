@@ -32,7 +32,7 @@ struct LabelTreeTests {
         #expect(others.map(\.depth) == [0, 1])
         // Where none are kept in the inbox, a name is what it says.
         #expect(LabelTree.nodes(all).first?.own == "INBOX/Trips")
-        #expect(!LabelTree.nodes(all).contains(where: \.inInbox))
+        #expect(LabelTree.nodes(all).filter(\.inInbox).isEmpty)
         #expect(!LabelTree.isInInbox("INBOX/", "INBOX"))
         #expect(!LabelTree.isInInbox("INBOX", "INBOX"))
     }
