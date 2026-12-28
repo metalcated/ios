@@ -17,10 +17,21 @@ final class PhoneTabBar {
         var current = 0
     }
 
-    /// On screen: a thread or a selection's actions take its place (`slidesTabBarAway`).
-    private(set) var isShown = true
-    /// `isShown`, before the turn of the run loop that shows it.
-    @ObservationIgnored private(set) var willBeShown = true
+    /// What takes its place at the page's foot.
+    nonisolated enum Cover: Hashable, Sendable {
+        /// A page with the whole screen, a thread (`slidesTabBarAway`).
+        case page
+        /// A selection's actions, over the list they are for.
+        case selection
+    }
+
+    private var covers: Set<Cover> = []
+    /// `covers`, before the turn of the run loop that shows them.
+    @ObservationIgnored private var coming: Set<Cover> = []
+    /// On screen: nothing takes its place.
+    var isShown: Bool { covers.isEmpty }
+    /// The list under it is on screen: the slim sidebar stays beside one that is selecting.
+    var isListShown: Bool { !covers.contains(.page) }
     /// The Spaces are open, the tabs folded into the open one's icon.
     private(set) var isOpen = false
     private(set) var content = Content()
@@ -216,26 +227,29 @@ final class PhoneTabBar {
 
     // MARK: Off and on screen
 
-    /// Slides the bar away past the screen's bottom edge, folded, or back.
+    func isCovered(by cover: Cover) -> Bool { coming.contains(cover) }
+
+    /// Slides the bar away past the screen's bottom edge, folded, or back once nothing else
+    /// has its place.
     ///
     /// Animated, on the next turn of the run loop: UIKit says so from inside the update that
     /// pushes or pops the page, whose own transaction would take the slide's animation.
-    func set(visible: Bool, animated: Bool = true) {
-        guard willBeShown != visible else { return }
-        willBeShown = visible
+    func set(visible: Bool, under cover: Cover = .page, animated: Bool = true) {
+        guard coming.contains(cover) == visible else { return }
+        if visible { coming.remove(cover) } else { coming.insert(cover) }
         guard animated else {
             var transaction = Transaction()
             transaction.disablesAnimations = true
             withTransaction(transaction) {
-                isShown = visible
+                covers = coming
                 if !visible { foldAtOnce() }
             }
             return
         }
         DispatchQueue.main.async { [self] in
-            guard willBeShown == visible, isShown != visible else { return }
-            if !visible { fold() }
-            withAnimation(Self.slideAnimation(visible: visible)) { isShown = visible }
+            guard coming != covers else { return }
+            if !coming.isEmpty { fold() }
+            withAnimation(Self.slideAnimation(visible: coming.isEmpty)) { covers = coming }
         }
     }
 

@@ -14,34 +14,44 @@ struct SpacesBarLayoutTests {
 
     // MARK: The two shapes
 
-    @Test func closedTheTabsFillWhatTheButtonLeaves() {
-        #expect(bar.tabs(0) == BarSpan(x: 0, width: 292))
-        #expect(bar.spaces(0) == BarSpan(x: 300, width: 62))
+    @Test func closedTheTabsFillWhatTheButtonsLeave() {
+        #expect(bar.tabs(0) == BarSpan(x: 0, width: 222))
+        #expect(bar.spaces(0) == BarSpan(x: 230, width: 62))
+        #expect(bar.compose == BarSpan(x: 300, width: 62))
     }
 
     @Test func openTheTabsAreTheCircleAndTheSpacesTheRest() {
         #expect(bar.tabs(1) == BarSpan(x: 0, width: 62))
-        #expect(bar.spaces(1) == BarSpan(x: 70, width: 292))
+        #expect(bar.spaces(1) == BarSpan(x: 70, width: 222))
     }
 
     @Test(arguments: [-0.05, 0, 0.3, 0.7, 1, 1.05])
     func theShapesNeverOverlapNorLeaveTheBar(progress: Double) {
         let (tabs, spaces) = (bar.tabs(progress), bar.spaces(progress))
         #expect(abs(spaces.x - tabs.end - TabBarGeometry.gap) < 0.001)
-        #expect(abs(spaces.end - bar.width) < 0.001)
+        // Compose stays where it is, after them.
+        #expect(abs(bar.compose.x - spaces.end - TabBarGeometry.gap) < 0.001)
+        #expect(bar.compose.end == bar.width)
     }
 
-    @Test func withoutSpacesTheTabsStayInTheMiddle() {
+    @Test func withoutSpacesTheTabsAndComposeShareTheBar() {
         let alone = TabBarGeometry(width: 362, hasSpaces: false)
-        #expect(alone.tabs(0) == BarSpan(x: 41, width: 280))
+        #expect(alone.tabs(0) == BarSpan(x: 0, width: 292))
         #expect(alone.tabs(1) == alone.tabs(0))
-        // Narrower than the pill: all there is.
-        #expect(TabBarGeometry(width: 250, hasSpaces: false).tabs(0) == BarSpan(x: 0, width: 250))
+        #expect(alone.compose == BarSpan(x: 300, width: 62))
+        // Wider than any iPhone: together in the middle.
+        let wide = TabBarGeometry(width: 500, hasSpaces: false)
+        #expect(wide.tabs(0) == BarSpan(x: 50, width: 330))
+        #expect(wide.compose == BarSpan(x: 388, width: 62))
+        // Narrower: all there is.
+        let narrow = TabBarGeometry(width: 250, hasSpaces: false)
+        #expect(narrow.tabs(0) == BarSpan(x: 0, width: 180))
+        #expect(narrow.compose == BarSpan(x: 188, width: 62))
     }
 
     @Test func theOpenTabTravelsToTheCircle() {
         let mailboxes = bar.tab(1, of: 3, 0)
-        #expect(mailboxes.mid == 146)
+        #expect(mailboxes.mid == 111)
         #expect(bar.tab(1, of: 3, 1).mid == 31)
         #expect(bar.highlight(1, of: 3, 1) == TabBarGeometry.circle)
     }
@@ -53,7 +63,8 @@ struct SpacesBarLayoutTests {
     }
 
     @Test func rightToLeftMirrorsTheBar() {
-        #expect(bar.spaces(0).mirrored(in: bar.width) == BarSpan(x: 0, width: 62))
+        #expect(bar.compose.mirrored(in: bar.width) == BarSpan(x: 0, width: 62))
+        #expect(bar.spaces(0).mirrored(in: bar.width) == BarSpan(x: 70, width: 62))
         #expect(bar.tabs(1).mirrored(in: bar.width) == BarSpan(x: 300, width: 62))
         let span = BarSpan(x: 12, width: 44)
         #expect(span.mirrored(in: 250).mirrored(in: 250) == span)
@@ -69,11 +80,11 @@ struct SpacesBarLayoutTests {
     // MARK: The row
 
     @Test func aRowThatFitsDoesNotScroll() {
-        let row = row(3)
+        let row = row(2)
         #expect(row.limit == 0)
-        #expect(row.items.map(\.x) == [4, 130, 178])
-        #expect(row.items[0].width == 122)
-        #expect(row.centring(2) == 0)
+        #expect(row.items.map(\.x) == [4, 126])
+        #expect(row.items[0].width == 118)
+        #expect(row.centring(1) == 0)
     }
 
     @Test func aLongRowScrollsToItsLast() {
@@ -105,8 +116,8 @@ struct SpacesBarLayoutTests {
         let row = row(8)
         #expect(row.target(x: 10, y: 20, scroll: 0) == .space(0))
         #expect(row.target(x: -40, y: 20, scroll: 0) == .space(0))
-        #expect(row.target(x: row.items[2].mid, y: 20, scroll: 0) == .space(2))
-        #expect(row.target(x: row.items[5].mid - 100, y: 20, scroll: 100) == .space(5))
+        #expect(row.target(x: row.items[1].mid, y: 20, scroll: 0) == .space(1))
+        #expect(row.target(x: row.items[5].mid - 200, y: 20, scroll: 200) == .space(5))
         #expect(row.target(x: row.view + 10, y: 20, scroll: 0) == .add)
     }
 

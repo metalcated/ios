@@ -78,6 +78,47 @@ nonisolated struct MailboxNavigation {
         }
     }
 
+    /// Nothing is open over the list shown.
+    var isAtList: Bool {
+        switch tab {
+        case .inbox: inboxPages.isEmpty
+        case .mailboxes: mailboxPath.count <= 1
+        case .calendar: true
+        }
+    }
+
+    /// Closes what is open over the list shown.
+    mutating func backToList() {
+        switch tab {
+        case .inbox: inboxPages = []
+        case .mailboxes: mailboxPath = Array(mailboxPath.prefix(1))
+        case .calendar: break
+        }
+    }
+
+    // MARK: All inboxes
+
+    /// Beside a phone's sidebar All inboxes is the Inbox itself, every account's in one, and on
+    /// the wider layouts a list of its own. From those to the phone, its thread kept open.
+    mutating func putAllInboxesInInbox() {
+        guard mailbox == .allInboxes else { return }
+        guard tab == .mailboxes else {
+            mailboxPath = []
+            return
+        }
+        let thread = mailboxThreadPath.last
+        list = .inbox
+        inboxThread = thread
+    }
+
+    /// And back.
+    mutating func takeAllInboxesFromInbox() {
+        guard tab == .inbox else { return }
+        let thread = inboxThread
+        list = .listing(.allInboxes)
+        readerThread = thread
+    }
+
     /// Gatekeeper is open over the list shown, where the thread is beside it.
     var showsGatekeeper: Bool {
         get {

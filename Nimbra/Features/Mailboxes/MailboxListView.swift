@@ -8,15 +8,17 @@ import SwiftUI
 /// once, then up to date; more as it scrolls; pull to refresh.
 struct MailboxListView: View {
     let key: ListingKey
-    var usesMailboxPath = false
-    /// On the upright Duo the mailbox is the tab's root, with the reader pushed over it.
+    var usesMailboxPath: Bool
+    /// On the upright Duo, and on a phone with a sidebar, the mailbox is the tab's root, with
+    /// the reader pushed over it.
     var portraitPath: Binding<[MailboxNavigation.MailboxPage]>?
-    var onPortraitAccountSelected: () -> Void = {}
+    var onPortraitAccountSelected: () -> Void
     /// The regular split view draws its own shared Inbox zero sky.
-    var showsInboxZero = true
-    var inboxZeroPull: Binding<CGFloat>? = nil
+    var showsInboxZero: Bool
+    var inboxZeroPull: Binding<CGFloat>?
     @Environment(AppModel.self) private var app
-    @State private var portraitHeader = InboxHeader(reservesSpace: true)
+    @Environment(\.phoneSidebar) private var phoneSidebar
+    @State private var portraitHeader: InboxHeader
     @State private var labelEdit: LabelEdit?
     @State private var labelling: LabelRequest?
     @State private var deleting: MailThread.ID?
@@ -35,15 +37,31 @@ struct MailboxListView: View {
     /// How far the list is pulled down: Inbox zero's words come down with it.
     @State private var pulled: CGFloat = 0
 
+    /// `reservesHeaderSpace` as the Inbox's (`InboxHeader.reservesSpace`): the Duo's.
+    init(
+        key: ListingKey, usesMailboxPath: Bool = false, portraitPath: Binding<[MailboxNavigation.MailboxPage]>? = nil,
+        reservesHeaderSpace: Bool = true, onPortraitAccountSelected: @escaping () -> Void = {},
+        showsInboxZero: Bool = true, inboxZeroPull: Binding<CGFloat>? = nil
+    ) {
+        self.key = key
+        self.usesMailboxPath = usesMailboxPath
+        self.portraitPath = portraitPath
+        self.onPortraitAccountSelected = onPortraitAccountSelected
+        self.showsInboxZero = showsInboxZero
+        self.inboxZeroPull = inboxZeroPull
+        _portraitHeader = State(initialValue: InboxHeader(reservesSpace: reservesHeaderSpace))
+    }
+
     var body: some View {
         if let portraitPath {
             NavigationStack(path: portraitPath) {
                 list
+                    .besideSlimSidebar()
                     .inboxHeader(.list)
                     .navigationDestination(for: MailboxNavigation.MailboxPage.self) { page in
                         switch page {
                         case .thread(let id): ThreadView(id: id).environment(\.asksAboutSender, portraitPath.wrappedValue.contains(.gatekeeper))
-                        case .gatekeeper: GatekeeperView(key: key).inboxHeader(.gatekeeper)
+                        case .gatekeeper: GatekeeperView(key: key).besideSlimSidebar().inboxHeader(.gatekeeper)
                         case .mailbox, .scheduled, .templates: EmptyView()
                         }
                     }
@@ -60,9 +78,13 @@ struct MailboxListView: View {
                         InboxHeaderRow(header: portraitHeader) {
                             if !portraitPath.wrappedValue.isEmpty { portraitPath.wrappedValue.removeLast() }
                         } listLeading: {
-                            InboxToolbar.Account(didSelect: onPortraitAccountSelected)
+                            if let phoneSidebar {
+                                ShowSidebarButton(sidebar: phoneSidebar)
+                            } else {
+                                InboxToolbar.Account(didSelect: onPortraitAccountSelected)
+                            }
                         } listTitle: {
-                            NavTitle(title: Text(title), subtitle: subtitle, wrapsAtAccessibilitySizes: true)
+                            NavTitle(title: Text(title), subtitle: subtitle, wrapsAtAccessibilitySizes: portraitHeader.reservesSpace, alignment: phoneSidebar == nil ? .center : .leading)
                         } listFirst: {
                             InboxToolbar.Search()
                         } listSecond: {
@@ -78,7 +100,7 @@ struct MailboxListView: View {
                 }
                 .accessibilitySortPriority(1)
                 .onGeometryChange(for: CGFloat.self) { $0.size.height } action: {
-                    portraitHeader.reservedHeight = $0
+                    if portraitHeader.reservesSpace { portraitHeader.reservedHeight = $0 }
                 }
             }
             .animation(.smooth(duration: 0.25), value: app.isSelecting(in: key))

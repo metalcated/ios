@@ -69,7 +69,7 @@ private struct TabBarHider: UIViewControllerRepresentable {
 
         override func viewDidDisappear(_ animated: Bool) {
             super.viewDidDisappear(animated)
-            guard let navigation, let tabs = TabBarSlide.tabBarController(), !bar.willBeShown else { return }
+            guard let navigation, let tabs = TabBarSlide.tabBarController(), bar.isCovered(by: .page) else { return }
             if !TabBarSlide.isSelectedTab(navigation) {
                 // Another tab is on screen, with this thread still open in its own.
                 if let selected = tabs.selectedViewController, !TabBarHider.hidesTop(in: selected) {

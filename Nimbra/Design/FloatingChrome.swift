@@ -365,6 +365,8 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
     @Environment(\.inboxHeaderTitleLeads) private var titleLeads
     @Environment(\.inboxZeroIsBare) private var zeroIsBare
     @Environment(\.showsDuoInboxListActions) private var showsDuoInboxListActions
+    @Environment(\.phoneSidebar) private var phoneSidebar
+    @Environment(\.slimSidebarRoom) private var slimSidebarRoom
     @Environment(AppModel.self) private var app
 
     var body: some View {
@@ -379,8 +381,22 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         }
         // Level with the bar's items: under the status bar, inside the screen's margins.
         .padding(.horizontal, FloatingChrome.margin)
+        // The slim sidebar goes as a thread comes: the row takes the whole width with it.
+        .padding(.leading, isThread ? 0 : slimSidebarRoom)
         .tint(Color.textPrimary)
         .accessibilityElement(children: .contain)
+    }
+
+    private var isThread: Bool {
+        if case .thread = header.shown { true } else { false }
+    }
+
+    /// The slim sidebar has the button the list's row would start with.
+    private var startsWithTitle: Bool { phoneSidebar != nil && slimSidebarRoom > 0 }
+
+    /// A narrow phone's Inbox leaves out More; the unfolded Duo keeps it.
+    private var hidesMore: Bool {
+        !showsDuoInboxListActions && isNarrow && header.shown == .list
     }
 
     /// Whether the original header would show only the title at bare Inbox zero.
@@ -412,7 +428,13 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
         } else {
             ZStack {
                 controls
-                if listActionsOnSide && header.shown == .list {
+                if phoneSidebar != nil && header.shown == .list {
+                    // With a phone's sidebar the title leads, after its button or alone.
+                    title
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, startsWithTitle ? 0 : FloatingChrome.itemSize + FloatingChrome.titleGap)
+                        .padding(.trailing, sidebarTitleTrailing)
+                } else if listActionsOnSide && header.shown == .list {
                     title.padding(.horizontal, FloatingChrome.itemSize + FloatingChrome.titleGap)
                 } else if isNarrow && titleLeads {
                     // Beside the account, as there is no room to centre it.
@@ -434,7 +456,7 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
 
     private var controls: some View {
         HStack(spacing: FloatingChrome.itemGap) {
-            if (hidesAccount || titleOnly) && header.shown == .list {
+            if (hidesAccount || startsWithTitle || (titleOnly && phoneSidebar == nil)) && header.shown == .list {
                 // Its place kept, so the title stays centred.
                 placeholder
             } else {
@@ -446,13 +468,18 @@ struct InboxHeaderRow<ListLeading: View, ListTitle: View, ListFirst: View, ListS
             } else {
                 slot { first }
             }
-            // A narrow phone's Inbox leaves out More; the unfolded Duo keeps it.
             if hidesListActions {
                 placeholder
-            } else if showsDuoInboxListActions || !(isNarrow && header.shown == .list) {
+            } else if !hidesMore {
                 slot { second }
             }
         }
+    }
+
+    /// The room of Search and More after a title that leads.
+    private var sidebarTitleTrailing: CGFloat {
+        if hidesListActions { return 0 }
+        return (hidesMore ? 1 : 2) * FloatingChrome.itemSize + (hidesMore ? 0 : FloatingChrome.itemGap) + FloatingChrome.titleGap
     }
 
     private var placeholder: some View {

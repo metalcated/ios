@@ -2,11 +2,11 @@ import NimbraCore
 import SwiftUI
 
 /// 08 · Settings · Appearance: the theme (this iPhone's, light or dark, for the whole app)
-/// and its colours, those of labels' icons, how see-through the sidebar is (where there is one), what Inbox zero shows
-/// (the sun and the moon, or Classic), the layout (the size of mail text, Inbox type, the
-/// order of a conversation, the subject's line in a list, account colours, senders' pictures)
-/// and how mail is shown: its original formatting, dark emails, remote images, and when a
-/// thread counts as read.
+/// and its colours, those of labels' icons, how see-through the sidebar is (where there is one),
+/// what Inbox zero shows (the sun and the moon, or Classic), what gets around the mailboxes on an
+/// iPhone, the layout (the size of mail text, Inbox type, the order of a conversation, the
+/// subject's line in a list, account colours, senders' pictures) and how mail is shown: its
+/// original formatting, dark emails, remote images, and when a thread counts as read.
 struct AppearanceSettingsView: View {
     @Environment(AppModel.self) private var app
     @AppStorage(Appearance.key) private var appearance = Appearance.system
@@ -17,6 +17,9 @@ struct AppearanceSettingsView: View {
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
     @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
     @AppStorage(InboxZeroLook.key) private var inboxZero = InboxZeroLook.byDefault
+    @Environment(\.offersPhoneNavigation) private var offersPhoneNavigation
+    @AppStorage(PhoneNavigation.key) private var phoneNavigation = PhoneNavigation.byDefault
+    @AppStorage(PhoneNavigation.accountsKey) private var sidebarAccounts = PhoneNavigation.accountsByDefault
 
     var body: some View {
         SettingsScreen(title: Text("Appearance")) {
@@ -55,6 +58,8 @@ struct AppearanceSettingsView: View {
                     InboxZeroTile(look: look, isSelected: look == inboxZero) { inboxZero = look }
                 }
             }
+
+            if offersPhoneNavigation { navigation }
 
             SectionHeader("LAYOUT")
             GroupCard {
@@ -125,12 +130,46 @@ struct AppearanceSettingsView: View {
         }
     }
 
+    /// The slim sidebar, the sidebar alone or the bottom bar, and whether the accounts are in the
+    /// sidebar too.
+    @ViewBuilder private var navigation: some View {
+        SectionHeader("NAVIGATION")
+        SegmentedControl(options: PhoneNavigation.allCases, selection: $phoneNavigation) { $0.label }
+        GroupFootnote(phoneNavigation.footnote)
+        // Only beside the slim sidebar, which has them too.
+        if phoneNavigation == .slimSidebar {
+            GroupCard {
+                SettingsToggleRow(title: Text("Accounts in the sidebar"), icon: .users, divider: false, isOn: $sidebarAccounts)
+            }
+            GroupFootnote("Off, only the slim sidebar has them.")
+        }
+    }
+
     /// The sides each colour tile shows: both while Theme follows the iPhone.
     private var sides: [Bool] {
         switch appearance {
         case .system: [false, true]
         case .light: [false]
         case .dark: [true]
+        }
+    }
+}
+
+private extension PhoneNavigation {
+    var label: Text {
+        switch self {
+        case .slimSidebar: Text("Slim sidebar")
+        case .sidebar: Text("Sidebar")
+        case .bottomBar: Text("Bottom bar")
+        }
+    }
+
+    /// What it does, under the choice.
+    var footnote: LocalizedStringKey {
+        switch self {
+        case .slimSidebar: "Your accounts, mail and calendar as icons at the left. The button over them slides out your mailboxes."
+        case .sidebar: "The button at the top left slides out your accounts, mailboxes and calendar."
+        case .bottomBar: "Your inbox, mailboxes and calendar at the bottom, with a button for new mail beside them."
         }
     }
 }

@@ -97,18 +97,29 @@ enum InboxToolbar {
         }
     }
 
-    /// "Inbox" over today's date, or over what waits while offline.
+    /// "Inbox" over today's date, or over what waits while offline. With a phone's sidebar, which
+    /// has the accounts, it says whose inbox this is: All inboxes, or one of several accounts'.
     struct Title: View {
         var wrapsAtAccessibilitySizes = false
         @Environment(AppModel.self) private var app
+        @Environment(\.phoneSidebar) private var phoneSidebar
 
         var body: some View {
             // MARK: Sending: offline, the overline says so and how much waits.
-            if let subtitle = app.connectionSubtitle {
-                NavTitle(title: Text("Inbox"), subtitle: Text(verbatim: subtitle), subtitleColor: .accentAmber, wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes)
-            } else {
-                NavTitle(title: Text("Inbox"), subtitle: Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()), wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes)
-            }
+            let waiting = app.connectionSubtitle
+            NavTitle(
+                title: phoneSidebar != nil && app.isInboxMerged ? Text("All inboxes") : Text("Inbox"),
+                subtitle: waiting.map { Text(verbatim: $0) } ?? account ?? Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()),
+                subtitleColor: waiting == nil ? .textTertiary : .accentAmber,
+                wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes,
+                alignment: phoneSidebar == nil ? .center : .leading
+            )
+        }
+
+        /// By its name, as its other mailboxes have it.
+        private var account: Text? {
+            guard phoneSidebar != nil, !app.isInboxMerged, app.spaceAccounts.count > 1 else { return nil }
+            return app.account.map { Text(verbatim: $0.name) }
         }
     }
 

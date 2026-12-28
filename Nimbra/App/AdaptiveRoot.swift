@@ -1,12 +1,13 @@
 import SwiftUI
 import UIKit
 
-/// The signed-in app, laid out for the window's width (`AppLayout`): the tabs on an iPhone,
-/// the full-width mailbox or reader on an upright iPhone Duo, and the split layouts on
-/// wider windows.
+/// The signed-in app, laid out for the window's width (`AppLayout`): a sidebar or the tabs on an
+/// iPhone (`PhoneNavigation`), the full-width mailbox or reader on an upright iPhone Duo, and the
+/// split layouts on wider windows.
 struct AdaptiveRoot: View {
     @Environment(AppModel.self) private var app
     @State private var window: Window?
+    @AppStorage(PhoneNavigation.key) private var phoneNavigation = PhoneNavigation.byDefault
     /// Search's toasts, shown over a thread opened from it (the tabs' host is under the sheet).
     @State private var searchToasts = ThreadToastHost()
     @State private var navigation = MailboxNavigation(
@@ -19,7 +20,7 @@ struct AdaptiveRoot: View {
         Group {
             if let window {
                 switch AppLayout(width: window.width) {
-                case .compact: MainTabView(navigation: $navigation)
+                case .compact: MainTabView(navigation: $navigation, phoneNavigation: phoneNavigation)
                 case .duo:
                     if DuoPosture.usesSinglePanePortrait(window: window.size, isPhone: UIDevice.current.userInterfaceIdiom == .phone) {
                         MainTabView(navigation: $navigation, usesFloatingSidebar: true)
@@ -81,6 +82,11 @@ struct AdaptiveRoot: View {
                 } else if portrait {
                     app.inboxMergesAccounts = true
                 }
+            }
+            // Wider than the phone's sidebar is for: All inboxes is a list of its own there.
+            if let window, AppLayout(width: window.width) == .compact, AppLayout(width: measured.width) != .compact,
+               phoneNavigation.hasSidebar, app.isInboxMerged {
+                navigation.takeAllInboxesFromInbox()
             }
             window = measured
         }

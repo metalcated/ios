@@ -11,6 +11,8 @@ struct SelectionTitle: View {
     var body: some View {
         let count = app.selectedThreads.count
         NavTitle(title: count == 0 ? Text("Select conversations") : Text("\(count) selected"))
+            // Whole between Cancel and Select all, also beside the slim sidebar.
+            .minimumScaleFactor(0.75)
     }
 }
 
@@ -53,6 +55,8 @@ struct CancelSelectionButton: View {
 /// The Inbox's header row while selecting, in place of the account, title, Search and
 /// More: Cancel, how many are picked, and Select all.
 struct SelectionHeaderRow: View {
+    @Environment(\.slimSidebarRoom) private var room
+
     var body: some View {
         HStack(spacing: FloatingChrome.titleGap) {
             CancelSelectionButton()
@@ -62,6 +66,7 @@ struct SelectionHeaderRow: View {
         }
         .frame(height: FloatingChrome.itemSize)
         .padding(.horizontal, FloatingChrome.margin)
+        .padding(.leading, room)
         .accessibilityElement(children: .contain)
     }
 }
@@ -125,6 +130,9 @@ private struct SelectionBar: ViewModifier {
                 if let old, app.isSelecting(in: old) { app.endSelecting() }
             }
             .onDisappear {
+                // Picked elsewhere in the slim sidebar, the list goes in the same step as its
+                // selection, and never hears that it ended.
+                if sitsOnTabBar { phoneBar?.set(visible: true, under: .selection) }
                 guard app.isSelecting(in: key) else { return }
                 app.endSelecting()
                 setTabBar(visible: true)
@@ -173,7 +181,7 @@ private struct SelectionBar: ViewModifier {
 
     private func setTabBar(visible: Bool) {
         guard sitsOnTabBar else { return }
-        if let phoneBar { phoneBar.set(visible: visible) } else { TabBarSlide.set(visible: visible) }
+        if let phoneBar { phoneBar.set(visible: visible, under: .selection) } else { TabBarSlide.set(visible: visible) }
     }
 
     /// Opening Snooze counts what it is for, as the sheet's line.

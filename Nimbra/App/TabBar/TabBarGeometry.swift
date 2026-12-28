@@ -20,13 +20,13 @@ nonisolated struct BarSpan: Equatable, Sendable {
     }
 }
 
-/// Where the phone's bar puts its two shapes and the tabs, for how far it is open: 0, the
-/// tabs beside the round Space button; 1, the tabs folded into the open one's icon beside
-/// the row of Spaces.
+/// Where the phone's bar puts its shapes and the tabs, for how far it is open: 0, the tabs
+/// beside the round Space button; 1, the tabs folded into the open one's icon beside the row
+/// of Spaces. Compose, a round button of its own, stays at the end.
 nonisolated struct TabBarGeometry: Equatable, Sendable {
-    /// Both shapes' height, and the round ones' width: the system bar's.
+    /// The shapes' height, and the round ones' width: the system bar's.
     static let height: CGFloat = 62
-    /// Between the two shapes.
+    /// Between two shapes.
     static let gap: CGFloat = 8
     /// From the screen's sides.
     static let margin: CGFloat = 20
@@ -34,8 +34,11 @@ nonisolated struct TabBarGeometry: Equatable, Sendable {
     static let bottomGap: CGFloat = 21
     /// Around what is inside a shape: the open tab's highlight, the Space button's wash.
     static let inset: CGFloat = 4
-    /// The tabs without Spaces, as wide as the system's pill was.
-    static let soloWidth: CGFloat = 280
+    /// The tabs without Spaces at most, as the widest iPhone has them: in a wider window they
+    /// and Compose stay together in its middle.
+    static let soloWidth: CGFloat = 330
+
+    static let composeIconSize: CGFloat = 24
 
     /// The bar's width, inside its margins.
     let width: CGFloat
@@ -50,18 +53,26 @@ nonisolated struct TabBarGeometry: Equatable, Sendable {
     /// The tabs' shape.
     func tabs(_ progress: CGFloat) -> BarSpan {
         guard hasSpaces else {
-            let solo = min(width, Self.soloWidth)
-            return BarSpan(x: (width - solo) / 2, width: max(0, solo))
+            let solo = min(room, Self.soloWidth)
+            return BarSpan(x: (room - solo) / 2, width: solo)
         }
-        let whole = BarSpan(x: 0, width: max(Self.height, width - Self.height - Self.gap))
+        let whole = BarSpan(x: 0, width: max(Self.height, room - Self.height - Self.gap))
         return whole.moved(to: BarSpan(x: 0, width: Self.height), progress)
     }
 
     /// The Spaces' shape: what the tabs leave.
     func spaces(_ progress: CGFloat) -> BarSpan {
         let start = tabs(progress).end + Self.gap
-        return BarSpan(x: start, width: max(0, width - start))
+        return BarSpan(x: start, width: max(0, room - start))
     }
+
+    /// Compose, after the tabs or the Spaces.
+    var compose: BarSpan {
+        BarSpan(x: (hasSpaces ? room : tabs(0).end) + Self.gap, width: Self.height)
+    }
+
+    /// What Compose and its gap leave the other shapes.
+    private var room: CGFloat { max(0, width - Self.height - Self.gap) }
 
     /// The tab at `index` of `count`, in the tabs' shape: side by side, then all folded
     /// into the circle, the open one's icon in its middle.
