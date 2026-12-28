@@ -401,8 +401,6 @@ struct MailboxesView: View {
 
         // An IMAP or Microsoft account has folders, as the Mac calls them; Gmail and JMAP labels.
         SectionHeader(account.kind.hasLabels ? "LABELS · \(name)" : "FOLDERS · \(name)")
-        let labels = app.labels(account.id)
-        let names = Set(labels.map(\.name))
         // Those inside the inbox are under its row (`link`).
         let shown = shownLabels(of: account).filter { !$0.inInbox }
         GroupCard {
@@ -420,7 +418,9 @@ struct MailboxesView: View {
             }
             .buttonStyle(.plain)
         }
-        if names.contains(where: { $0.contains("/") }) {
+        // The inbox has no arrow of its own, so a folder right inside it doesn't count.
+        let labels = LabelTree.nodes(app.labels(account.id), inbox: app.inboxFolders[account.id])
+        if labels.contains(where: \.hasInside) {
             GroupFootnote(account.kind.hasLabels
                 ? Text("The arrow folds the labels inside a label. Touch and hold a label to edit it, nest it, or make one inside it.")
                 : Text("The arrow folds the folders inside a folder. Touch and hold a folder to edit it, nest it, or make one inside it."))
