@@ -58,8 +58,8 @@ private extension View {
 
 #if DEBUG
 /// What the calendar opens at launch, for screenshots: `-Tab calendar -CalendarOpen edit`
-/// (`event`, `new`, `calendars`, `add`, `account`, `offer`, `none`), in the view
-/// `-Calendar.Span week` keeps.
+/// (`event`, `new`, `calendars`, `add`, `google`, `google-link`, `account`, `offer`,
+/// `google-offer`, `none`), in the view `-Calendar.Span week` keeps.
 private struct CalendarDemo: ViewModifier {
     @Environment(AppModel.self) private var app
     private static let offer = CalendarMailLogin(accountId: SampleData.work.id, email: SampleData.work.email, provider: .microsoft)
@@ -77,11 +77,20 @@ private struct CalendarDemo: ViewModifier {
             case "add":
                 app.calendar.sheet = .calendars
                 app.startAdding(.account)
+            case "google":
+                app.calendar.sheet = .calendars
+                app.startAdding(.google())
+            case "google-link":
+                app.calendar.sheet = .calendars
+                app.startAdding(.link(ofGoogle: true))
             case "account":
                 app.calendar.sheet = .calendars
                 app.startAdding(.edit(source: "account", server: "https://caldav.riangle.com", user: SampleData.work.email))
             case "offer":
                 app.calendar.offers = [Self.offer]
+                app.calendar.sheet = .calendars
+            case "google-offer":
+                app.calendar.offers = [CalendarMailLogin(accountId: SampleData.personal.id, email: SampleData.personal.email, provider: nil)]
                 app.calendar.sheet = .calendars
             case "none":
                 app.calendar.list = CalendarList(sources: [], calendars: [], refused: [], updatedMs: nil)

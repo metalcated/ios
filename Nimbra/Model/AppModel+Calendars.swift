@@ -72,27 +72,33 @@ extension AppModel {
         await add { try $0.addMailAccountCalendars(accountId: account, server: server.trimmingCharacters(in: .whitespacesAndNewlines)) }
     }
 
+    /// A Google account's calendars, with an app password made for it.
+    func addGoogleCalendars(user: String, appPassword: String) async {
+        let user = user.trimmingCharacters(in: .whitespacesAndNewlines)
+        await add(ofGoogle: true) {
+            try $0.addCalendarAccount(account: CalendarAccount(server: Self.googleServer, user: user, password: appPassword))
+        }
+    }
+
     /// An account on a CalDAV server. An address of Google or Microsoft goes to their own page
-    /// where this build can sign in there: they take no password for calendars.
+    /// where this build can sign in there. Where it can't, Google takes an app password, and
+    /// Microsoft none.
     func addCalendarAccount(server: String, user: String, password: String, authenticate: WebAuthenticator) async {
         let server = server.trimmingCharacters(in: .whitespacesAndNewlines)
         let user = user.trimmingCharacters(in: .whitespacesAndNewlines)
         var provider: CalendarProvider?
         if server.isEmpty { provider = await engine { $0.calendarProviderOf(address: user) } ?? nil }
         guard let provider else {
-            return await add { try $0.addCalendarAccount(account: CalendarAccount(server: server, user: user, password: password)) }
+            return await add(ofGoogle: Self.isGoogles(server)) {
+                try $0.addCalendarAccount(account: CalendarAccount(server: server, user: user, password: password))
+            }
         }
-        guard calendar.providers.contains(provider) else { return refuseAdding(Self.needsLink(provider)) }
-        await signInToCalendars(of: provider, hint: user, authenticate: authenticate)
-    }
-
-    /// Why an address of Google or Microsoft cannot be added here, and what can.
-    static func needsLink(_ provider: CalendarProvider) -> String {
-        switch provider {
-        case .google:
-            String(localized: "Google opens its calendars only to apps it has approved, so a password does not work. You can add one by link: in Google Calendar’s settings, copy its secret address in iCal format.")
-        case .microsoft:
-            String(localized: "Microsoft opens its calendars only to apps it has approved, so a password does not work. You can add one by link: in Outlook’s calendar settings, publish it and copy the ICS link.")
+        if calendar.providers.contains(provider) {
+            await signInToCalendars(of: provider, hint: user, authenticate: authenticate)
+        } else if provider == .google {
+            await addGoogleCalendars(user: user, appPassword: password)
+        } else {
+            refuseAdding(String(localized: "Microsoft opens its calendars only to apps it has approved, so a password does not work. You can add one by link: in Outlook’s calendar settings, publish it and copy the ICS link."))
         }
     }
 
@@ -100,7 +106,7 @@ extension AppModel {
     func changeCalendarAccount(_ source: String, server: String, user: String, password: String) async {
         let server = server.trimmingCharacters(in: .whitespacesAndNewlines)
         let user = user.trimmingCharacters(in: .whitespacesAndNewlines)
-        await add { engine in
+        await add(ofGoogle: Self.isGoogles(server)) { engine in
             try engine.changeCalendarAccount(sourceId: source, account: CalendarAccount(server: server, user: user, password: password))
             return source
         }
@@ -117,8 +123,8 @@ extension AppModel {
     }
 
     /// Runs what adds a source, saying in its page how it goes; once it is in, its page closes
-    /// and it syncs.
-    private func add(_ call: @escaping @Sendable (any MailEngine) throws -> String) async {
+    /// and it syncs. `ofGoogle`: Google's server is asked, which takes app passwords only.
+    private func add(ofGoogle: Bool = false, _ call: @escaping @Sendable (any MailEngine) throws -> String) async {
         guard let host, let adding = calendar.adding, !adding.isBusy else { return }
         calendar.adding = AddingCalendar(way: adding.way, isBusy: true)
         do throws(MailError) {
@@ -128,7 +134,36 @@ extension AppModel {
             calendar.adding?.isBusy = false
             calendar.adding?.elsewhere = url
         } catch {
-            refuseAdding(error.message)
+            if case .mailAccount(let id, let email) = adding.way, appPasswords[id] == .google, let why = Self.googleRefusal(error) {
+                // Its mail's password is no use there: another can be entered, unless its page
+                // was closed meanwhile.
+                guard calendar.adding?.way == adding.way else { return }
+                calendar.adding = AddingCalendar(way: .google(user: email), refusal: why)
+            } else {
+                refuseAdding((ofGoogle ? Self.googleRefusal(error) : nil) ?? error.message)
+            }
+        }
+    }
+
+    /// Google's server for calendars, as the engine is asked for it: it knows the address there.
+    private nonisolated static let googleServer = "google.com"
+
+    /// `server` is one of Google's, by the host of its address: the ones the engine takes for it.
+    nonisolated static func isGoogles(_ server: String) -> Bool {
+        let server = server.trimmingCharacters(in: .whitespacesAndNewlines)
+        let address = server.contains("://") ? server : "https://" + server
+        guard let host = URL(string: address)?.host()?.lowercased() else { return false }
+        return [googleServer, "gmail.com", "googlemail.com"].contains { host == $0 || host.hasSuffix("." + $0) }
+    }
+
+    /// What Google's no means for an app password; nil for what is not about Google, such as no
+    /// network.
+    private static func googleRefusal(_ error: MailError) -> String? {
+        guard case .calendar(let problem) = error else { return nil }
+        return switch problem {
+        case .signIn: String(localized: "Google did not take that app password. Make a new one for this account and try again.")
+        case .refused, .gone, .noCalendars: String(localized: "Google did not open this account’s calendars to Nimbra. You can still add one by its secret link.")
+        default: nil
         }
     }
 
@@ -145,24 +180,30 @@ extension AppModel {
         await syncCalendars(source)
     }
 
-    // MARK: With the mail of a Microsoft account
+    // MARK: With the mail of an account
 
     /// The calendars of the Microsoft accounts whose mail is here come with it, each account's
-    /// once, where its sign-in was for both; the others' are offered. Asks no server when there
-    /// is nothing to look for.
+    /// once, where its sign-in was for both, and those of a Google account once it took an app
+    /// password; the others' are offered. Asks no server when there is nothing to look for.
     func bringMailCalendars() async {
         guard let host, let found = await engine(work: { try $0.bringMailCalendars() }) else { return }
-        // Only where this build can come back from Microsoft's page.
-        calendar.offers = host.oauth.redirect(for: .microsoft) == nil ? [] : found.offers
+        // Microsoft's only where this build can come back from its page.
+        calendar.offers = found.offers.filter { $0.provider == nil || host.oauth.redirect(for: .microsoft) != nil }
         guard !found.added.isEmpty else { return }
         await readCalendar()
         show(Toast(icon: .calendar, text: String(localized: "The calendars of \(found.added.formatted(.list(type: .and))) are in Calendar.")))
         await syncCalendars()
     }
 
-    /// An offer taken: Microsoft's page, asked for the calendars. That covers the screen, so the
-    /// calendars' own page opens only to say what went wrong.
+    /// An offer taken: at Google with the app password its mail has, on the calendars' page, else
+    /// on Microsoft's page, asked for the calendars. That covers the screen, so the calendars'
+    /// own opens only to say what went wrong.
     func addOfferedCalendars(_ offer: CalendarMailLogin, authenticate: WebAuthenticator) async {
+        if offer.provider == nil {
+            startAdding(.mailAccount(id: offer.accountId, email: offer.email))
+            calendar.sheet = .calendars
+            return
+        }
         await signInToCalendars(of: .microsoft, hint: offer.email, authenticate: authenticate)
         guard let adding = calendar.adding, calendar.sheet != .calendars else { return }
         if adding.refusal == nil { calendar.adding = nil } else { calendar.sheet = .calendars }
