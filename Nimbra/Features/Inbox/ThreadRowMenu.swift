@@ -1,9 +1,11 @@
 import NimbraCore
 import SwiftUI
 
-/// A thread row's context menu, as the Mac's row menu (desktop's `menus.rs`): read, star,
-/// Done or Move to inbox, Label and Move to, Trash, Report spam, Find related and Open in
-/// Gmail. The Inbox's rows and every mailbox's list show it.
+/// A thread row's context menu, in the Mac's sections (desktop's `menus.rs`), each under its
+/// name. Mark: read, star, Done and Select, side by side. Organize: Move to inbox, Move to,
+/// Label, Always show in and Filter messages like this. Find: related mail. Link: Copy Nimbra
+/// link and Open in Gmail. Remove, last: Report spam and Trash. The Inbox's rows and every
+/// mailbox's list show it.
 struct ThreadRowMenu: View {
     let thread: MailThread
     /// The list the row is in.
@@ -14,6 +16,8 @@ struct ThreadRowMenu: View {
     @Binding var deleting: MailThread.ID?
     /// "Always show in…", its sheet presented by the list (`sortsSender`).
     @Binding var sorting: MailThread.ID?
+    /// A new filter made from the row, presented by the list.
+    @Binding var filtering: FilterForm?
     /// Starts selecting in the list with this row picked; nil where the list cannot select.
     var select: (() -> Void)?
     @Environment(AppModel.self) private var app
@@ -21,44 +25,70 @@ struct ThreadRowMenu: View {
 
     var body: some View {
         let id = thread.id
-        if let select {
-            Button("Select", action: select)
-            Divider()
+        Section("Mark") {
+            ControlGroup { mark }
         }
-        Button(thread.isUnread ? "Mark as read" : "Mark as unread") {
-            Task { thread.isUnread ? await app.markRead(id) : await app.markUnread(id) }
-        }
-        Button(thread.isStarred ? "Remove star" : "Star") {
-            Task { await app.toggleStar(id) }
-        }
-        if mailbox.isInboxLike {
-            Button("Mark done") { Task { await app.markDone(id) } }
-        } else if mailbox.restoringAction != nil {
-            Button("Move to inbox") { Task { await app.moveToInbox(id) } }
-        }
-        // Where a label is a folder (IMAP, Microsoft), labelling moves the thread: Move to does it.
-        if app.account(id.account)?.kind.hasLabels != false {
-            Button("Label…") { labelling = LabelRequest(thread: id, mode: .label) }
-        }
-        Button("Move to…") { labelling = LabelRequest(thread: id, mode: .move) }
-        if app.sortsSender(id) {
-            Button("Always show in…") { sorting = id }
-        }
-        Divider()
-        if mailbox == .trash {
-            Button("Delete forever", role: .destructive) { deleting = id }
-        } else {
-            Button("Move to trash", role: .destructive) { Task { await app.trash(id) } }
-        }
-        if mailbox != .spam, mailbox != .trash {
-            Button("Report spam", role: .destructive) { Task { await app.reportSpam(id) } }
+        Section("Organize") {
+            if !mailbox.isInboxLike, mailbox.restoringAction != nil {
+                Button("Move to inbox") { Task { await app.moveToInbox(id) } }
+            }
+            Button("Move to…") { labelling = LabelRequest(thread: id, mode: .move) }
+            // Where a label is a folder (IMAP, Microsoft), labelling moves the thread: Move to does it.
+            if app.account(id.account)?.kind.hasLabels != false {
+                Button("Label…") { labelling = LabelRequest(thread: id, mode: .label) }
+            }
+            if app.sortsSender(id) {
+                Button("Always show in…") { sorting = id }
+            }
+            if app.canFilterLike(id, in: mailbox) {
+                Button("Filter messages like this") { Task { filtering = await app.filterForm(likeRow: id) } }
+            }
         }
         // Without glyphs, as the rest of the row's menu.
-        RelatedMailItems(id: id, showsIcons: false)
-        Divider()
-        Button("Copy Nimbra link") { Task { await app.copyMessageLink(to: id) } }
-        if let gmail = app.gmailURL(for: id) {
-            Button("Open in Gmail") { openURL(gmail) }
+        RelatedMailItems(id: id, heading: "Find", showsIcons: false)
+        Section("Link") {
+            Button("Copy Nimbra link") { Task { await app.copyMessageLink(to: id) } }
+            if let gmail = app.gmailURL(for: id) {
+                Button("Open in Gmail") { openURL(gmail) }
+            }
+        }
+        Section("Remove") {
+            if mailbox != .spam, mailbox != .trash {
+                Button("Report spam", role: .destructive) { Task { await app.reportSpam(id) } }
+            }
+            if mailbox == .trash {
+                Button("Delete forever", role: .destructive) { deleting = id }
+            } else {
+                Button("Move to trash", role: .destructive) { Task { await app.trash(id) } }
+            }
+        }
+    }
+
+    /// Buttons with their glyphs, to save room.
+    @ViewBuilder
+    private var mark: some View {
+        let id = thread.id
+        Button {
+            Task { thread.isUnread ? await app.markRead(id) : await app.markUnread(id) }
+        } label: {
+            Label { Text(thread.isUnread ? "Mark as read" : "Mark as unread") } icon: { Image((thread.isUnread ? NimbraIcon.mailOpen : .mailDot).rawValue) }
+        }
+        Button {
+            Task { await app.toggleStar(id) }
+        } label: {
+            Label { Text(thread.isStarred ? "Remove star" : "Star") } icon: { Image((thread.isStarred ? NimbraIcon.starMinus : .star).rawValue) }
+        }
+        if mailbox.isInboxLike {
+            Button {
+                Task { await app.markDone(id) }
+            } label: {
+                Label { Text("Mark done") } icon: { Image(NimbraIcon.done.rawValue) }
+            }
+        }
+        if let select {
+            Button(action: select) {
+                Label { Text("Select") } icon: { Image(NimbraIcon.bullets.rawValue) }
+            }
         }
     }
 }
@@ -73,6 +103,8 @@ struct RelatedMailItems: View {
     var only: Set<RelatedMail> = Set(RelatedMail.allCases)
     /// The person searched for, when not the thread's (`AppModel.relatedPerson`).
     var person: String?
+    /// The name they are under, in a menu of named sections; else a line is over them.
+    var heading: LocalizedStringKey?
     /// The kit's glyph beside each, as the menu's other items have them or not.
     var showsIcons = true
     @Environment(AppModel.self) private var app
@@ -82,17 +114,25 @@ struct RelatedMailItems: View {
             let person = person ?? app.relatedPerson(of: thread)
             let items = RelatedMail.allCases.filter { only.contains($0) && $0.query(person: person, subject: thread.subject) != nil }
             if !items.isEmpty {
-                Divider()
-                ForEach(items, id: \.self) { related in
-                    Button {
-                        app.findRelated(related, of: id, person: person)
-                    } label: {
-                        if showsIcons {
-                            Label { title(related, person: person ?? "") } icon: { Image(icon(related).rawValue) }
-                        } else {
-                            title(related, person: person ?? "")
-                        }
-                    }
+                if let heading {
+                    Section(heading) { buttons(items, person: person) }
+                } else {
+                    Divider()
+                    buttons(items, person: person)
+                }
+            }
+        }
+    }
+
+    private func buttons(_ items: [RelatedMail], person: String?) -> some View {
+        ForEach(items, id: \.self) { related in
+            Button {
+                app.findRelated(related, of: id, person: person)
+            } label: {
+                if showsIcons {
+                    Label { title(related, person: person ?? "") } icon: { Image(icon(related).rawValue) }
+                } else {
+                    title(related, person: person ?? "")
                 }
             }
         }

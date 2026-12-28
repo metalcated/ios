@@ -174,8 +174,10 @@ refreshes again, until the task is cancelled. Going to the background flushes th
 **Filters.** The engine keeps each account's filters and runs them in `checkForChanges`, which every check goes through
 (in front, in the background, on a push), so mail a filter reads, archives or bins is never notified. A check comes after
 the inbox was listed, so an account with filters is then listed again (`relistFiltered`), and `sweepFilters` runs once per
-account after launch over what arrived while the app was closed. A filter's search is lines on its page: `FilterMatch`
-writes and reads them (values are OR, lines are AND), and what fits no line is kept as typed. A Microsoft account with
+account after launch over what arrived while the app was closed. What a filter looks for is lines on its page:
+`FilterMatch` writes them as the engine's search and reads them back (values are OR; lines are AND, or with "Any of
+these" OR; exceptions are what is left out), and what fits no line is kept as typed. What no search says (a pattern,
+"is", the message's text alone) becomes the engine's `MailRule` instead. A Microsoft account with
 filters (or whose filters could not be read) is not pushed, like one that tells of important mail only
 (`pushTellsTooMuch`): the extension words its push and knows no filters. What filters say (saved, deleted with Undo)
 shows over Settings while it is open (`settingsToast`); every other toast stays in the window.

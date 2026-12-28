@@ -86,13 +86,15 @@ nonisolated extension SampleEngine {
 
     func searchMessages(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage {
         if offline { throw NimbraError.Offline }
-        let found = try search(accountId: accountId, query: query, page: page, limit: limit)
-        // In a conversation found by who wrote, the messages of theirs.
-        let senders = FilterMatch(query: query).lines.filter { $0.kind == .from }.map(\.values)
-        let rows = try messages(of: found.threads, in: accountId).map(\.row).filter { row in
-            senders.allSatisfy { $0.contains { "\(row.sender) \(row.senderAddress ?? "")".localizedStandardContains($0) } }
+        return ThreadPage(threads: try messages(FilterMatch(query: query), in: accountId), nextPage: nil)
+    }
+
+    /// The messages of the conversations that match: of one found by who wrote, theirs.
+    func messages(_ search: FilterMatch, in accountId: String) throws -> [NimbraCore.ThreadRow] {
+        let senders = search.any ? [] : search.wanted.filter { $0.kind == .from }
+        return try messages(of: conversations(search, in: accountId), in: accountId).map(\.row).filter { row in
+            senders.allSatisfy { Self.has($0, Self.said(Person(name: row.sender, email: row.senderAddress ?? ""))) }
         }
-        return ThreadPage(threads: rows, nextPage: nil)
     }
 
     /// The sample rows already say.

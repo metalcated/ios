@@ -76,7 +76,7 @@ struct SettingsPage: View {
         case .spaces: SpacesSettingsView()
         case .filters: FiltersView()
         case .filter(let account, let filter): FilterPage(accountID: account, filterID: filter)
-        case .caughtMail(let account, let query, let count): CaughtMailView(accountID: account, query: query, count: count)
+        case .caughtMail(let account, let found): CaughtMailView(accountID: account, found: found)
         case .blockedSenders: BlockedSendersView()
         case .appearance: AppearanceSettingsView()
         case .profilePictures: ProfilePicturesView()

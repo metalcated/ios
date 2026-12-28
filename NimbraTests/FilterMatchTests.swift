@@ -9,9 +9,15 @@ import Testing
 struct FilterMatchTests {
     private typealias Line = FilterMatch.Line
 
-    private func lines(_ query: String) -> [String] {
-        FilterMatch(query: query).lines.map { "\($0.kind.rawValue): \($0.values.joined(separator: " | "))" }
+    private func lines(_ query: String) -> [String] { said(FilterMatch(query: query)) }
+
+    private func said(_ match: FilterMatch) -> [String] {
+        match.lines.map { line in
+            (line.isException ? "not " : "") + "\(line.kind)" + (line.how == .has ? "" : " \(line.how)") + ": \(line.values.joined(separator: " | "))"
+        }
     }
+
+    private func query(_ line: Line) -> String { FilterMatch(lines: [line]).query }
 
     // MARK: Writing
 
@@ -19,14 +25,80 @@ struct FilterMatchTests {
         let match = FilterMatch(lines: [
             Line(kind: .from, values: ["ana@example.com", "example.org"]), Line(kind: .to, values: ["team"]),
             Line(kind: .subject, values: ["your order"]), Line(kind: .subject, values: ["may"]),
-            Line(kind: .words, values: ["delivery", "on its way"]), Line(kind: .without, values: ["ad", "last chance"]), Line(kind: .attachment),
+            Line(kind: .words, values: ["delivery", "on its way"]), Line(kind: .words, values: ["ad", "last chance"], isException: true), Line(kind: .attachment),
+            Line(kind: .cc, values: ["ben"]), Line(kind: .file, values: ["report.pdf"]), Line(kind: .recipient, values: ["me"]),
         ])
-        #expect(match.query == "from:ana@example.com OR from:example.org to:team subject:\"your order\" subject:may delivery OR \"on its way\" -ad -\"last chance\" has:attachment")
+        #expect(match.query == "from:ana@example.com OR from:example.org to:team subject:\"your order\" subject:may delivery OR \"on its way\" has:attachment"
+            + " cc:ben filename:report.pdf to:me OR cc:me -ad -\"last chance\"")
+        #expect(match.kept.rule == nil)
+    }
+
+    @Test func anyOfTheLinesIsOneOR() {
+        var match = FilterMatch(lines: [Line(kind: .from, values: ["ana", "ben"]), Line(kind: .subject, values: ["tea"]), Line(kind: .file, values: ["a b"], isException: true)], any: true)
+        #expect(match.query == "from:ana OR from:ben OR subject:tea -filename:\"a b\"")
+        // Of one line, it says nothing.
+        match.lines[1].values = []
+        #expect(match.query == "from:ana OR from:ben -filename:\"a b\"")
+        match.lines[1].values = ["tea"]
+        // Two things at once in one of them: no search says it.
+        match.lines.append(Line(kind: .words, values: ["milk AND honey"]))
+        #expect(match.kept == FilterMatch.Kept(rule: MailRule(
+            any: true,
+            when: [
+                RuleCondition(field: .from, how: .has, values: ["ana", "ben"]), RuleCondition(field: .subject, how: .has, values: ["tea"]),
+                RuleCondition(field: .words, how: .has, values: ["milk AND honey"]),
+            ],
+            unless: [RuleCondition(field: .file, how: .has, values: ["a b"])]
+        )))
+    }
+
+    @Test func whatNoSearchSaysIsARule() {
+        let pattern = #"^\[(ci|cd), v\d+\] OR \D"#
+        var line = Line(kind: .subject, typed: " \(pattern) ", how: .pattern)
+        // One value, whatever is in it.
+        #expect(!line.endsValue)
+        line.keep()
+        #expect(line.values == [pattern])
+        #expect(FilterMatch(lines: [line]).kept.rule == MailRule(when: [RuleCondition(field: .subject, how: .pattern, values: [pattern])]))
+        // Case makes another pattern, and no other value.
+        #expect(Line(kind: .subject, values: [#"\d"#], typed: #"\D"#, how: .pattern).all == [#"\d"#, #"\D"#])
+        #expect(Line(kind: .subject, values: ["tea"], typed: "Tea", how: .is).all == ["tea"])
+        for (line, field, how) in [
+            (Line(kind: .from, values: ["example.com"], how: .at), RuleField.from, RuleHow.at), (Line(kind: .body, values: ["tea"]), .body, .has),
+            (Line(kind: .text, values: ["tea"]), .text, .has), (Line(kind: .recipient, values: ["me@example.com"], how: .is), .recipient, .is),
+        ] {
+            #expect(FilterMatch(lines: [line]).query.isEmpty)
+            #expect(FilterMatch(lines: [line]).kept.rule == MailRule(when: [RuleCondition(field: field, how: how, values: line.values)]))
+        }
+        // Too long for a search.
+        let words = (0..<60).map { "word number \($0)" }
+        #expect(FilterMatch(lines: [Line(kind: .words, values: words)]).kept.rule?.when.first?.values.first == "\"word number 0\"")
+    }
+
+    @Test(arguments: [
+        MailRule(any: true, when: [RuleCondition(field: .from, how: .at, values: ["a.com"]), RuleCondition(field: .words, how: .has, values: ["tea milk", "\"green tea\""])]),
+        MailRule(when: [RuleCondition(field: .attachment, how: .has, values: [])], unless: [RuleCondition(field: .body, how: .pattern, values: ["a, b OR c"])]),
+        MailRule(when: [], unless: [RuleCondition(field: .recipient, how: .is, values: ["me@example.com"])]),
+    ])
+    func aRuleReadsBackTheSame(_ rule: MailRule) {
+        let match = FilterMatch(MailFilter(id: "", query: "", rule: rule))
+        var kept = match.kept.rule
+        // Plain words side by side are all of them, written so they stay it.
+        if kept?.when.last?.values.first == "tea AND milk" { kept?.when[1].values[0] = "tea milk" }
+        #expect(kept == rule)
+        #expect(FilterMatch(MailFilter(id: "", query: "", rule: match.kept.rule)).kept == match.kept)
+    }
+
+    @Test func aRulesWordsSideBySideAreLines() {
+        let rule = MailRule(when: [RuleCondition(field: .words, how: .has, values: ["from:ana tea OR milk"]), RuleCondition(field: .subject, how: .starts, values: ["Re"])])
+        let match = FilterMatch(MailFilter(id: "", query: "", rule: rule))
+        #expect(said(match) == ["from: ana", "words: tea | milk", "subject starts: Re"])
+        #expect(!match.any)
     }
 
     @Test func whatIsTypedCountsBeforeItIsATag() {
         var line = Line(kind: .from, values: ["ana"], typed: " \"Ben  Ray\" OR ana ")
-        #expect(line.query == "from:ana OR from:\"Ben Ray\"")
+        #expect(query(line) == "from:ana OR from:\"Ben Ray\"")
         line.keep()
         #expect(line.values == ["ana", "Ben Ray"])
         #expect(line.typed.isEmpty)
@@ -40,39 +112,58 @@ struct FilterMatchTests {
     }
 
     @Test func whatWouldReadAsSearchIsQuotedAndSearchWordsAreLeftAlone() {
-        #expect(Line(kind: .from, values: ["-ana", "OR", "in:x"]).query == "from:\"-ana\" OR from:\"OR\" OR from:\"in:x\"")
-        #expect(Line(kind: .words, typed: "is:unread OR \"-20%\" OR note:this").query == "is:unread OR \"-20%\" OR note:this")
-        #expect(Line(kind: .words, typed: "cc:\"Ana Ray\"").query == "cc:\"Ana Ray\"")
-        #expect(Line(kind: .words, typed: "cc:\"Ana Ray").query == "cc:\"Ana Ray\"")
-        #expect(Line(kind: .without, values: ["from:ana"]).query == "-\"from:ana\"")
+        #expect(query(Line(kind: .from, values: ["-ana", "OR", "in:x"])) == "from:\"-ana\" OR from:\"OR\" OR from:\"in:x\"")
+        #expect(query(Line(kind: .words, typed: "is:unread OR \"-20%\" OR note:this")) == "is:unread OR \"-20%\" OR note:this")
+        #expect(query(Line(kind: .words, typed: "cc:\"Ana Ray\"")) == "cc:\"Ana Ray\"")
+        #expect(query(Line(kind: .words, typed: "cc:\"Ana Ray")) == "cc:\"Ana Ray\"")
+        #expect(query(Line(kind: .words, typed: "from:ana, last chance", isException: true)) == "-from:ana -\"last chance\"")
+        #expect(query(Line(kind: .words, typed: "\"-20%\"", isException: true)) == "-\"-20%\"")
     }
 
     @Test func aMinusTypedInHasTheWordsLeavesOut() {
-        #expect(Line(kind: .words, typed: "-draft").query == "-draft")
-        #expect(Line(kind: .words, typed: "tea OR -\"last chance\"").query == "tea OR -\"last chance\"")
+        #expect(query(Line(kind: .words, typed: "-draft")) == "-draft")
+        #expect(query(Line(kind: .words, typed: "tea OR -\"last chance\"")) == "tea OR -\"last chance\"")
         // Alone, it reads back as what mail must not have: the same search.
-        #expect(lines("-draft") == ["without: draft"])
+        #expect(lines("-draft") == ["not words: draft"])
         #expect(lines("tea OR -draft") == ["words: tea | -draft"])
         // A minus on its own, or in quotes, is text.
-        #expect(Line(kind: .words, typed: "- 5").query == "\"- 5\"")
-        #expect(Line(kind: .words, typed: "-").query == "\"-\"")
-        #expect(Line(kind: .words, typed: "\"-draft\"").query == "\"-draft\"")
-        #expect(Line(kind: .subject, typed: "-draft").query == "subject:\"-draft\"")
+        #expect(query(Line(kind: .words, typed: "- 5")) == "\"- 5\"")
+        #expect(query(Line(kind: .words, typed: "-")) == "\"-\"")
+        #expect(query(Line(kind: .words, typed: "\"-draft\"")) == "\"-draft\"")
+        #expect(query(Line(kind: .subject, typed: "-draft")) == "subject:\"-draft\"")
     }
 
     // MARK: Reading
 
     @Test func eachGroupIsALineOfItsKind() {
         #expect(lines("from:ana@example.com OR from:Ben subject:\"your order\" subject:may to:me tea OR \"green tea\" -ad -\"last chance\" has:attachment") == [
-            "from: ana@example.com | Ben", "subject: your order", "subject: may", "to: me", "words: tea | green tea", "without: ad | last chance", "attachment: ",
+            "from: ana@example.com | Ben", "subject: your order", "subject: may", "to: me", "words: tea | green tea", "attachment: ", "not words: ad | last chance",
         ])
         #expect(lines("From:Ana AND SUBJECT:x") == ["from: Ana", "subject: x"])
         #expect(lines("from: \"\"").isEmpty)
+        #expect(lines("has:attachment tea has:attachments") == ["attachment: ", "words: tea"])
+        #expect(lines("cc:ana filename:a.pdf to:me OR cc:me") == ["cc: ana", "file: a.pdf", "recipient: me"])
+    }
+
+    @Test func theOnlyGroupOfSeveralKindsIsALineForEach() {
+        let match = FilterMatch(query: "from:a OR subject:b OR from:c OR tea -d")
+        #expect(match.any)
+        #expect(said(match) == ["from: a | c", "subject: b", "words: tea", "not words: d"])
+        #expect(match.query == "from:a OR from:c OR subject:b OR tea -d")
+        #expect(!FilterMatch(query: "from:a OR from:b").any)
+        // Beside more, or with what only the search says, it stays as it is.
+        #expect(lines("from:a OR subject:b tea") == ["words: from:a | subject:b", "words: tea"])
+        #expect(lines("from:a OR in:b") == ["words: from:a | in:b"])
+    }
+
+    @Test func whatIsLeftOutIsAnException() {
+        #expect(lines("tea -from:x -subject:\"y z\" -has:attachment -in:x -from:w") == [
+            "words: tea", "not from: x | w", "not subject: y z", "not attachment: ", "not words: in:x",
+        ])
     }
 
     @Test func whatFitsNoLineIsKeptAsItsWords() {
-        #expect(lines("from:a OR subject:b") == ["words: from:a | subject:b"])
-        #expect(lines("newer_than:7d in:x -from:x -has:attachment") == ["words: newer_than:7d", "words: in:x", "words: -from:x", "words: -has:attachment"])
+        #expect(lines("newer_than:7d in:x") == ["words: newer_than:7d", "words: in:x"])
         #expect(lines("since:15 March 2026 tea") == ["words: since:15 March 2026", "words: tea"])
         #expect(lines("since:2026 tea") == ["words: since:2026", "words: tea"])
         #expect(lines("a OR -b") == ["words: a | -b"])
@@ -93,12 +184,16 @@ struct FilterMatchTests {
         let account = Account(Fixture.gmail)
         let query = "has:attachment  From:ana -ad tea"
         let form = FilterForm(account: account, changing: MailFilter(id: "f", query: query, star: true))
-        #expect(form.query == query)
-        form.match.lines[0].values = []
+        #expect(form.kept.query == query)
         form.add(.to)
-        #expect(form.query == query)
+        #expect(form.kept.query == query)
         form.match.lines[form.match.lines.count - 1].typed = "me"
-        #expect(form.query == "has:attachment from:ana -ad tea to:me")
+        #expect(form.kept.query == "has:attachment from:ana tea to:me -ad")
+        // So does a rule.
+        let rule = MailRule(when: [RuleCondition(field: .words, how: .has, values: ["tea  milk"]), RuleCondition(field: .body, how: .has, values: ["x"])])
+        let ruled = FilterForm(account: account, changing: MailFilter(id: "f", query: "", rule: rule, star: true))
+        #expect(ruled.kept.rule == rule)
+        #expect(ruled.filter(known: []).rule == rule)
     }
 
     // MARK: The subject's words
@@ -148,7 +243,12 @@ struct FilterMatchTests {
     // MARK: In words
 
     @Test func aRowSaysWhatAFilterIs() {
-        #expect(FilterWords.title("from:ana OR from:ben subject:invoice has:attachment \"green tea\" OR milk") == "From ana or ben, Subject invoice, Has an attachment, green tea or milk")
+        func title(_ query: String, _ rule: MailRule? = nil) -> String { FilterWords.title(MailFilter(id: "f", query: query, rule: rule)) }
+        #expect(title("from:ana OR from:ben subject:invoice has:attachment \"green tea\" OR milk") == "From ana or ben, Subject invoice, Has an attachment, green tea or milk")
+        #expect(title("from:ana OR subject:tea -from:ben -milk") == "From ana or Subject tea, except From ben or milk")
+        #expect(title("-from:ben") == "Everything except From ben")
+        let rule = MailRule(when: [RuleCondition(field: .subject, how: .pattern, values: [#"#\d+"#]), RuleCondition(field: .from, how: .at, values: ["example.com"])])
+        #expect(title("", rule) == #"Subject matches pattern #\d+, From is at example.com"#)
         let filter = MailFilter(id: "f", query: "x", archive: true, markRead: true, star: true, labelIds: ["L1", "gone"])
         #expect(FilterWords.does(filter, names: ["L1": "Finance"]) == "Skip the inbox, mark as read, star it, label Finance")
         #expect(FilterWords.does(MailFilter(id: "f", query: "x", moveTo: "L1"), names: ["L1": "Trips"]) == "Move to Trips")

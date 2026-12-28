@@ -1,31 +1,22 @@
+import NimbraCore
 import SwiftUI
 
-/// The mail a filter's search catches now, the newest: to look at, not to open.
+/// The mail a filter catches now, the newest: to look at, not to open.
 struct CaughtMailView: View {
     let accountID: Account.ID
-    let query: String
-    let count: Int
+    let found: FilterMatches
     @Environment(AppModel.self) private var app
-    @State private var messages: [MailThread]?
-    @State private var isAll = true
-    @State private var isUnavailable = false
 
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if let messages {
-                    if !isAll || messages.count < count {
-                        GroupFootnote("The newest ones. Your own mail is never filtered.")
-                            .padding(.horizontal, 20)
-                    }
-                    ForEach(messages) { message in
-                        ThreadRow(thread: message, showsPlace: true)
-                            .accessibilityElement(children: .combine)
-                    }
-                } else if isUnavailable {
-                    MessagesUnavailable { await load() }
-                } else {
-                    LoadingRows()
+                if !found.all || found.rows.count < Int(found.count) {
+                    GroupFootnote("The newest ones. Your own mail is never filtered.")
+                        .padding(.horizontal, 20)
+                }
+                ForEach(app.caught(found, in: accountID)) { message in
+                    ThreadRow(thread: message, showsPlace: true)
+                        .accessibilityElement(children: .combine)
                 }
             }
             .padding(.bottom, 24)
@@ -36,21 +27,22 @@ struct CaughtMailView: View {
         .toolbar {
             ToolbarItem(placement: .principal) { NavTitle(title: title) }
         }
-        .task { if messages == nil { await load() } }
     }
 
     private var title: Text {
-        count >= FilterForm.mostCounted
-            ? Text("500 or more existing messages match")
-            : Text("\(count) messages", comment: "The title of the mail a filter catches now.")
+        found.all && Int(found.count) < FilterForm.mostCounted
+            ? Text("\(Int(found.count)) messages", comment: "The title of the mail a filter catches now.")
+            : found.words
     }
+}
 
-    private func load() async {
-        isUnavailable = false
-        guard let found = await app.caught(by: query, in: accountID) else {
-            isUnavailable = !Task.isCancelled
-            return
-        }
-        (messages, isAll) = found
+extension FilterMatches {
+    /// How much mail that is: "17 existing messages match", when it is not none.
+    var words: Text {
+        let count = Int(count)
+        if count >= FilterForm.mostCounted { return Text("500 or more existing messages match") }
+        return all
+            ? Text("\(count) existing messages match", comment: "A filter's page: how much mail it catches now.")
+            : Text("At least \(count) existing messages match", comment: "A filter's page: how much mail it catches now, when only the newest was looked at.")
     }
 }

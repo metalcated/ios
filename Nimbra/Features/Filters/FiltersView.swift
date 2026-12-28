@@ -37,7 +37,7 @@ struct FiltersView: View {
     private func row(_ filter: MailFilter, in account: Account, divider: Bool) -> some View {
         NavigationLink(value: SettingsRoute.filter(account.id, filter.id)) {
             FilterRow(
-                title: FilterWords.title(filter.query),
+                title: FilterWords.title(filter),
                 detail: FilterWords.does(filter, names: app.labelNames(account.id)),
                 isBroken: app.hasLostPlace(filter.labelIds + [filter.moveTo].compactMap(\.self), in: account.id),
                 divider: divider

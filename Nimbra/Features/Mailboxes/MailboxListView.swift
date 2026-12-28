@@ -24,6 +24,8 @@ struct MailboxListView: View {
     @State private var deleting: MailThread.ID?
     /// Whose sender "Always show in…" is about.
     @State private var sorting: MailThread.ID?
+    /// A new filter made from a row, its page up.
+    @State private var filtering: FilterForm?
     /// Trash or Spam asked to be emptied (`EmptyBinButton`). Debug builds ask at launch,
     /// for screenshots: `-EmptyBin YES` (with `-Mailbox trash`).
     @State private var emptying: ListingKey?
@@ -134,7 +136,7 @@ struct MailboxListView: View {
                             .padding(.bottom, 6)
                             .accessibilityAddTraits(.isHeader)
                         ForEach(group.threads) { thread in
-                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
+                            MailboxThreadLink(thread: thread, mailbox: key.mailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, filtering: $filtering, openRow: $openRow, snoozing: $snoozing, listKey: key, usesMailboxPath: usesMailboxPath)
                         }
                     }
                     if listing?.nextPage != nil {
@@ -209,6 +211,7 @@ struct MailboxListView: View {
         .sheet(item: $labelling) { LabelsSheet(request: $0) }
         .deletesForever($deleting)
         .sortsSender($sorting)
+        .sheet(item: $filtering) { FilterSheet(form: $0) }
         .emptiesBin($emptying)
     }
 

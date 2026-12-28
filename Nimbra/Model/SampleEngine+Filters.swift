@@ -9,18 +9,20 @@ nonisolated extension SampleEngine {
 
     /// As the engine answers, in its order.
     func filterProblem(accountId: String, filter: MailFilter) throws -> FilterProblem? {
-        let query = filter.query.trimmingCharacters(in: .whitespaces)
-        guard !query.isEmpty, query.utf8.count <= FilterMatch.longest else { return .notASearch }
-        let lines = FilterMatch(query: query).lines
-        let words = lines.filter { $0.kind == .words }.flatMap(\.values)
+        let match = FilterMatch(filter)
+        guard !match.kept.isEmpty else { return .notASearch }
+        if let bad = match.lines.filter({ $0.how == .pattern }).flatMap(\.values).first(where: { Self.pattern($0) == nil }) {
+            return .badPattern(pattern: bad, why: "it is not closed")
+        }
+        let words = match.lines.filter { $0.kind == .words }.flatMap(\.values)
         if words.contains(where: { word in Self.gmailWords.contains { word.lowercased().contains($0) } }) { return .onlyGmailKnows }
         // Only what leaves mail out, a place or a date catches everything else.
-        let narrows = lines.contains { line in
-            line.kind != .without && !(line.kind == .words && line.values.contains { word in
+        let isWide = { (line: FilterMatch.Line) in
+            line.kind == .words && line.values.contains { word in
                 word.hasPrefix("-") || Self.wideWords.contains { word.lowercased().hasPrefix($0) }
-            })
+            }
         }
-        if !narrows { return .matchesEverything }
+        if match.wanted.allSatisfy(isWide) { return .matchesEverything }
         if !filter.archive, !filter.markRead, !filter.star, !filter.trash, filter.labelIds.isEmpty, filter.moveTo == nil { return .noAction }
         let kept = try filters(accountId: accountId)
         return kept.count >= 200 && !kept.contains { $0.id == filter.id } ? .tooMany : nil
@@ -59,12 +61,35 @@ nonisolated extension SampleEngine {
         }
     }
 
-    func countFilterMatches(accountId: String, query: String) throws -> UInt32 {
-        UInt32(min(try caught(accountId, query).count, FilterForm.mostCounted))
+    func filterMatches(accountId: String, filter: MailFilter, limit: UInt32) throws -> FilterMatches {
+        let caught = try caught(accountId, filter)
+        return FilterMatches(rows: Array(caught.prefix(Int(limit))), count: UInt32(min(caught.count, FilterForm.mostCounted)), all: true)
+    }
+
+    func filterMatchesMessage(accountId: String, rowId: String, filter: MailFilter) throws -> Bool? {
+        try caught(accountId, filter).contains { $0.id == rowId || conversation(of: $0.id) == rowId }
+    }
+
+    /// What the engine offers beside the sender: a tag before the subject, and subjects like it,
+    /// whatever their numbers.
+    func suggestConditions(accountId: String, rowId: String) throws -> [SuggestedCondition] {
+        guard let mail = try cachedThreads(accountId: accountId, mailbox: .allMail).first(where: { $0.id == conversation(of: rowId) }), let sender = mail.senderAddress
+        else { return [] }
+        func offer(_ offer: RuleOffer, _ field: RuleField, _ how: RuleHow, _ value: String) -> SuggestedCondition {
+            SuggestedCondition(offer: offer, condition: RuleCondition(field: field, how: how, values: [value]))
+        }
+        var offers = [offer(.sender, .from, .is, sender)]
+        let subject = RelatedMail.topic(mail.subject)
+        if let tag = subject.firstMatch(of: /^\[[^\]]+\]/) { offers.append(offer(.tag, .subject, .has, String(tag.output))) }
+        if subject.contains(where: \.isNumber) {
+            let alike = NSRegularExpression.escapedPattern(for: subject).replacing(/\d+/, with: "\\d+")
+            offers.append(offer(.subjectLike, .subject, .pattern, alike))
+        }
+        return offers
     }
 
     func applyFilter(accountId: String, filter: MailFilter) throws -> UInt32 {
-        let caught = try caught(accountId, filter.query)
+        let caught = try caught(accountId, filter)
         for id in Set(caught.map { conversation(of: $0.id) }) {
             let labels = filter.labelIds + [filter.moveTo].compactMap(\.self)
             if !labels.isEmpty { try relabel(accountId: accountId, threadId: id, add: labels, remove: []) }
@@ -82,41 +107,75 @@ nonisolated extension SampleEngine {
     /// No sample mail arrives while the app is closed.
     func sweepFilters(accountId: String) throws -> UInt32 { 0 }
 
-    /// The messages a search catches, without the user's own.
-    private func caught(_ accountId: String, _ query: String) throws -> [NimbraCore.ThreadRow] {
+    /// The messages a filter catches, without the user's own.
+    private func caught(_ accountId: String, _ filter: MailFilter) throws -> [NimbraCore.ThreadRow] {
         let own = Set(accounts().first { $0.id == accountId }.map { [$0.email.lowercased()] + $0.aliases.map { $0.address.lowercased() } } ?? [])
-        return try searchMessages(accountId: accountId, query: query, page: nil, limit: 500).threads
-            .filter { !own.contains($0.senderAddress?.lowercased() ?? "") }
+        return try messages(FilterMatch(filter), in: accountId).filter { !own.contains($0.senderAddress?.lowercased() ?? "") }
     }
 
     /// What a sample search looks at in a conversation.
     struct Searched {
-        /// Names and addresses, in one text each.
+        /// Each person's name, address, and both.
         var from: [String]
         var to: [String]
+        var cc: [String]
         /// Everyone's address, the user's too.
         var everyone: Set<String>
         var subject: String
+        /// What its messages say; and all of it, subject and senders too.
+        var body: String
         var text: String
-        var hasFiles: Bool
+        /// Its attachments' names.
+        var files: [String]
         var isUnread: Bool
         var isStarred: Bool
     }
 
-    /// Whether a conversation matches a search, read as the engine reads it: every line, with
-    /// one of its values.
+    /// Whether a conversation matches a search, read as the engine reads it: every line, or
+    /// with `any` one, with one of its values; and no exception.
     static func matches(_ search: FilterMatch, _ mail: Searched) -> Bool {
-        search.lines.allSatisfy { line in
-            switch line.kind {
-            case .from: line.values.contains { value in mail.from.contains { $0.localizedStandardContains(value) } }
-            case .to: line.values.contains { value in mail.to.contains { $0.localizedStandardContains(value) } }
-            case .subject: line.values.contains { mail.subject.localizedStandardContains($0) }
-            case .words: line.values.contains { matches($0, mail) }
-            case .without: !line.values.contains { mail.text.localizedStandardContains($0) }
-            case .attachment: mail.hasFiles
+        let wanted = search.wanted
+        return (search.any ? wanted.contains { matches($0, mail) } : wanted.allSatisfy { matches($0, mail) })
+            && !search.exceptions.contains { matches($0, mail) }
+    }
+
+    private static func matches(_ line: FilterMatch.Line, _ mail: Searched) -> Bool {
+        switch line.kind {
+        case .from: has(line, mail.from)
+        case .to: has(line, mail.to)
+        case .cc: has(line, mail.cc)
+        case .recipient: has(line, mail.to + mail.cc)
+        case .subject: has(line, [mail.subject])
+        case .body: has(line, [mail.body])
+        case .text: has(line, [mail.subject, mail.body])
+        case .file: has(line, mail.files)
+        case .words: line.values.contains { matches($0, mail) }
+        case .attachment: !mail.files.isEmpty
+        }
+    }
+
+    /// Whether one of a line's values is in one of the texts, as the line compares them.
+    static func has(_ line: FilterMatch.Line, _ texts: [String]) -> Bool {
+        line.values.contains { value in
+            texts.contains { text in
+                switch line.how {
+                case .has: text.localizedStandardContains(value)
+                case .is: text.lowercased() == value.lowercased()
+                case .at: text.contains("@") && ".\(text.lowercased().split(separator: "@").last ?? "")".hasSuffix(".\(value.lowercased())")
+                case .starts: text.lowercased().hasPrefix(value.lowercased())
+                case .ends: text.lowercased().hasSuffix(value.lowercased())
+                case .pattern: pattern(value).map { text.contains($0) } ?? false
+                }
             }
         }
     }
+
+    private static func pattern(_ value: String) -> Regex<AnyRegexOutput>? {
+        try? Regex(value).ignoresCase().anchorsMatchLineEndings()
+    }
+
+    /// A person's texts, for `Searched`.
+    static func said(_ person: Person) -> [String] { [person.name, person.email, "\(person.name) \(person.email)"] }
 
     /// A value of Has the words: `is:unread` and the like, or a word anywhere.
     private static func matches(_ word: String, _ mail: Searched) -> Bool {

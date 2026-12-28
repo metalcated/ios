@@ -44,9 +44,21 @@ nonisolated extension FakeEngine {
         }
     }
 
-    func countFilterMatches(accountId: String, query: String) throws -> UInt32 {
-        try record("countFilter \(accountId) \(query)", "countFilterMatches")
-        return state.withLock { $0.matching[query] ?? 0 }
+    /// `matching` rows; a rule's by its first value.
+    func filterMatches(accountId: String, filter: MailFilter, limit: UInt32) throws -> FilterMatches {
+        let asked = filter.rule?.when.first?.values.first ?? filter.query
+        try record("countFilter \(accountId) \(asked)", "filterMatches")
+        return state.withLock { FilterMatches(rows: [], count: $0.matching[asked] ?? 0, all: $0.countsAll) }
+    }
+
+    func filterMatchesMessage(accountId: String, rowId: String, filter: MailFilter) throws -> Bool? {
+        try record("tryFilter \(accountId) \(rowId)", "filterMatchesMessage")
+        return state.withLock { $0.fits }
+    }
+
+    func suggestConditions(accountId: String, rowId: String) throws -> [SuggestedCondition] {
+        try record("suggest \(accountId) \(rowId)", "suggestConditions")
+        return state.withLock { $0.suggested }
     }
 
     func applyFilter(accountId: String, filter: MailFilter) throws -> UInt32 {
