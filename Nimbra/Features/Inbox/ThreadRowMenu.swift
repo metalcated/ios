@@ -1,13 +1,13 @@
 import NimbraCore
 import SwiftUI
 
-/// A thread row's context menu, in the Mac's sections (desktop's `menus.rs`), each under its
-/// name. Respond (not in Drafts): Reply, Reply all and Forward side by side, then Forward as
-/// attachment and, where there are files, Reply with attachments.
-/// Mark: read, star, Done and Select, three side by side and a fourth under them.
-/// Organize: Move to inbox, Move to, Label, Always show in and Filter messages like this.
-/// Find (related mail) and Link (Copy Nimbra link and Open in Gmail) are a row that opens
-/// them. Remove, last: Report spam and Trash, in sight without scrolling the menu. The Inbox's
+/// A thread row's context menu, in the Mac's sections (desktop's `menus.rs`), kept short enough
+/// to show whole, Trash at its end, without scrolling. Respond (not in Drafts): Reply, Reply all
+/// and Forward side by side, then Forward as attachment or, where there are files, With
+/// attachments, a row that opens it and Reply with attachments. Mark: read, star and Done side
+/// by side. Organize and find is a row that opens the rest: Move to, Label, Always show in,
+/// Filter messages like this and Select, the related mail (Find), and Copy Nimbra link and Open
+/// in Gmail (Link); Move to inbox is over it. Remove, last: Report spam and Trash. The Inbox's
 /// rows and every mailbox's list show it.
 struct ThreadRowMenu: View {
     let thread: MailThread
@@ -31,30 +31,22 @@ struct ThreadRowMenu: View {
         // Their own labels: a section's name is not shown over buttons side by side.
         if mailbox != .drafts {
             ControlGroup { respond } label: { Text("Respond") }
-            Button("Forward as attachment") { answer(.forwardAsAttachment) }
             if app.hasFilesToAnswer(thread) {
-                Button("Reply with attachments") { answer(.replyWithAttachments) }
+                Menu("With attachments") {
+                    Button("Reply with attachments") { answer(.replyWithAttachments) }
+                    Button("Forward as attachment") { answer(.forwardAsAttachment) }
+                }
+            } else {
+                Button("Forward as attachment") { answer(.forwardAsAttachment) }
             }
         }
         ControlGroup { mark } label: { Text("Mark") }
-        Section("Organize") {
+        Section {
             if !mailbox.isInboxLike, mailbox.restoringAction != nil {
                 Button("Move to inbox") { Task { await app.moveToInbox(id) } }
             }
-            Button("Move to…") { labelling = LabelRequest(thread: id, mode: .move) }
-            // Where a label is a folder (IMAP, Microsoft), labelling moves the thread: Move to does it.
-            if app.account(id.account)?.kind.hasLabels != false {
-                Button("Label…") { labelling = LabelRequest(thread: id, mode: .label) }
-            }
-            if app.sortsSender(id) {
-                Button("Always show in…") { sorting = id }
-            }
-            if app.canFilterLike(id, in: mailbox) {
-                Button("Filter messages like this") { Task { filtering = await app.filterForm(likeRow: id) } }
-            }
-        }
-        Section {
-            Menu("Find and link") {
+            Menu("Organize and find") {
+                Section("Organize") { organize }
                 // Without glyphs, as the rest of the row's menu.
                 RelatedMailItems(id: id, heading: "Find", showsIcons: false)
                 Section("Link") {
@@ -93,6 +85,25 @@ struct ThreadRowMenu: View {
         }
     }
 
+    @ViewBuilder
+    private var organize: some View {
+        let id = thread.id
+        Button("Move to…") { labelling = LabelRequest(thread: id, mode: .move) }
+        // Where a label is a folder (IMAP, Microsoft), labelling moves the thread: Move to does it.
+        if app.account(id.account)?.kind.hasLabels != false {
+            Button("Label…") { labelling = LabelRequest(thread: id, mode: .label) }
+        }
+        if app.sortsSender(id) {
+            Button("Always show in…") { sorting = id }
+        }
+        if app.canFilterLike(id, in: mailbox) {
+            Button("Filter messages like this") { Task { filtering = await app.filterForm(likeRow: id) } }
+        }
+        if let select {
+            Button("Select", action: select)
+        }
+    }
+
     private func answer(_ answer: Answer) {
         Task { await app.startAnswer(answer, to: thread.id) }
     }
@@ -116,11 +127,6 @@ struct ThreadRowMenu: View {
                 Task { await app.markDone(id) }
             } label: {
                 Label { Text("Done") } icon: { Image(NimbraIcon.done.rawValue) }
-            }
-        }
-        if let select {
-            Button(action: select) {
-                Label { Text("Select") } icon: { Image(NimbraIcon.bullets.rawValue) }
             }
         }
     }
