@@ -50,6 +50,26 @@ struct FiltersTests {
         #expect(form.addable(isException: true) == FilterMatch.Kind.allCases.filter { $0 != .attachment && $0 != .words })
     }
 
+    @Test func whatIsWrittenHoldsItsSheetOpen() async throws {
+        let app = await started(engine())
+        let new = try #require(app.filterForm(nil, in: "g1"))
+        // An empty line is nothing to lose.
+        let body = new.add(.body)
+        #expect(!new.isChanged)
+        let index = try #require(new.match.lines.firstIndex { $0.id == body })
+        new.match.lines[index].typed = "x"
+        #expect(new.isChanged)
+        new.match.lines[index].typed = ""
+        #expect(!new.isChanged)
+        new.stars = true
+        #expect(new.isChanged)
+
+        let kept = try #require(app.filterForm("f1", in: "g1"))
+        #expect(!kept.isChanged)
+        kept.compare(kept.match.lines[0].id, .pattern)
+        #expect(kept.isChanged)
+    }
+
     @Test func theOnlyValueIsWrittenOnWhenItBecomesAPattern() async throws {
         let app = await started(engine())
         let form = try form(app, "subject:invoice")

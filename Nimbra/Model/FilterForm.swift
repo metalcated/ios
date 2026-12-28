@@ -80,6 +80,8 @@ final class FilterForm: Identifiable {
 
     /// What the filter looked for when the page opened.
     private let opened: FilterMatch.Kept?
+    /// The filter it was when the page opened (`isChanged`).
+    @ObservationIgnored private var first: MailFilter?
 
     /// A new filter, with an empty From line.
     init(account: Account) {
@@ -91,6 +93,7 @@ final class FilterForm: Identifiable {
         subject = SubjectWords("")
         row = nil
         match = FilterMatch(lines: [.init(kind: .from)])
+        first = filter(known: [])
     }
 
     /// A new filter for mail like one: its sender, and its subject's words to pick. `row` is
@@ -106,6 +109,7 @@ final class FilterForm: Identifiable {
         var lines = [FilterMatch.Line(kind: .from, values: [sender])]
         if !self.subject.isEmpty { lines.append(.init(kind: .subject)) }
         match = FilterMatch(lines: lines)
+        first = filter(known: [])
     }
 
     /// A filter to change.
@@ -126,10 +130,15 @@ final class FilterForm: Identifiable {
         places = filter.labelIds + [filter.moveTo].compactMap(\.self)
         // Moved to a label (a filter of another app's): labelled, and out of the inbox.
         if !hasFolders, filter.moveTo != nil { skipsInbox = true }
+        first = self.filter(known: [])
     }
 
     var isNew: Bool { original == nil }
     var isFromMail: Bool { sender != nil }
+
+    /// Whether something was written or picked since it opened: a pull or a tap beside its
+    /// sheet leaves it open then, and only its own buttons close it.
+    var isChanged: Bool { filter(known: []) != first }
 
     /// What it looks for, as the engine keeps it. One left as it was keeps its own words.
     var kept: FilterMatch.Kept {

@@ -73,6 +73,9 @@ struct FilterFormView: View {
             if form.isNew, !form.isFromMail, form.kept.isEmpty { focused = form.match.lines.first?.id }
         }
         .sheet(isPresented: $isPicking) { FilterPlacesSheet(form: form) }
+        // Of the sheet it is in, its own or Settings: what is written is not lost to a pull or
+        // a tap beside it.
+        .interactiveDismissDisabled(form.isChanged)
         // Its account was removed or turned off meanwhile.
         .onChange(of: app.accounts.contains { $0.id == form.account }) { _, isThere in
             if !isThere { dismiss() }
