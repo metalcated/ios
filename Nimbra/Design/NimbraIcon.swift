@@ -62,6 +62,7 @@ nonisolated enum NimbraIcon: String {
     case pencil
     case plus
     case power
+    case qr
     case quote
     case reload
     case replyAll = "reply-all"

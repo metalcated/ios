@@ -20,8 +20,14 @@ extension AppModel {
     func reloadAccounts(following: Bool = true) async {
         // MARK: Notifications: the switches an earlier version kept itself.
         await moveMutedAccounts()
-        guard let (list, spaceState) = await engine(work: { ($0.accounts(), SpaceState(engine: $0)) }) else { return }
+        let read = await engine { engine in
+            let list = engine.accounts()
+            let providers = list.compactMap { account in engine.appPasswordProvider(accountId: account.id).map { (account.id, $0) } }
+            return (list, SpaceState(engine: engine), Dictionary(providers, uniquingKeysWith: { first, _ in first }))
+        }
+        guard let (list, spaceState, appPasswords) = read else { return }
         allAccounts = list.map(Account.init)
+        self.appPasswords = appPasswords
         let before = (on: hasSpaces, space: activeSpace, ids: spaceAccountIDs)
         applySpaces(spaceState)
         if accountID == nil || !accounts.contains(where: { $0.id == accountID }) {

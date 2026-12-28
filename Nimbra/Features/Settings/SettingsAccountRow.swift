@@ -6,6 +6,7 @@ import SwiftUI
 struct SettingsAccountRow: View {
     let account: Account
     let divider: Bool
+    @Environment(AppModel.self) private var app
 
     var body: some View {
         HStack(spacing: 12) {
@@ -21,7 +22,14 @@ struct SettingsAccountRow: View {
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             AccountColorDot(account: account)
-            if account.isOff { ListRowValue(Text("Off")) }
+            if account.isOff {
+                ListRowValue(Text("Off"))
+            } else if app.signedOut.contains(account.id) {
+                // Its page has the way in.
+                Text("Sign in")
+                    .nimbraText(.subheadMedium)
+                    .foregroundStyle(Color.accentAmber)
+            }
             ListRowChevron()
         }
         .padding(.horizontal, 16)

@@ -194,6 +194,16 @@ nonisolated final class FakeEngine: MailEngine {
         var backupReview: BackupReview?
         /// The bytes last reviewed or imported.
         var backupRead: Data?
+        /// The accounts `importSettingsBackup` adds, when not Gmail ones.
+        var backupKind: NimbraCore.AccountKind = .gmail
+        /// What `keepPhoneSignIns` says, by the addresses of the accounts it signs in to.
+        var phoneSignIns: @Sendable (_ id: (String) -> String?) -> PhoneSignIns = { _ in
+            PhoneSignIns(accounts: [], calendars: [], calendarsToSignIn: [], calendarsLeftOut: [])
+        }
+        /// What `appPasswordProvider` answers, by account.
+        var appPasswords: [String: AppPasswordProvider] = [:]
+        /// Accounts with no sign-in: a refresh or a check of one is refused, as the engine's is.
+        var signedOut: Set<String> = []
         // MARK: Account settings
         /// What `roleFolders` answers, by account.
         var roleFolders: [String: [RoleFolder]] = [:]
@@ -290,6 +300,10 @@ nonisolated final class FakeEngine: MailEngine {
         }
     }
 
+    private func refuseSignedOut(_ accountId: String) throws {
+        if state.withLock({ $0.signedOut.contains(accountId) }) { throw NimbraError.SignedOut(accountId: accountId) }
+    }
+
     // MARK: Setup
 
     func flush() -> Bool { true }
@@ -363,13 +377,25 @@ nonisolated final class FakeEngine: MailEngine {
             guard let review = state.backupReview else { throw NimbraError.Invalid(message: "This file is not a Nimbra settings backup.") }
             for email in review.added {
                 state.accounts.append(NimbraCore.Account(
-                    id: "added-\(email)", email: email, kind: .gmail, isDefault: false, aliases: [], fastmail: false,
+                    id: "added-\(email)", email: email, kind: state.backupKind, isDefault: false, aliases: [], fastmail: false,
                     jmapPassword: false, replyTo: "", gmailSignature: false
                 ))
             }
             state.templateBook.templates += state.backupTemplates
             return review
         }
+    }
+
+    func keepPhoneSignIns(setup: PhoneSetup) -> PhoneSignIns {
+        try? record("keepPhoneSignIns", "keepPhoneSignIns")
+        return state.withLock { state in
+            let accounts = state.accounts
+            return state.phoneSignIns { email in accounts.first { $0.email == email }?.id }
+        }
+    }
+
+    func appPasswordProvider(accountId: String) -> AppPasswordProvider? {
+        state.withLock { $0.appPasswords[accountId] }
     }
 
     func removeAccount(accountId: String) throws {
@@ -578,6 +604,7 @@ nonisolated final class FakeEngine: MailEngine {
         gate?.wait()
         if state.withLock({ $0.accounts.first { $0.id == accountId }?.off ?? false }) { throw Self.turnedOff }
         try record("refresh \(accountId)", "refreshMailbox")
+        try refuseSignedOut(accountId)
         return state.withLock { state in
             let page = state.fresh[key] ?? ThreadPage(threads: state.cached[key] ?? [], nextPage: nil)
             state.cached[key] = page.threads
@@ -753,6 +780,7 @@ nonisolated final class FakeEngine: MailEngine {
 
     func checkForChanges(accountId: String, cursor: String?) throws -> SyncResult {
         try record("check \(accountId) \(cursor ?? "-")", "checkForChanges")
+        try refuseSignedOut(accountId)
         let delay = state.withLock { $0.checkDelayByAccount[accountId] ?? $0.checkDelay }
         if delay > 0 { Thread.sleep(forTimeInterval: delay) }
         return state.withLock { state in

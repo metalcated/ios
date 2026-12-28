@@ -87,7 +87,7 @@ extension AppModel {
     }
 
     /// Why an address of Google or Microsoft cannot be added here, and what can.
-    private static func needsLink(_ provider: CalendarProvider) -> String {
+    static func needsLink(_ provider: CalendarProvider) -> String {
         switch provider {
         case .google:
             String(localized: "Google opens its calendars only to apps it has approved, so a password does not work. You can add one by link: in Google Calendar’s settings, copy its secret address in iCal format.")

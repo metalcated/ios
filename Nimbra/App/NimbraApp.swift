@@ -59,7 +59,8 @@ struct NimbraApp: App {
 
     /// Debug builds open a sheet straight away, for screenshots: `-Present add-account`
     /// (09 · Add account), `-Present other-address` (10 · IMAP setup) or `-Present gmail`
-    /// (the Gmail form, with an app password). `-MailAlone YES`: after Microsoft's sign-in
+    /// (the Gmail form, with an app password), or `-Present computer` (a computer's code, with
+    /// `-ScanCode …` for one and `-ScanDemo …` for a step). `-MailAlone YES`: after Microsoft's sign-in
     /// for the calendars too came to nothing (`AppModel.offersMailAlone`).
     private static var presentedAtLaunch: AddAccountStart? {
         #if DEBUG
@@ -67,6 +68,7 @@ struct NimbraApp: App {
         case "add-account": .providers
         case "other-address": .otherAddress
         case "gmail": .gmail
+        case "computer": .computer
         default: nil
         }
         #else

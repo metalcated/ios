@@ -2,13 +2,15 @@ import AuthenticationServices
 import SwiftUI
 
 /// 09 · Add account: a welcome in Welcome's voice (the fan, the serif title), then
-/// Google, Microsoft and another address as cards, each saying what it covers.
+/// Google, Microsoft, another address and a computer's code as cards, each saying what it covers.
 struct AddAccountView: View {
     let close: () -> Void
     let otherAddress: () -> Void
     /// The Gmail form, with an app password: the Google card's, while Google's sign-in is
     /// closed to new accounts (`OAuthProvider.googleSignInForNew`).
     let gmail: () -> Void
+    /// The camera, for the code Nimbra shows on a computer.
+    let computer: () -> Void
     @Environment(AppModel.self) private var app
     @Environment(\.webAuthenticationSession) private var webAuthenticationSession
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -55,6 +57,16 @@ struct AddAccountView: View {
                             .foregroundStyle(Color.accent)
                     }
                     .arrival(arrived, order: 4, reduceMotion: reduceMotion)
+                    ProviderCard(
+                        title: "Scan code from computer",
+                        detail: "The accounts and calendars in Nimbra on your Mac or PC, signed in.",
+                        isWorking: false,
+                        action: computer
+                    ) {
+                        Icon(.qr, size: 20)
+                            .foregroundStyle(Color.accent)
+                    }
+                    .arrival(arrived, order: 5, reduceMotion: reduceMotion)
                     if app.offersMailAlone, !app.isSigningIn {
                         MailAloneOffer { signIn(.microsoft, mailAlone: true) }.padding(.top, 4)
                     }
@@ -68,7 +80,7 @@ struct AddAccountView: View {
                 .foregroundStyle(Color.textTertiary)
                 .accessibilityElement(children: .combine)
                 .padding(.top, 24)
-                .arrival(arrived, order: 5, reduceMotion: reduceMotion)
+                .arrival(arrived, order: 6, reduceMotion: reduceMotion)
             }
             .frame(maxWidth: Self.width)
             .padding(.horizontal, 20)
@@ -287,7 +299,7 @@ private extension View {
 
 #Preview {
     Color.clear.sheet(isPresented: .constant(true)) {
-        AddAccountView(close: {}, otherAddress: {}, gmail: {})
+        AddAccountView(close: {}, otherAddress: {}, gmail: {}, computer: {})
             .presentationBackground(Color.surfaceRaised)
             .presentationDragIndicator(.visible)
     }
