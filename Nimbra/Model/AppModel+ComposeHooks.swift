@@ -23,20 +23,22 @@ extension AppModel {
 
     /// Answers a thread's latest message, or the one message a row is of (`isMessage`): who it
     /// goes to, the subject, the quote, a forward's files and the account's default signature
-    /// come from the engine. The composer opens once they are there; a failure shows in an alert.
+    /// come from the engine; the files of Reply with attachments are the messages' own
+    /// (`Answer.files`). The composer opens once they are there; a failure shows in an alert.
     func startAnswer(_ answer: Answer, to thread: MailThread.ID) async {
         let date = self.thread(thread)?.latest?.date ?? self.thread(thread)?.date ?? clock.now()
         let dateText = date.formatted(date: .abbreviated, time: .shortened)
         // With whether what it answers came encrypted: not known, the answer does not open, as
         // it would quote it in the clear.
-        let begun = await engine(for: thread.account, report: true) { engine -> (DraftStart, MessageProtection?) in
+        let begun = await engine(for: thread.account, report: true) { engine -> (DraftStart, [AttachmentInfo], MessageProtection?) in
             let started = try engine.startAnswer(accountId: thread.account, threadId: thread.thread, kind: answer.kind, dateText: dateText)
             // From one message's row, that message alone is answered, whatever came after it.
             let read = try engine.thread(of: thread)
             guard !read.messages.isEmpty else { throw NimbraError.NotFound }
-            return (started, .answering(read.messages))
+            let files = answer == .replyWithAttachments ? Answer.files(of: read.messages) : started.kept
+            return (started, files, .answering(read.messages))
         }
-        guard let (started, protection) = begun else { return }
+        guard let (started, files, protection) = begun else { return }
         let composer = Composer(kind: answer.composerKind, from: thread.account)
         composer.answers = thread
         composer.to = started.to
@@ -47,7 +49,10 @@ extension AppModel {
         composer.applyAlwaysBcc(account(thread.account)?.alwaysBcc ?? [])
         composer.subject = started.subject
         composer.quoted = started.quoted
-        composer.kept = started.kept
+        composer.kept = files
+        if answer == .replyWithAttachments, files.isEmpty {
+            composer.notice = String(localized: "This conversation has no attachments to include. You can still write your reply.")
+        }
         composer.reply = started.reply
         composer.signature = started.signature.map { Composer.Signature($0) }
         // From the alias the answered message was sent to, as on the Mac.
