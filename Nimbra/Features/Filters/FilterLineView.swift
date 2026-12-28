@@ -1,37 +1,32 @@
+import NimbraCore
 import SwiftUI
 
-/// A line of what a filter looks for: its label, its values as tags with "or" between them,
-/// and the field that adds one. Under a line made from a mail, what the mail offers: its
-/// sender's domain, its subject's words. "and" sits on the hairline between two lines.
+/// A line of what a filter looks for: what it looks at and how it compares, its values as tags
+/// with "or" between them, and the field that adds one. Under a line made from a mail, what the
+/// mail offers: its sender's domain, its subject's words. "and" sits on the hairline between
+/// two lines; "or" where one of them is enough, and between exceptions.
 struct FilterLineView: View {
     let form: FilterForm
     @Binding var line: FilterMatch.Line
     let isFirst: Bool
     @Binding var isFocused: Bool
-    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-    @ScaledMetric(relativeTo: .subheadline) private var labelWidth: CGFloat = 92
-    /// Under the chips, room for half of the "and" pill.
+    /// Under the values and the chips, room for half of the "and" pill.
     @ScaledMetric(relativeTo: .caption) private var chipsBottom: CGFloat = 12
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            // The label over the values once there are some.
-            if isStacked {
-                HStack(spacing: 0) {
-                    label
-                    Spacer(minLength: 8)
-                    removeButton
-                }
+            HStack(spacing: 0) {
+                label
+                if line.kind.hows.count > 1 { how }
+                Spacer(minLength: 8)
+                removeButton
             }
             if line.kind != .attachment {
-                HStack(spacing: 0) {
-                    if !isStacked { label.frame(width: labelWidth, alignment: .leading) }
-                    values
-                    if !isStacked { removeButton }
-                }
-                .padding(.trailing, isStacked ? 14 : 0)
-                .padding(.bottom, isStacked ? 10 : 0)
+                values
+                    .padding(.trailing, 14)
+                    .padding(.bottom, line.values.isEmpty ? 4 : 10)
             }
+            unread
             suggestions
         }
         .padding(.leading, 16)
@@ -42,19 +37,40 @@ struct FilterLineView: View {
         .contentShape(.rect)
         .onTapGesture { if line.kind != .attachment { isFocused = true } }
         .animation(.smooth(duration: 0.2), value: line.values)
-    }
-
-    private var isStacked: Bool {
-        !line.values.isEmpty || line.kind == .attachment || dynamicTypeSize.isAccessibilitySize
+        .animation(.smooth(duration: 0.2), value: line.how)
     }
 
     private var label: some View {
         Text(verbatim: line.kind.name)
-            .nimbraText(line.kind == .attachment ? .body : .subhead)
-            .foregroundStyle(line.kind == .attachment ? Color.textPrimary : Color.textSecondary)
+            .nimbraText(.subheadMedium)
+            .foregroundStyle(Color.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             // The field says it.
             .accessibilityHidden(line.kind != .attachment)
+    }
+
+    /// How the line compares, beside its label: a tap lists the ways its kind has.
+    private var how: some View {
+        Menu {
+            Picker(selection: Binding { line.how } set: { form.compare(line.id, $0) }) {
+                ForEach(line.kind.hows, id: \.self) { Text(verbatim: $0.name).tag($0) }
+            } label: {
+                Text(verbatim: line.kind.name)
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Text(verbatim: line.how.name)
+                    .nimbraText(.subhead)
+                Icon(.down, size: 14)
+            }
+            .foregroundStyle(Color.accent)
+            .padding(.horizontal, 6)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .menuOrder(.fixed)
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: "\(line.kind.name) \(line.how.name)"))
     }
 
     private var removeButton: some View {
@@ -72,16 +88,41 @@ struct FilterLineView: View {
         Rectangle().fill(Color.borderSubtle)
             .frame(height: 1)
             .overlay {
-                Text("and", comment: "Between two lines of a filter: both are needed.")
-                    .nimbraText(.caption)
-                    .foregroundStyle(Color.textTertiary)
-                    .fixedSize()
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 1)
-                    .background(Color.surfaceRaised, in: .capsule)
-                    .overlay { Capsule().strokeBorder(Color.borderSubtle) }
+                Group {
+                    if form.match.any || line.isException {
+                        Text("or", comment: "Between two values of a filter's field: either is enough.")
+                    } else {
+                        Text("and", comment: "Between two lines of a filter: both are needed.")
+                    }
+                }
+                .nimbraText(.caption)
+                .foregroundStyle(Color.textTertiary)
+                .fixedSize()
+                .padding(.horizontal, 8)
+                .padding(.vertical, 1)
+                .background(Color.surfaceRaised, in: .capsule)
+                .overlay { Capsule().strokeBorder(Color.borderSubtle) }
             }
             .padding(.leading, -16)
+    }
+
+    /// What is wrong with its pattern.
+    @ViewBuilder
+    private var unread: some View {
+        if let bad = form.badPattern, line.how == .pattern, line.all.contains(bad.pattern) {
+            Text("This pattern can’t be read: \(bad.why).", comment: "Under a filter's regular expression: what is wrong with it, in English.")
+                .nimbraText(.footnote)
+                .foregroundStyle(Color.accentRose)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.trailing, 14)
+                .padding(.bottom, chipsBottom)
+                .id(Problem(line: line.id))
+        }
+    }
+
+    /// What is wrong with a line's pattern, for the page to scroll to.
+    struct Problem: Hashable {
+        let line: FilterMatch.Line.ID
     }
 
     // MARK: Values
@@ -107,9 +148,8 @@ struct FilterLineView: View {
                 submit: submit, deleteBack: { if !line.values.isEmpty { line.values.removeLast() } }
             )
             .frame(minWidth: 96, minHeight: 44)
-            .onChange(of: line.typed) { _, typed in
-                // A comma ends a value, unless it is inside quotes.
-                if typed.contains(","), !typed.contains("\"") { line.keep() }
+            .onChange(of: line.typed) {
+                if line.endsValue { line.keep() }
             }
             if !line.typed.trimmingCharacters(in: .whitespaces).isEmpty {
                 Button { line.keep() } label: {
@@ -128,8 +168,14 @@ struct FilterLineView: View {
 
     private var prompt: String {
         if !line.values.isEmpty { return String(localized: "Add another") }
-        return line.kind == .from ? String(localized: "Name, address or domain")
-            : line.kind == .without ? String(localized: "None") : String(localized: "Any")
+        return switch (line.how, line.kind) {
+        case (.pattern, _): String(localized: "Like invoice #\\d+", comment: "In a filter's empty field for a regular expression: an example.")
+        case (.at, _): String(localized: "company.com", comment: "In a filter's empty field for a domain: an example.")
+        case (_, .from), (_, .to), (_, .cc), (_, .recipient): String(localized: "Name, address or domain")
+        case (_, .words): String(localized: "Words or search terms", comment: "In a filter's empty Has the words field.")
+        case (_, .subject) where !line.isException: String(localized: "Any")
+        default: String(localized: "Words, like invoice", comment: "In a filter's empty field for text: an example.")
+        }
     }
 
     /// Return adds what is typed and stays for the next; with nothing typed, it is done.
@@ -141,7 +187,7 @@ struct FilterLineView: View {
 
     @ViewBuilder
     private var suggestions: some View {
-        if form.match.lines.first(where: { $0.kind == line.kind })?.id == line.id {
+        if form.isSuggested(line) {
             if line.kind == .from, let domain = form.domain {
                 FlowLayout(spacing: 8, lineSpacing: 8) {
                     FilterChip(title: Text("Anyone at \(domain)"), isOn: form.hasDomain(line)) { form.toggleDomain(in: line.id) }
@@ -207,7 +253,7 @@ private struct FilterTag: View {
 }
 
 /// Something the mail offers to look for: on once it is in the line.
-private struct FilterChip: View {
+struct FilterChip: View {
     let title: Text
     let isOn: Bool
     let action: () -> Void

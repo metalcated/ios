@@ -187,6 +187,23 @@ struct ComputerScanTests {
         #expect(app.alert == nil)
     }
 
+    @Test func googlesCalendarsLeftThereAreToldApartFromAccountsThatStay() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail])
+        engine.state.withLock { state in
+            state.computers = [Self.mac]
+            state.fromComputers = { _ in
+                [FromComputer(
+                    computer: Self.mac, added: [], missing: ["old@outlook.com"],
+                    signIns: PhoneSignIns(accounts: [], calendars: [], calendarsToSignIn: [], calendarsLeftOut: ["ben@gmail.com"])
+                )]
+            }
+        }
+        #expect(await app(engine).askComputers() == """
+        Google’s calendars need an app password here. Add those of ben@gmail.com in Calendar, under Calendars. \
+        This version of Nimbra has no way to sign in to old@outlook.com, so it stayed on the computer.
+        """)
+    }
+
     @Test func theComputersAreAskedWhileTheAppIsInFrontAndOnlyWhenThereAreAny() async {
         let engine = FakeEngine(accounts: [Fixture.gmail])
         let app = await app(engine)

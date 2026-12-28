@@ -39,13 +39,54 @@ struct FiltersTests {
         let app = await started(engine())
         let form = try #require(app.filterForm(nil, in: "g1"))
         #expect(form.match.lines.map(\.kind) == [.from])
-        #expect(form.query.isEmpty)
+        #expect(form.kept.isEmpty)
         // Not another empty From; each other kind, and From again once this one has a value.
-        #expect(form.addable == [.to, .subject, .words, .without, .attachment])
+        #expect(form.addable() == [.to, .cc, .recipient, .subject, .body, .text, .file, .attachment, .words])
+        #expect(form.addable(isException: true) == FilterMatch.Kind.allCases)
         form.match.lines[0].typed = "ana"
-        form.add(.without)
+        form.add(.words, isException: true)
         form.add(.attachment)
-        #expect(form.addable == [.from, .to, .subject, .words])
+        #expect(form.addable() == FilterMatch.Kind.allCases.filter { $0 != .attachment })
+        #expect(form.addable(isException: true) == FilterMatch.Kind.allCases.filter { $0 != .attachment && $0 != .words })
+    }
+
+    @Test func whatIsWrittenHoldsItsSheetOpen() async throws {
+        let app = await started(engine())
+        let new = try #require(app.filterForm(nil, in: "g1"))
+        // An empty line is nothing to lose.
+        let body = new.add(.body)
+        #expect(!new.isChanged)
+        let index = try #require(new.match.lines.firstIndex { $0.id == body })
+        new.match.lines[index].typed = "x"
+        #expect(new.isChanged)
+        new.match.lines[index].typed = ""
+        #expect(!new.isChanged)
+        new.stars = true
+        #expect(new.isChanged)
+
+        let kept = try #require(app.filterForm("f1", in: "g1"))
+        #expect(!kept.isChanged)
+        kept.compare(kept.match.lines[0].id, .pattern)
+        #expect(kept.isChanged)
+    }
+
+    @Test func theOnlyValueIsWrittenOnWhenItBecomesAPattern() async throws {
+        let app = await started(engine())
+        let form = try form(app, "subject:invoice")
+        let line = form.match.lines[0].id
+        form.compare(line, .starts)
+        #expect(form.match.lines[0].values == ["invoice"])
+        form.compare(line, .pattern)
+        #expect(form.match.lines[0].values.isEmpty && form.match.lines[0].typed == "invoice")
+        form.match.lines[0].typed = #"invoice #\d+"#
+        #expect(form.kept.rule?.when == [RuleCondition(field: .subject, how: .pattern, values: [#"invoice #\d+"#])])
+        form.match.lines[0].keep()
+        form.compare(line, .has)
+        #expect(form.match.lines[0].typed == #"invoice #\d+"#)
+        // Of several, none is picked to write on.
+        form.match = FilterMatch(query: "subject:a OR subject:b")
+        form.compare(form.match.lines[0].id, .pattern)
+        #expect(form.match.lines[0].values == ["a", "b"])
     }
 
     @Test func aFilterMadeFromAMailLooksForItsSenderAndNotTheUser() async throws {
@@ -56,12 +97,13 @@ struct FiltersTests {
             Message(from: ben, to: [me], date: .now, body: "x"), Message(from: me, to: [ben], date: .now, body: "y"),
         ])
         let form = try #require(app.filterForm(like: id))
-        #expect(form.query == "from:ben@example.com")
+        #expect(form.kept.query == "from:ben@example.com")
+        #expect(form.row == "t")
         #expect(form.match.lines.map(\.kind) == [.from, .subject])
         #expect(form.subject.words == ["Your", "order"])
         form.toggleDomain(in: form.match.lines[0].id)
         form.tapWord(1, in: form.match.lines[1].id)
-        #expect(form.query == "from:@example.com subject:order")
+        #expect(form.kept.query == "from:@example.com subject:order")
         #expect(form.hasDomain(form.match.lines[0]))
         #expect(form.domain == "example.com")
         form.toggleDomain(in: form.match.lines[0].id)
@@ -74,6 +116,61 @@ struct FiltersTests {
         #expect(app.filterForm(like: id) == nil)
     }
 
+    @Test func whatTheEngineOffersForAMailIsPutInAndOut() async throws {
+        let engine = engine()
+        func offer(_ offer: RuleOffer, _ field: RuleField, _ how: RuleHow, _ value: String) -> SuggestedCondition {
+            SuggestedCondition(offer: offer, condition: RuleCondition(field: field, how: how, values: [value]))
+        }
+        let alike = offer(.subjectLike, .subject, .pattern, #"order \d+"#), sentTo = offer(.sentTo, .recipient, .is, "ana+shop@gmail.com")
+        engine.state.withLock { $0.suggested = [offer(.sender, .from, .is, "ben@example.com"), offer(.domain, .from, .at, "example.com"), offer(.subject, .subject, .is, "order 1"), alike, sentTo] }
+        let app = await started(engine)
+        let id = MailThread.ID(account: "g1", thread: "t")
+        app.opened[id] = MailThread(id: id, subject: "order 1", messages: [Message(from: Person(name: "Ben", email: "ben@example.com"), to: [], date: .now, body: "x")])
+        let form = try #require(app.filterForm(like: id))
+        await app.loadOffers(form)
+        #expect(form.offers == [alike, sentTo])
+        #expect(engine.calls.contains("suggest g1 t"))
+        #expect(!form.takes(alike))
+        // In the empty line for the subject, and out of it again: it stays for the words.
+        form.toggle(alike)
+        #expect(form.takes(alike))
+        #expect(form.match.lines.map(\.kind) == [.from, .subject])
+        #expect(!form.isSuggested(form.match.lines[1]))
+        form.toggle(alike)
+        #expect(!form.takes(alike))
+        #expect(form.match.lines.map(\.kind) == [.from, .subject] && form.isSuggested(form.match.lines[1]))
+        // With no line of its kind, one that comes and goes.
+        form.toggle(sentTo)
+        #expect(form.kept.rule?.when.last == sentTo.condition)
+        form.toggle(sentTo)
+        #expect(form.kept.query == "from:ben@example.com")
+        #expect(form.match.lines.count == 2)
+    }
+
+    @Test func fromItsRowTheEngineSaysWhoElseWrote() async throws {
+        let engine = engine()
+        let app = await started(engine)
+        func listed(from address: String) -> Nimbra.MailThread.ID {
+            let thread = Nimbra.MailThread(row: Fixture.row("t1", from: address), account: "g1")
+            app.listings = [ListingKey(account: "g1", mailbox: .inbox): Listing(threads: [thread])]
+            return thread.id
+        }
+        var id = listed(from: "ben@example.com")
+        #expect(app.canFilterLike(id, in: .inbox) && app.canFilterLike(id, in: .sent) && !app.canFilterLike(id, in: .drafts))
+        #expect(await app.filterForm(likeRow: id)?.sender == "ben@example.com")
+        #expect(!engine.calls.contains { $0.hasPrefix("suggest") })
+        // The user wrote last.
+        id = listed(from: "ana@gmail.com")
+        #expect(app.canFilterLike(id, in: .inbox) && !app.canFilterLike(id, in: .sent))
+        engine.state.withLock { $0.suggested = [SuggestedCondition(offer: .sender, condition: RuleCondition(field: .from, how: .is, values: ["cleo@example.com"]))] }
+        #expect(await app.filterForm(likeRow: id)?.kept.query == "from:cleo@example.com")
+        engine.state.withLock { $0.suggested = [] }
+        let blank = try #require(await app.filterForm(likeRow: id))
+        #expect(blank.kept.isEmpty && !blank.isFromMail)
+        engine.fail("suggestConditions", with: .Offline)
+        #expect(await app.filterForm(likeRow: id) == nil)
+    }
+
     @Test func mailInASharedMailboxOffersNoFilter() async {
         let app = await started(engine([Fixture.microsoft]))
         app.sharedFolders["o1"] = SharedFolder.all(in: [
@@ -84,6 +181,7 @@ struct FiltersTests {
         #expect(app.filterForm(like: thread.id) != nil)
         app.listings = [ListingKey(account: "o1", mailbox: .label(id: "s-inbox")): Listing(threads: [thread])]
         #expect(app.filterSender(of: thread.id) == nil)
+        #expect(!app.canFilterLike(thread.id, in: .label(id: "s-inbox")))
         #expect(app.filterForm(like: thread.id) == nil)
     }
 
@@ -142,13 +240,61 @@ struct FiltersTests {
         engine.state.withLock { $0.filterProblem = .tooMany }
         await app.countMatches(form)
         #expect(form.count == 17)
-        engine.fail("countFilterMatches", with: .Offline)
+        engine.fail("filterMatches", with: .Offline)
         await app.countMatches(form)
         #expect(form.count == nil && !form.isCounting)
         #expect(app.alert == nil)
-        form.match = FilterMatch(query: String(repeating: "é", count: 260))
+        engine.state.withLock { $0.filterProblem = .tooLong }
         await app.countMatches(form)
         #expect(form.count == nil && !form.isCounting)
+        form.match = FilterMatch()
+        let before = engine.calls.count
+        await app.countMatches(form)
+        #expect(form.count == nil && !form.isCounting)
+        #expect(engine.calls.count == before)
+    }
+
+    @Test func aPatternThatCannotBeReadIsSaidUntilItChanges() async throws {
+        let engine = engine()
+        engine.state.withLock { $0.filterProblem = .badPattern(pattern: "(a", why: "it is not closed") }
+        let app = await started(engine)
+        app.clock.sleep = { _ in }
+        let form = try form(app)
+        form.match.lines = [.init(kind: .subject, typed: "(a", how: .pattern)]
+        await app.countMatches(form)
+        #expect(form.badPattern?.pattern == "(a" && form.badPattern?.why == "it is not closed")
+        #expect(form.count == nil && !form.isCounting)
+        #expect(await app.save(form) == nil)
+        #expect(form.refusal == .badPattern)
+        form.match.lines[0].typed = "(a)"
+        #expect(form.badPattern == nil && form.refusal == nil)
+    }
+
+    @Test func aFilterIsTriedOnTheMailItIsMadeFrom() async throws {
+        let engine = engine()
+        engine.state.withLock { state in
+            state.matching = ["from:ben@example.com": 0]
+            state.countsAll = false
+            state.fits = true
+        }
+        let app = await started(engine)
+        app.clock.sleep = { _ in }
+        let id = MailThread.ID(account: "g1", thread: "t")
+        app.opened[id] = MailThread(id: id, subject: "x", messages: [Message(from: Person(name: "Ben", email: "ben@example.com"), to: [], date: .now, body: "x")])
+        let form = try #require(app.filterForm(like: id))
+        await app.countMatches(form)
+        #expect(form.fits == true)
+        #expect(engine.calls.contains("tryFilter g1 t"))
+        // None of the newest matches, but there may be more: it can still be done to them.
+        #expect(form.count == 0 && form.offersExisting)
+        // Not known: nothing is said, and the count is there all the same.
+        engine.fail("filterMatchesMessage", with: .Offline)
+        await app.countMatches(form)
+        #expect(form.fits == nil && form.count == 0)
+        // One not made from a mail is not tried on any.
+        let calls = engine.calls.count { $0.hasPrefix("tryFilter") }
+        await app.countMatches(try self.form(app))
+        #expect(engine.calls.count { $0.hasPrefix("tryFilter") } == calls)
     }
 
     // MARK: Saving
@@ -176,7 +322,7 @@ struct FiltersTests {
 
     @Test(arguments: [
         (FilterProblem.notASearch, FilterForm.Refusal.needsMatch), (.matchesEverything, .needsMatch), (.onlyGmailKnows, .cannotUse),
-        (.noAction, .needsAction), (.tooMany, .tooMany),
+        (.noAction, .needsAction), (.tooMany, .tooMany), (.tooLong, .cannotUse), (.badPattern(pattern: "(", why: "it is not closed"), .badPattern),
     ])
     func aRefusalSaysWhyAndGoesAtTheNextChange(_ problem: FilterProblem, _ refusal: FilterForm.Refusal) async throws {
         let engine = engine()
@@ -192,13 +338,12 @@ struct FiltersTests {
         #expect(form.refusal == nil)
     }
 
-    @Test func aSearchTooLongOrAFailureKeepsThePage() async throws {
+    @Test func aSearchTooLongIsKeptAsARuleAndAFailureKeepsThePage() async throws {
         let engine = engine()
         let app = await started(engine)
         // In bytes, as the engine measures it.
         let long = try form(app, String(repeating: "é", count: 251))
-        #expect(await app.save(long) == nil)
-        #expect(long.refusal == .cannotUse)
+        #expect(await app.save(long)?.rule?.when.first?.values == [String(repeating: "é", count: 251)])
         engine.fail("saveFilter", with: .Failed(message: "disk"))
         let form = try form(app)
         #expect(await app.save(form) == nil)
@@ -247,7 +392,7 @@ struct FiltersTests {
         #expect(app.toast?.text.hasPrefix("It could not be applied") == true)
         #expect(app.filters["g1"]?.last?.id == kept.id)
         // Nothing there to do it to: not asked.
-        form.count = 0
+        form.found = FilterMatches(rows: [], count: 0, all: true)
         await app.finishSaving(kept, from: form)
         #expect(engine.calls.count { $0.hasPrefix("applyFilter") } == 1)
     }
@@ -427,18 +572,36 @@ struct FiltersTests {
         let engine = SampleEngine()
         let work = SampleData.work.id
         #expect(try engine.filters(accountId: work).count == 2)
-        #expect(try engine.countFilterMatches(accountId: work, query: "from:northwind.studio subject:launch") > 0)
-        #expect(try engine.countFilterMatches(accountId: work, query: "from:nobody.example.com") == 0)
-        let one = try engine.countFilterMatches(accountId: work, query: "from:linear.app")
-        #expect(try engine.countFilterMatches(accountId: work, query: "from:linear.app OR from:stripe.com") > one)
-        #expect(try engine.countFilterMatches(accountId: work, query: "from:linear.app -issues") == 0)
-        func problem(_ query: String, star: Bool = true) throws -> FilterProblem? {
-            try engine.filterProblem(accountId: work, filter: MailFilter(id: "", query: query, star: star))
+        func count(_ query: String, _ rule: MailRule? = nil) throws -> UInt32 {
+            try engine.filterMatches(accountId: work, filter: MailFilter(id: "", query: query, rule: rule, star: true), limit: 1).count
+        }
+        #expect(try count("from:northwind.studio subject:launch") > 0)
+        #expect(try count("from:nobody.example.com") == 0)
+        let one = try count("from:linear.app")
+        #expect(try count("from:linear.app OR from:stripe.com") > one)
+        #expect(try count("from:linear.app -issues") == 0)
+        #expect(try count("from:linear.app OR subject:launch") > one)
+        #expect(try count("from:linear.app -from:linear.app") == 0)
+        func condition(_ field: RuleField, _ how: RuleHow, _ value: String) -> RuleCondition { RuleCondition(field: field, how: how, values: [value]) }
+        #expect(try count("", MailRule(when: [condition(.from, .at, "linear.app")])) == one)
+        #expect(try count("", MailRule(when: [condition(.from, .at, "near.app")])) == 0)
+        #expect(try count("", MailRule(when: [condition(.subject, .pattern, "^.*l[aeiou]unch")], unless: [condition(.from, .at, "linear.app")])) > 0)
+        #expect(try count("", MailRule(when: [condition(.from, .is, "linear")])) <= one)
+        // It says so of each mail it catches, and offers what makes one like it.
+        let caught = try engine.filterMatches(accountId: work, filter: MailFilter(id: "", query: "from:linear.app", star: true), limit: 1)
+        let row = try #require(caught.rows.first)
+        #expect(try engine.filterMatchesMessage(accountId: work, rowId: row.id, filter: MailFilter(id: "", query: "from:linear.app")) == true)
+        #expect(try engine.filterMatchesMessage(accountId: work, rowId: row.id, filter: MailFilter(id: "", query: "from:stripe.com")) == false)
+        #expect(try engine.suggestConditions(accountId: work, rowId: row.id).first?.condition.values == [SampleData.linear.email])
+        func problem(_ query: String, _ rule: MailRule? = nil, star: Bool = true) throws -> FilterProblem? {
+            try engine.filterProblem(accountId: work, filter: MailFilter(id: "", query: query, rule: rule, star: star))
         }
         #expect(try problem("") == .notASearch)
         #expect(try problem("category:promotions") == .onlyGmailKnows)
         #expect(try problem("-ad newer_than:7d") == .matchesEverything)
         #expect(try problem("from:ana", star: false) == .noAction)
         #expect(try problem("from:ana") == nil)
+        #expect(try problem("", MailRule(when: [condition(.subject, .pattern, "(a")])) == .badPattern(pattern: "(a", why: "it is not closed"))
+        #expect(try problem("", MailRule(when: [], unless: [condition(.body, .has, "a")])) == .matchesEverything)
     }
 }

@@ -57,7 +57,12 @@ struct CalendarView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .background(Color.bgList.ignoresSafeArea())
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width = $0 }
-        .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+        // Without the keyboard: its height in the room under the list laid the list out without end.
+        .background {
+            Color.clear
+                .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.bottom } action: { bottomInset = $0 }
+                .ignoresSafeArea(.keyboard, edges: .bottom)
+        }
         .task(id: scenePhase == .active) {
             guard scenePhase == .active else { return }
             await app.calendarShown()

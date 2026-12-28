@@ -47,7 +47,33 @@ extension AppModel {
     func filterForm(like id: MailThread.ID) -> FilterForm? {
         guard let account = account(id.account), let sender = filterSender(of: id) else { return nil }
         let subject = thread(id)?.subject ?? ""
-        return FilterForm(account: account, sender: sender, subject: subject == "(no subject)" ? "" : subject)
+        return FilterForm(account: account, sender: sender, subject: subject == "(no subject)" ? "" : subject, row: id.thread)
+    }
+
+    /// Whether a row of a mailbox offers a filter for mail like it: not one with only the
+    /// user's own words in it.
+    func canFilterLike(_ id: MailThread.ID, in mailbox: Mailbox) -> Bool {
+        !isInSharedMailbox(id) && mailbox != .drafts && (mailbox != .sent || filterSender(of: id) != nil)
+    }
+
+    /// The same from its row, where only the user's own message may be known of the thread: the
+    /// engine then says who else wrote, and a filter for no one in particular is made when no
+    /// one did. Network then.
+    func filterForm(likeRow id: MailThread.ID) async -> FilterForm? {
+        if let form = filterForm(like: id) { return form }
+        guard let account = account(id.account), let thread = thread(id),
+              let offered = await engine(for: id.account, report: true, work: { try $0.suggestConditions(accountId: id.account, rowId: id.thread) })
+        else { return nil }
+        guard let sender = offered.first(where: { $0.offer == .sender })?.condition.values.first else { return FilterForm(account: account) }
+        return FilterForm(account: account, sender: sender, subject: thread.subject == "(no subject)" ? "" : thread.subject, row: id.thread)
+    }
+
+    /// What else the engine offers for mail like the one the form is made from. Disk, or
+    /// network when the message is not kept.
+    func loadOffers(_ form: FilterForm) async {
+        guard let row = form.row, form.offers.isEmpty else { return }
+        let account = form.account
+        if let offered = await engine(for: account, work: { try $0.suggestConditions(accountId: account, rowId: row) }) { form.offer(offered) }
     }
 
     /// The page of one of the account's filters, or of a new one (nil).
@@ -73,42 +99,45 @@ extension AppModel {
     /// How long a change waits before it is counted.
     nonisolated static let filterCountWait: Duration = .milliseconds(400)
 
-    /// Counts the mail the form's search catches now, once it stays the same a moment.
-    /// Nothing is said for a search a filter cannot use, nor when it fails. Network.
+    /// Finds the mail the form catches now, once it stays the same a moment, and whether it
+    /// matches the one it is made from. Nothing is said for what a filter cannot look for, but
+    /// what is wrong with a pattern, nor when it fails. Network.
     func countMatches(_ form: FilterForm) async {
-        let (query, account) = (form.query, form.account)
-        form.count = nil
-        guard !query.isEmpty, query.utf8.count <= FilterMatch.longest else {
+        let (kept, account, row) = (form.kept, form.account, form.row)
+        form.found = nil
+        form.fits = nil
+        guard !kept.isEmpty else {
             form.isCounting = false
             return
         }
         form.isCounting = true
         try? await clock.sleep(Self.filterCountWait)
-        guard !Task.isCancelled, form.query == query else { return }
-        // With something to do, so only the search can be refused.
-        let asked = MailFilter(id: form.original?.id ?? "", query: query, markRead: true)
-        let counted = await engine(for: account) { engine -> UInt32? in
-            switch try engine.filterProblem(accountId: account, filter: asked) {
-            case .notASearch, .onlyGmailKnows, .matchesEverything: nil
-            default: try engine.countFilterMatches(accountId: account, query: query)
-            }
+        func isStill() -> Bool { form.kept == kept && !Task.isCancelled }
+        guard isStill() else { return }
+        // With something to do, so only what it looks for can be refused.
+        let asked = MailFilter(id: form.original?.id ?? "", query: kept.query, rule: kept.rule, markRead: true)
+        let judged = await engine(for: account) { engine -> (problem: FilterProblem?, fits: Bool?) in
+            let problem = try engine.filterProblem(accountId: account, filter: asked)
+            guard problem?.isAboutMatch != true, let row else { return (problem, nil) }
+            return (problem, try? engine.filterMatchesMessage(accountId: account, rowId: row, filter: asked))
         }
-        guard form.query == query, !Task.isCancelled else { return }
+        guard isStill() else { return }
+        if case .badPattern(let pattern, let why) = judged?.problem { form.badPattern = (pattern, why) }
+        guard let judged, judged.problem?.isAboutMatch != true else {
+            form.isCounting = false
+            return
+        }
+        form.fits = judged.fits
+        let found = await engine(for: account) { try $0.filterMatches(accountId: account, filter: asked, limit: FilterForm.mostListed) }
+        guard isStill() else { return }
         form.isCounting = false
-        form.count = accounts.contains { $0.id == account } ? counted?.map(Int.init) : nil
+        form.found = accounts.contains { $0.id == account } ? found : nil
     }
 
-    /// The newest mail a search catches, a message a row, without the user's own; and whether
-    /// that is all of it. Nil when it could not be read. Network.
-    func caught(by query: String, in account: Account.ID) async -> (messages: [MailThread], isAll: Bool)? {
-        guard let page = await engine(for: account, work: { try $0.searchMessages(accountId: account, query: query, page: nil, limit: 50) }) else { return nil }
-        reached(account)
+    /// The rows of the mail a filter catches, a message each, the newest first.
+    func caught(_ found: FilterMatches, in account: Account.ID) -> [MailThread] {
         let names = labelNames(account)
-        let messages = page.threads
-            .map { MailThread(row: $0, account: account, labelNames: names) }
-            .filter { !isOwnAddress($0.sender?.email ?? "") }
-            .sorted { $0.date > $1.date }
-        return (messages, page.nextPage == nil)
+        return found.rows.map { MailThread(row: $0, account: account, labelNames: names) }.sorted { $0.date > $1.date }
     }
 
     // MARK: Saving
@@ -122,15 +151,12 @@ extension AppModel {
         let account = form.account
         let filter = form.filter(known: filterPlaces(account))
         form.refusal = nil
-        guard filter.query.utf8.count <= FilterMatch.longest else {
-            form.refusal = .cannotUse
-            return nil
-        }
         let done = await engine(for: account) { engine -> (FilterProblem?, MailFilter?) in
             if let problem = try engine.filterProblem(accountId: account, filter: filter) { return (problem, nil) }
             return (nil, try engine.saveFilter(accountId: account, filter: filter))
         }
         guard let kept = done?.1 else {
+            if case .badPattern(let pattern, let why) = done?.0 { form.badPattern = (pattern, why) }
             form.refusal = done?.0.map(FilterForm.Refusal.init) ?? .notSaved
             return nil
         }
@@ -271,3 +297,13 @@ extension AppModel {
 }
 
 nonisolated extension MailFilter: @retroactive Identifiable {}
+
+nonisolated private extension FilterProblem {
+    /// It is what the filter looks for that cannot be used, not what it does.
+    var isAboutMatch: Bool {
+        switch self {
+        case .notASearch, .onlyGmailKnows, .matchesEverything, .badPattern, .tooLong: true
+        case .noAction, .tooMany: false
+        }
+    }
+}

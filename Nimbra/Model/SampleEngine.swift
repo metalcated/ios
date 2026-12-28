@@ -471,12 +471,16 @@ nonisolated final class SampleEngine: MailEngine {
     /// or text, `from:`, `to:`, `subject:`, `with:` an address, OR, `-` and `has:attachment`.
     /// Sent and Done are searched too, Trash and Spam only with `in:anywhere`.
     func search(accountId: String, query: String, page: String?, limit: UInt32) throws -> ThreadPage {
-        let search = FilterMatch(query: query)
+        ThreadPage(threads: try conversations(FilterMatch(query: query), in: accountId), nextPage: nil)
+    }
+
+    /// The conversations that match, newest first.
+    func conversations(_ search: FilterMatch, in accountId: String) throws -> [NimbraCore.ThreadRow] {
         // `in:anywhere` (core 0.1.65): Trash and Spam too.
         let anywhere = search.lines.contains { $0.values.contains { $0.lowercased() == "in:anywhere" } }
         let isEmpty = search.lines.allSatisfy { $0.values.allSatisfy { $0.lowercased() == "in:anywhere" } && $0.kind != .attachment }
         let me = SampleData.accounts.first { $0.id == accountId }?.email.lowercased()
-        let rows = state.withLock { state in
+        return state.withLock { state in
             let inboxes = state.items.map { (thread: $0.thread, category: $0.category, filedIn: Mailbox?.none) }
             let filed = state.filed
                 .filter { $0.mailbox != .drafts && (anywhere || ($0.mailbox != .trash && $0.mailbox != .spam)) }
@@ -488,20 +492,20 @@ nonisolated final class SampleEngine: MailEngine {
                 let row = [thread.sender].compactMap(\.self)
                 let on = thread.messages.isEmpty ? row : thread.messages.flatMap { [$0.from] + $0.to + $0.cc }
                 let from = thread.messages.isEmpty ? (found.filedIn == .sent ? [] : row) : thread.messages.map(\.from)
-                let to = thread.messages.isEmpty ? (found.filedIn == .sent ? row : []) : thread.messages.flatMap { $0.to + $0.cc }
+                let to = thread.messages.isEmpty ? (found.filedIn == .sent ? row : []) : thread.messages.flatMap(\.to)
                 let text = ([thread.subject, thread.snippet, thread.sender?.name ?? "", thread.sender?.email ?? ""]
                     + thread.messages.flatMap { [$0.from.name, $0.from.email, $0.body] })
                     .joined(separator: " ")
                 return Self.matches(search, Searched(
-                    from: from.map { "\($0.name) \($0.email)" }, to: to.map { "\($0.name) \($0.email)" },
-                    everyone: Set(on.map { $0.email.lowercased() } + (me.map { [$0] } ?? [])), subject: thread.subject, text: text,
-                    hasFiles: thread.messages.contains { !$0.attachments.isEmpty }, isUnread: thread.isUnread, isStarred: thread.isStarred
+                    from: from.flatMap(Self.said), to: to.flatMap(Self.said), cc: thread.messages.flatMap(\.cc).flatMap(Self.said),
+                    everyone: Set(on.map { $0.email.lowercased() } + (me.map { [$0] } ?? [])), subject: thread.subject,
+                    body: ([thread.snippet] + thread.messages.map(\.body)).joined(separator: "\n"), text: text,
+                    files: thread.messages.flatMap(\.attachments).map(\.name), isUnread: thread.isUnread, isStarred: thread.isStarred
                 ))
             }
             .sorted { $0.thread.date > $1.thread.date }
             .map { Self.row(SampleData.Item(thread: $0.thread, category: $0.category), filedIn: $0.filedIn) }
         }
-        return ThreadPage(threads: rows, nextPage: nil)
     }
 
     // MARK: Mailboxes · labels, blocking, All inboxes

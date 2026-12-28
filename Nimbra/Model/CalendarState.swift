@@ -36,8 +36,8 @@ nonisolated struct CalendarState: Sendable {
     /// their own in this build.
     var logins: [CalendarMailLogin] = []
     var providers: [CalendarProvider] = []
-    /// The Microsoft accounts that signed in for their mail alone: their calendars are offered,
-    /// until they are here or not wanted.
+    /// The accounts whose mail is here without their calendars, at Microsoft or at Google with an
+    /// app password: those are offered, until they are here or not wanted.
     var offers: [CalendarMailLogin] = []
     /// Something asked for the calendar to be in front (a reminder tapped, an invitation's
     /// event): the layout on screen shows it and takes this back.
@@ -90,9 +90,13 @@ nonisolated enum AddWay: Hashable, Sendable {
     case mailAccount(id: String, email: String)
     /// Microsoft's or Google's own page; `source` signs in to one that is here again, as `hint`.
     case provider(CalendarProvider, source: String? = nil, hint: String? = nil)
+    /// A Google account by its address and an app password, where this build has no sign-in on
+    /// Google's page.
+    case google(user: String = "")
     /// Any CalDAV server, by address and password.
     case account
-    case link
+    /// A calendar by link; `ofGoogle`, the secret one Google has for each.
+    case link(ofGoogle: Bool = false)
     case device
     /// The server, the user and the password of one that is here, changed.
     case edit(source: String, server: String, user: String)

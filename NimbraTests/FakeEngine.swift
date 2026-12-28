@@ -143,9 +143,13 @@ nonisolated final class FakeEngine: MailEngine {
         var filters: [String: [MailFilter]] = [:]
         /// What `filterProblem` answers.
         var filterProblem: FilterProblem?
-        /// How much mail each search catches (others: none), what `applyFilter` changes, and
-        /// what each account's sweep does.
+        /// How much mail each search catches (others: none) and whether that is all of it, what
+        /// `applyFilter` changes, and what each account's sweep does.
         var matching: [String: UInt32] = [:]
+        var countsAll = true
+        /// Whether a filter catches the mail it is made from, and what is offered for it.
+        var fits: Bool?
+        var suggested: [SuggestedCondition] = []
         var applied: UInt32 = 0
         var swept: [String: UInt32] = [:]
         var allInboxes: [NimbraCore.ThreadRow] = []

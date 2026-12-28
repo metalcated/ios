@@ -32,10 +32,10 @@ nonisolated enum SettingsRoute: Hashable {
     case spaces
     /// The computers accounts come from.
     case computers
-    /// The accounts' filters, one of them or a new one (nil), and the mail a search catches.
+    /// The accounts' filters, one of them or a new one (nil), and the mail one catches.
     case filters
     case filter(Account.ID, MailFilter.ID?)
-    case caughtMail(Account.ID, query: String, count: Int)
+    case caughtMail(Account.ID, FilterMatches)
     case blockedSenders
     case appearance
     case profilePictures

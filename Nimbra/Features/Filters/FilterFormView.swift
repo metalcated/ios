@@ -2,17 +2,15 @@ import Accessibility
 import NimbraCore
 import SwiftUI
 
-/// A filter's page: what new mail must match, line by line, how much mail that catches now,
-/// what is done to it, and the button that saves it. The same for a new filter, one made from
-/// a mail and one being changed (`FilterForm`).
+/// A filter's page: what new mail must match, line by line, what leaves it alone, how much
+/// mail that catches now, what is done to it, and the button that saves it. The same for a new
+/// filter, one made from a mail and one being changed (`FilterForm`).
 struct FilterFormView: View {
     @Bindable var form: FilterForm
     @Environment(AppModel.self) private var app
     @Environment(\.dismiss) private var dismiss
     /// The line being typed in.
     @State private var focused: FilterMatch.Line.ID?
-    /// From a mail, the other kinds of lines wait behind More.
-    @State private var showsMore = false
     @State private var isPicking = false
     /// How many times saving was refused: each one is said and scrolled to, the same or not.
     @State private var refusals = 0
@@ -24,7 +22,14 @@ struct FilterFormView: View {
                     SectionHeader("When new mail matches")
                         .textCase(.uppercase)
                         .id(Part.match)
-                    if !form.match.lines.isEmpty { lines }
+                    if form.match.wanted.count > 1 { anyOrAll }
+                    lines(form.match.wanted)
+                    offers
+                    if !form.match.exceptions.isEmpty {
+                        SectionHeader("Except if")
+                            .textCase(.uppercase)
+                        lines(form.match.exceptions)
+                    }
                     pills
                     refusal(in: .match)
                     count
@@ -46,13 +51,21 @@ struct FilterFormView: View {
                 AccessibilityNotification.Announcement(refusal.text).post()
                 withAnimation(.smooth(duration: 0.3)) { scroll.scrollTo(Part(refusal), anchor: .top) }
             }
+            // Over an iPad's keyboard there is room for a line: what is wrong with the pattern
+            // being written comes in sight, once it is there.
+            .onChange(of: form.badPattern?.pattern) {
+                guard form.badPattern != nil, let focused else { return }
+                Task { withAnimation(.smooth(duration: 0.3)) { scroll.scrollTo(FilterLineView.Problem(line: focused)) } }
+            }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { foot }
         .background(Color.surfaceRaised)
         .animation(.smooth(duration: 0.25), value: form.match.lines.map(\.id))
         .animation(.smooth(duration: 0.25), value: form.refusal)
         .animation(.smooth(duration: 0.25), value: form.count)
-        .animation(.smooth(duration: 0.25), value: showsMore)
+        .animation(.smooth(duration: 0.25), value: form.fits)
+        .animation(.smooth(duration: 0.25), value: form.badPattern?.why)
+        .animation(.smooth(duration: 0.25), value: form.offers)
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -60,11 +73,15 @@ struct FilterFormView: View {
                 NavTitle(title: title, subtitle: app.accounts.count > 1 ? app.account(form.account).map { Text(verbatim: $0.name) } : nil)
             }
         }
-        .task(id: form.query) { await app.countMatches(form) }
+        .task(id: form.kept) { await app.countMatches(form) }
+        .task { await app.loadOffers(form) }
         .onAppear {
-            if form.isNew, !form.isFromMail, form.query.isEmpty { focused = form.match.lines.first?.id }
+            if form.isNew, !form.isFromMail, form.kept.isEmpty { focused = form.match.lines.first?.id }
         }
         .sheet(isPresented: $isPicking) { FilterPlacesSheet(form: form) }
+        // Of the sheet it is in, its own or Settings: what is written is not lost to a pull or
+        // a tap beside it.
+        .interactiveDismissDisabled(form.isChanged)
         // Its account was removed or turned off meanwhile.
         .onChange(of: app.accounts.contains { $0.id == form.account }) { _, isThere in
             if !isThere { dismiss() }
@@ -75,66 +92,120 @@ struct FilterFormView: View {
 
     // MARK: What it looks for
 
-    private var lines: some View {
-        GroupCard {
-            ForEach($form.match.lines) { $line in
-                FilterLineView(
-                    form: form, line: $line, isFirst: line.id == form.match.lines.first?.id,
-                    isFocused: Binding { focused == line.id } set: { isOn in
-                        if isOn { focused = line.id } else if focused == line.id { focused = nil }
-                    }
-                )
+    private var anyOrAll: some View {
+        Picker(selection: $form.match.any) {
+            Text("All of these", comment: "A filter's page: every condition must match.").tag(false)
+            Text("Any of these", comment: "A filter's page: one condition is enough.").tag(true)
+        } label: {
+            EmptyView()
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .padding(.bottom, 2)
+    }
+
+    @ViewBuilder
+    private func lines(_ lines: [FilterMatch.Line]) -> some View {
+        if !lines.isEmpty {
+            GroupCard {
+                ForEach(lines) { line in
+                    FilterLineView(
+                        form: form, line: binding(line), isFirst: line.id == lines.first?.id,
+                        isFocused: Binding { focused == line.id } set: { isOn in
+                            if isOn { focused = line.id } else if focused == line.id { focused = nil }
+                        }
+                    )
+                }
             }
         }
     }
 
+    /// The line in the form, found by its id: one that was taken out stays as it was.
+    private func binding(_ line: FilterMatch.Line) -> Binding<FilterMatch.Line> {
+        Binding {
+            form.match.lines.first { $0.id == line.id } ?? line
+        } set: { new in
+            if let index = form.match.lines.firstIndex(where: { $0.id == line.id }) { form.match.lines[index] = new }
+        }
+    }
+
+    /// What else the engine offers for mail like the one it is made from: a tag before its
+    /// subject, subjects like it, the address it came to.
     @ViewBuilder
+    private var offers: some View {
+        if !form.offers.isEmpty {
+            FlowLayout(spacing: 6, lineSpacing: 6) {
+                ForEach(form.offers, id: \.self) { offered in
+                    FilterChip(title: title(of: offered), isOn: form.takes(offered)) { form.toggle(offered) }
+                }
+                Color.clear.frame(width: 0, height: 0)
+            }
+            .padding(.top, 2)
+        }
+    }
+
+    private func title(of offered: SuggestedCondition) -> Text {
+        let value = offered.condition.values.first ?? ""
+        return switch offered.offer {
+        case .subjectLike: Text("Subjects like this one", comment: "A filter made from a mail: a chip that matches its subject with any other numbers in it.")
+        case .sentTo: Text("Sent to \(value)", comment: "A filter made from a mail: a chip that matches the user's address it came to.")
+        default: Text(verbatim: value)
+        }
+    }
+
+    /// Adds what mail must match, or what leaves it alone: each lists what a line can look at.
     private var pills: some View {
         FlowLayout(spacing: 8, lineSpacing: 8) {
-            if form.isFromMail, !showsMore {
-                FilterAddPill(title: Text("More")) { showsMore = true }
-            } else {
-                ForEach(form.addable, id: \.self) { kind in
-                    FilterAddPill(title: Text(verbatim: kind.name)) {
-                        let line = form.add(kind)
-                        if kind != .attachment { focused = line }
-                    }
-                }
-            }
+            FilterAddPill(title: Text("Add condition"), kinds: form.addable()) { add($0) }
+            FilterAddPill(title: Text("Add exception"), kinds: form.addable(isException: true)) { add($0, isException: true) }
             // The last of a flow takes the rest of its line.
             Color.clear.frame(width: 0, height: 0)
         }
         .padding(.top, 2)
     }
 
-    /// How much mail it catches now, which a tap lists.
+    private func add(_ kind: FilterMatch.Kind, isException: Bool = false) {
+        let line = form.add(kind, isException: isException)
+        if kind != .attachment { focused = line }
+    }
+
+    /// Whether it matches the mail it is made from, and how much mail it catches now, which a
+    /// tap lists.
     private var count: some View {
-        Group {
-            if form.isCounting {
-                ProgressView().controlSize(.small)
-            } else if let count = form.count {
-                if count == 0 {
-                    Text("No existing messages match")
-                        .foregroundStyle(Color.textTertiary)
-                } else {
-                    NavigationLink(value: SettingsRoute.caughtMail(form.account, query: form.query, count: count)) {
-                        HStack(spacing: 6) {
-                            count >= FilterForm.mostCounted
-                                ? Text("500 or more existing messages match")
-                                : Text("\(count) existing messages match", comment: "A filter's page: how much mail it catches now.")
-                            Icon(.next, size: 14)
+        VStack(alignment: .leading, spacing: 0) {
+            if let fits = form.fits {
+                Text(fits ? "Matches the email you started from" : "Doesn’t match the email you started from")
+                    .nimbraText(.subhead)
+                    .foregroundStyle(fits ? Color.textTertiary : Color.accentRose)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 8)
+            }
+            Group {
+                if form.isCounting {
+                    ProgressView().controlSize(.small)
+                } else if let found = form.found {
+                    if found.count == 0 {
+                        Text(found.all ? "No existing messages match" : "No match in the most recent mail")
+                            .foregroundStyle(Color.textTertiary)
+                    } else {
+                        NavigationLink(value: SettingsRoute.caughtMail(form.account, found)) {
+                            HStack(spacing: 6) {
+                                found.words
+                                Icon(.next, size: 14)
+                            }
+                            .multilineTextAlignment(.leading)
+                            .foregroundStyle(Color.accent)
+                            .frame(minHeight: 44)
+                            .contentShape(.rect)
                         }
-                        .multilineTextAlignment(.leading)
-                        .foregroundStyle(Color.accent)
-                        .frame(minHeight: 44)
-                        .contentShape(.rect)
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
                 }
             }
+            .nimbraText(.subheadMedium)
+            .frame(minHeight: 44)
         }
-        .nimbraText(.subheadMedium)
-        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 4)
     }
 
@@ -146,7 +217,7 @@ struct FilterFormView: View {
 
         init(_ refusal: FilterForm.Refusal) {
             self = switch refusal {
-            case .needsMatch, .cannotUse: .match
+            case .needsMatch, .cannotUse, .badPattern: .match
             case .needsAction: .action
             case .tooMany, .notSaved: .foot
             }
@@ -190,7 +261,7 @@ struct FilterFormView: View {
     }
 
     private var existing: Text {
-        if let count = form.count, count < FilterForm.mostCounted {
+        if let count = form.count, form.found?.all == true, count < FilterForm.mostCounted {
             return Text("Apply to \(count) existing messages", comment: "A filter's page: a switch.")
         }
         return Text("Apply to existing messages")
@@ -224,13 +295,18 @@ struct FilterFormView: View {
     }
 }
 
-/// Adds a line of a kind to a filter: a plus and its name.
+/// Adds a line to a filter: a plus and what it adds, which lists the kinds there are.
 private struct FilterAddPill: View {
     let title: Text
-    let action: () -> Void
+    let kinds: [FilterMatch.Kind]
+    let add: (FilterMatch.Kind) -> Void
 
     var body: some View {
-        Button(action: action) {
+        Menu {
+            ForEach(kinds, id: \.self) { kind in
+                Button { add(kind) } label: { Text(verbatim: kind.name) }
+            }
+        } label: {
             HStack(spacing: 6) {
                 Icon(.plus, size: 14)
                 title.nimbraText(.subhead)
@@ -243,6 +319,8 @@ private struct FilterAddPill: View {
             .overlay { Capsule().strokeBorder(Color.borderSubtle) }
             .contentShape(.capsule)
         }
+        // In the order they are written, wherever the menu opens.
+        .menuOrder(.fixed)
         .buttonStyle(.plain)
     }
 }

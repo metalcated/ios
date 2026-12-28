@@ -78,8 +78,8 @@ struct CalendarsPage: View {
     }
 }
 
-/// A Microsoft account whose mail is here without its calendars: Microsoft's page adds them, or
-/// they are not wanted.
+/// An account whose mail is here without its calendars: Microsoft's page adds them, or at Google
+/// the app password it has, or they are not wanted.
 struct OfferCard: View {
     let offer: CalendarMailLogin
     let add: () -> Void
@@ -94,13 +94,19 @@ struct OfferCard: View {
                 if isAdding {
                     NoticeRow(icon: .loader, iconColor: .accent, text: Text("Looking for the calendars"), spins: true)
                 } else {
-                    NoticeRow(icon: .calendar, iconColor: .accent, text: Text("Its mail is in Nimbra, but not its calendars. Microsoft asks you to allow them once."))
+                    NoticeRow(icon: .calendar, iconColor: .accent, text: why)
                     Button(action: add) { ListRow(Text("Add them"), icon: .plus, titleColor: .accent) }.buttonStyle(.plain)
                     Button { Task { await app.declineMailCalendars(offer) } } label: { ListRow(Text("No thanks"), icon: .x) }.buttonStyle(.plain)
                 }
             }
         }
         .multilineTextAlignment(.leading)
+    }
+
+    private var why: Text {
+        offer.provider == nil
+            ? Text("Its mail is in Nimbra, but not its calendars. The same app password opens them.")
+            : Text("Its mail is in Nimbra, but not its calendars. Microsoft asks you to allow them once.")
     }
 
     /// Microsoft's page was answered, and its calendars are looked for.
@@ -294,8 +300,12 @@ private struct AddRows: View {
                 ForEach(Array(providers.enumerated()), id: \.element) { index, provider in
                     row(.calendar, Text(provider.title), provider.about, divider: !logins.isEmpty || index > 0) { app.startAdding(.provider(provider)) }
                 }
-                row(.user, Text("Another account"), "iCloud, Fastmail, Nextcloud and any other CalDAV server", divider: !logins.isEmpty || !providers.isEmpty) { app.startAdding(.account) }
-                row(.link, Text("By link"), "A calendar someone shares, to read") { app.startAdding(.link) }
+                // With an app password, where this build has no sign-in on Google's page.
+                if !providers.contains(.google) {
+                    row(.calendar, Text(CalendarProvider.google.title), CalendarProvider.google.about, divider: !logins.isEmpty || !providers.isEmpty) { app.startAdding(.google()) }
+                }
+                row(.user, Text("Another account"), "iCloud, Fastmail, Nextcloud and any other CalDAV server") { app.startAdding(.account) }
+                row(.link, Text("By link"), "A calendar someone shares, to read") { app.startAdding(.link()) }
                 row(.house, Text("On this device"), "A calendar that is only here") { app.startAdding(.device) }
             }
         }

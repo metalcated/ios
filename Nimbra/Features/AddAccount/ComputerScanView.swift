@@ -353,8 +353,14 @@ private struct ComputerResult: View {
 
     @ViewBuilder
     private var calendars: some View {
-        let came = app.calendar.sources.filter { added.calendars.contains($0.id) || added.calendarsToSignIn.contains($0.id) }
-        if !came.isEmpty || !added.calendarsLeftOut.isEmpty {
+        // Google's that could not come are here once its mail took an app password.
+        let users = Dictionary(app.calendar.sources.compactMap { source -> (String, String)? in
+            if case .account(_, let user, _) = source.origin { (user.lowercased(), source.id) } else { nil }
+        }, uniquingKeysWith: { first, _ in first })
+        let google = added.calendarsLeftOut.compactMap { users[$0.lowercased()] }
+        let leftOut = added.calendarsLeftOut.filter { users[$0.lowercased()] == nil }
+        let came = app.calendar.sources.filter { (added.calendars + added.calendarsToSignIn + google).contains($0.id) }
+        if !came.isEmpty || !leftOut.isEmpty {
             SectionHeader("CALENDARS")
             GroupCard {
                 ForEach(Array(came.enumerated()), id: \.element.id) { index, source in
@@ -364,14 +370,16 @@ private struct ComputerResult: View {
                         icon: needs ? .key : .check, tint: needs ? .accentAmber : .accentMint, divider: index > 0
                     )
                 }
-                ForEach(Array(added.calendarsLeftOut.enumerated()), id: \.offset) { index, name in
+                ForEach(Array(leftOut.enumerated()), id: \.element) { index, name in
                     ScannedRow(
-                        title: name, detail: Text("Not added: Google’s calendars need a link here"),
-                        icon: .alert, tint: .accentAmber, divider: index > 0 || !came.isEmpty
+                        title: name, detail: Text("Google asks for an app password here"),
+                        icon: .key, tint: .accentAmber, divider: index > 0 || !came.isEmpty
                     )
                 }
             }
-            if !added.calendarsLeftOut.isEmpty { GroupFootnote(Text(verbatim: AppModel.needsLink(.google))) }
+            if !leftOut.isEmpty {
+                GroupFootnote("A Google account’s calendars come once you sign in to its mail here with an app password. You can also add them in Calendar, under Calendars.")
+            }
         }
     }
 

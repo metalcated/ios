@@ -233,8 +233,15 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func deleteFilter(accountId: String, filterId: String) throws
     /// Disk.
     func moveFilter(accountId: String, filterId: String, to: UInt32) throws
-    /// How many messages the account has now that a search catches, 500 at most. Network.
-    func countFilterMatches(accountId: String, query: String) throws -> UInt32
+    /// The messages the account has now that a filter catches: the newest, `limit` of them at
+    /// most, and how many there are, 500 at most. Network.
+    func filterMatches(accountId: String, filter: MailFilter, limit: UInt32) throws -> FilterMatches
+    /// Whether a filter catches one message, by its row or its conversation's (its newest that
+    /// the user did not write); nil when that cannot be told. Network when it is not kept.
+    func filterMatchesMessage(accountId: String, rowId: String, filter: MailFilter) throws -> Bool?
+    /// What a filter for mail like one could look for, from its row or its conversation's.
+    /// Network when it is not kept.
+    func suggestConditions(accountId: String, rowId: String) throws -> [SuggestedCondition]
     /// Does what a filter does to the mail it catches now: how many messages. Network.
     func applyFilter(accountId: String, filter: MailFilter) throws -> UInt32
     /// Filters what arrived while Nimbra was closed: how many messages. Network.
