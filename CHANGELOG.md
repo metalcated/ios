@@ -125,7 +125,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - **Plain sidebar transparency on iPad, with a slider.** The sidebar is your theme's color over what is behind it, and nothing else: no glass, blur or tint. Settings › Appearance › Sidebar opacity sets how much of the color covers it, from 10% to 100% (95% until you change it); at 100%, or with Sidebar transparency off, it is exactly your theme's color. A settings backup carries it. Reduce Transparency and Increase Contrast make it solid.
 
 ### Fixed
-- **Typing over the calendar’s month.** With the month showing, Nimbra stopped responding as soon as the keyboard opened for a new event or a calendar to add.
+- **Typing with the calendar open.** With the month showing on iPhone, Nimbra stopped responding as soon as the keyboard opened for a new event or a calendar to add. On an iPad on its side, it did when you hid the keyboard while searching the calendar.
 - **The Inbox is in the sidebar once.** On iPad, an account whose inbox has no categories had it twice.
 - **Adding an account stays open.** A tap beside its page on iPad, or a swipe down, no longer closes it and loses what you typed: its own Close button does. Adding a calendar is the same.
 - **A scheduled message never goes to someone you took out.** Removing a recipient from a scheduled message you have open takes it off the schedule at once, and it goes back on, at its time, as soon as it is saved without them. With no one left to send it to, or when its time has passed, it stays in Drafts and Compose says so.
