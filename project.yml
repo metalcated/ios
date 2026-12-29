@@ -16,7 +16,7 @@ options:
 packages:
   MiradorCore:
     url: https://github.com/metalcated/mirador-core
-    exactVersion: 0.1.132009
+    exactVersion: 0.1.132010
 # The team, the bundle id and the OAuth client ids (Config/OAuth.xcconfig, gitignored)
 # through Config/Shared.xcconfig.
 configFiles:
