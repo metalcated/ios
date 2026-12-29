@@ -73,6 +73,9 @@ targets:
         INFOPLIST_KEY_NSCameraUsageDescription: "Nimbra uses the camera to scan the code Nimbra shows on your computer, to bring your accounts over. Nothing is recorded."
         INFOPLIST_KEY_NSLocalNetworkUsageDescription: "Nimbra connects to your computer on this network to bring over your accounts after you scan its code."
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # The other choices of Settings › Appearance › App icon (`AppIcon`), icon sets in
+        # Assets.xcassets/AlternateAppIcons: as Icon Composer files each would add 4 MB to the app.
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: "AppIcon-nimbra-light AppIcon-nimbra-dark AppIcon-ink AppIcon-coast AppIcon-fern AppIcon-cloud AppIcon-rose AppIcon-horizon AppIcon-horizon-night AppIcon-letter AppIcon-letter-dark AppIcon-outline AppIcon-outline-dark AppIcon-swift AppIcon-swift-dark"
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         # Color sets become typed symbols: Color.textPrimary, Color.bgList…
         ASSETCATALOG_COMPILER_GENERATE_ASSET_SYMBOLS: YES

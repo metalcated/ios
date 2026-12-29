@@ -3,7 +3,7 @@ import SwiftUI
 
 /// 08 · Settings · Appearance: the theme (this iPhone's, light or dark, for the whole app)
 /// and its colours, those of labels' icons, how see-through the sidebar is (where there is one),
-/// what Inbox zero shows (the sun and the moon, or Classic), what gets around the mailboxes on an
+/// the app's icon, what Inbox zero shows (the sun and the moon, or Classic), what gets around the mailboxes on an
 /// iPhone, the layout (the size of mail text, Inbox type, the order of a conversation, the
 /// subject's line in a list, account colours, senders' pictures) and how mail is shown: its
 /// original formatting, dark emails, remote images, and when a thread counts as read.
@@ -13,6 +13,7 @@ struct AppearanceSettingsView: View {
     @Environment(\.hasSidebar) private var hasSidebar
     @AppStorage(ThemeColors.key) private var colors = ThemeColors.nimbra
     @AppStorage(LabelIcons.key) private var labelIcons = LabelIcons.theme
+    @AppStorage(AppIcon.key) private var appIcon = AppIcon.byDefault
     @AppStorage(SidebarLook.transparencyKey) private var sidebarTransparency = SidebarLook.transparencyByDefault
     @AppStorage(InboxType.key) private var inboxType = InboxType.standard
     @AppStorage(ListLook.accountColorsKey) private var accountColors = ListLook.accountColorsByDefault
@@ -50,6 +51,17 @@ struct AppearanceSettingsView: View {
                 GroupFootnote(sidebarTransparency
                     ? "Lower lets more show through. At 100% the sidebar is exactly your theme’s color."
                     : "Off, the sidebar is exactly your theme’s color.")
+            }
+
+            SectionHeader("APP ICON")
+            GroupCard {
+                NavigationLink(value: SettingsRoute.appIcon) {
+                    ListRow(Text("App icon"), icon: .mail, divider: false) {
+                        ListRowValue(Text(appIcon.name))
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
             }
 
             SectionHeader("INBOX ZERO")
