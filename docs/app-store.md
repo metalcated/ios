@@ -2,22 +2,20 @@
 
 What goes into App Store Connect for **Mirador Mail** (iOS App Version 1.0). English (U.S.).
 
-Artwork is on the Figma file's **🍎 App Store** page: the header, the search results asset, the
-iPhone and the iPad screenshots, each with its PNG export scale set. Export them, then flatten the alpha (App Store
-Connect rejects images with an alpha channel):
-
-```bash
-magick in.png -background '#050508' -alpha remove -alpha off PNG24:out.png
-```
+The pictures are drawn by `scripts/store-images` in
+[mirador-desktop](https://github.com/metalcated/mirador-desktop/tree/main/scripts/store-images), at the sizes the
+store asks for and without an alpha channel (App Store Connect rejects images with one). Its README says how the
+screens are taken: from the app in the simulator, on the built-in sample mail. The names below are the files it
+writes, under `apple/`.
 
 ## Header and Search Results
 
-**Header asset** (3840 × 1646): `Header · 3840×1646 (Dark)`, exported @2x. Three iPhones (Thread,
-Inbox, Mailboxes) on the aurora, the middle one centered so narrow crops keep it; the bottom fades
-to the background under the name and Get button the App Store lays over it.
+**Header asset** (3840 × 1646): `artwork/header-iphone-3840x1646.png`. Three iPhones (a thread in light, the Inbox
+in light and dark, the calendar in dark) come out of the open envelope, the middle one centered so narrow crops
+keep it.
 
-**Search Results asset** (3840 × 2560): `Search Results · 3840×2560 (Dark)`, exported @2x. The
-headline and the same three iPhones. Optional: without it, search shows the first screenshots.
+**Search Results asset** (3840 × 2560): `artwork/search-iphone-3840x2560.png`. The headline and the same three
+iPhones. Optional: without it, search shows the first screenshots.
 
 **Promotional text** (170 max, can change without a review):
 
@@ -87,18 +85,19 @@ Mirador for iPhone and iPad.
 ## Screenshots
 
 Upload in this order. App Store Connect asks for **iPhone with Dynamic Island (medium display)**,
-6.3″: 1206 × 2622 (the `Screenshots · iPhone 6.3″` section, `@3x`); it rejects the 6.9″ size
-there. The 6.9″ set (1320 × 2868) is kept for a large-display slot. iPad 13″ is 2064 × 2752 (`@2x`).
+6.3″: 1206 × 2622 (`iphone-6.3-inch/`); it rejects the 6.9″ size there. The 6.9″ set (1320 × 2868,
+`iphone-6.9-inch/`) is kept for a large-display slot. iPad 13″ is 2752 × 2064, on its side (`ipad-13-inch/`).
+Each picture shows its screen in light and in dark, cut on a slant; the last is dark alone.
 
-| #   | iPhone 6.9″                 | iPad 13″               | Headline                          |
-| --- | --------------------------- | ---------------------- | --------------------------------- |
-| 1   | Inbox                       | Inbox                  | Blazing fast mail. *No bloat.*    |
-| 2   | Thread                      | Thread                 | Threads that *read well.*         |
-| 3   | Snooze                      | Snooze                 | Not now? *Snooze it.*             |
-| 4   | Compose                     | Compose                | Write from *any account.*         |
-| 5   | Mailboxes                   | Mailboxes (sidebar)    | Every account, *one place.*       |
-| 6   | Inbox zero                  | Inbox zero             | Inbox zero, *every day.*          |
-| 7   | Settings › Privacy          |                        | Private *by default.*             |
+| #   | iPhone                | iPad 13″        | Headline                         |
+| --- | --------------------- | --------------- | -------------------------------- |
+| 1   | Inbox                 | Inbox           | Your whole day, in clear view.   |
+| 2   | Calendar, month       | Calendar, month | Mail and calendar, side by side. |
+| 3   | Sidebar               |                 | Every account in one place.      |
+| 4   | Thread                |                 | Every reply, in order.           |
+| 5   | New filter            |                 | Turn any email into a rule.      |
+| 6   | Settings › Appearance |                 | Make it look like yours.         |
+| 7   | Inbox, dark           | Inbox, dark (3) | Easy on the eyes at night.       |
 
 ## App Privacy (the nutrition label)
 

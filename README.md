@@ -32,7 +32,7 @@
 </div>
 
 <p align="center">
-  <img src=".github/assets/showcase.png" alt="Mirador on iPhone: three screens under the line Blazing fast mail, no bloat. A conversation, the inbox with its split inbox chips and the floating glass tab bar, and the mailboxes with every account." />
+  <img src=".github/assets/showcase.png" alt="Mirador on iPhone: three screens come out of an open envelope, under the line For iPhone and iPad. A conversation in light mode, the inbox half in light and half in dark mode, and the calendar's month in dark mode." />
 </p>
 
 ## Features
