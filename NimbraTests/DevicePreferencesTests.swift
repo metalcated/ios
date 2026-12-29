@@ -28,6 +28,7 @@ struct DevicePreferencesTests {
         chosen.appearance = .dark
         chosen.themeColors = .nord
         chosen.labelIcons = .oneColor
+        chosen.appIcon = .horizonNight
         chosen.sidebarTransparency = false
         chosen.sidebarOpacity = 45
         chosen.phoneNavigation = .bottomBar
@@ -71,6 +72,7 @@ struct DevicePreferencesTests {
         #expect(ios["appearance"] as? String == "dark")
         #expect(ios["themeColors"] as? String == "nord")
         #expect(ios["labelIcons"] as? String == "one_color")
+        #expect(ios["appIcon"] as? String == "horizon-night")
         #expect(ios["sidebarTransparency"] as? Bool == false)
         #expect(ios["sidebarOpacity"] as? Int == 45)
         #expect(ios["phoneNavigation"] as? String == "bottom-bar")
@@ -122,7 +124,7 @@ struct DevicePreferencesTests {
         let current = chosen(in: to)
         current.save(to: to.deviceDefaults)
         let bad = ios(#"""
-        {"appearance":"purple","themeColors":7,"labelIcons":"plaid","sidebarTransparency":1,"sidebarOpacity":5,"phoneNavigation":"tabs","sidebarAccounts":1,"inboxType":true,"accountColors":1,"inboxZero":null,
+        {"appearance":"purple","themeColors":7,"labelIcons":"plaid","appIcon":"full-moon","sidebarTransparency":1,"sidebarOpacity":5,"phoneNavigation":"tabs","sidebarAccounts":1,"inboxType":true,"accountColors":1,"inboxZero":null,
          "swipes":{"right":"explode","left":5,"leftFull":["trash"]},"usageCounts":"yes",
          "snoozeTime":99999,"snoozeOnlyIfNoReply":0,"notificationButtons":["done","bogus"],
          "notificationSound":"siren.caf","accountNotifications":{"ana@outlook.com":"on"}}
@@ -155,7 +157,7 @@ struct DevicePreferencesTests {
         ] {
             let to = await app()
             await importing(bytes, into: to)
-            for key in [Appearance.key, ThemeColors.key, SidebarLook.transparencyKey, PhoneNavigation.key, PhoneNavigation.accountsKey, InboxType.key, ListLook.accountColorsKey, InboxZeroLook.key, Swipes.Key.right, UsageCounts.onKey, SnoozeDefaults.timeKey] {
+            for key in [Appearance.key, ThemeColors.key, AppIcon.key, SidebarLook.transparencyKey, PhoneNavigation.key, PhoneNavigation.accountsKey, InboxType.key, ListLook.accountColorsKey, InboxZeroLook.key, Swipes.Key.right, UsageCounts.onKey, SnoozeDefaults.timeKey] {
                 #expect(to.deviceDefaults.object(forKey: key) == nil, "\(key) was written")
             }
             #expect((to.notifier as! FakeNotifier).buttons == nil)
