@@ -20,17 +20,37 @@ nonisolated extension InboxCategory {
         switch self {
         case .people: "People"
         case .newsletters: "Newsletters"
-        case .updates: style == .importantOther ? "Important" : "Notifications"
+        case .updates: style == .importantOther ? "Focused" : "Notifications"
         case .forums: style == .importantOther ? "Other" : "Notifications"
         }
     }
+
+    /// Whether it puts a sender's mail in Focused, of an inbox that is Focused and Other.
+    var isFocused: Bool { self == .people || self == .updates }
 }
 
 /// Inbox categories, as on the Mac: how each account's inbox is divided (off, People,
-/// Notifications and Newsletters, or Important and Other), which of it notifies, and the
-/// category a sender's mail always goes to. Off for every account until the person chooses,
-/// and nothing is ever moved in Gmail until Sort on Gmail too is turned on.
+/// Notifications and Newsletters, or Focused and Other, which one switch sets for every
+/// account), which of it notifies, and the category a sender's mail always goes to. Off until
+/// the person chooses, and nothing is ever moved in Gmail until Sort on Gmail too is turned on.
 extension AppModel {
+    // MARK: Focused inbox
+
+    /// Whether every inbox is Focused and Other. Memory only.
+    func loadFocusedInbox() async {
+        guard let on = await engine(work: { $0.focusedInbox() }) else { return }
+        focusedInbox = on
+    }
+
+    /// Settings › Appearance › Focused inbox: every account's inbox in Focused and Other, one
+    /// added later too, or no longer. Each is sorted as it is next listed. Disk, then network.
+    func setFocusedInbox(_ on: Bool) async {
+        guard focusedInbox != on else { return }
+        focusedInbox = on
+        guard await engine(report: true, work: { try $0.setFocusedInbox(on: on) }) != nil else { return await loadFocusedInbox() }
+        await dividedAgain(accounts.map(\.id))
+    }
+
     // MARK: An account's
 
     /// How an account's inbox is divided, for its settings and "Always show in…". Memory only.
@@ -44,11 +64,21 @@ extension AppModel {
     func setCategoryStyle(_ style: CategoryStyle, for account: Account.ID) async {
         guard categories[account]?.style != style,
               await engine(for: account, report: true, work: { try $0.setCategoryStyle(accountId: account, style: style) }) != nil else { return }
-        await loadCategories(account)
-        await loadMailboxes(account)
+        await dividedAgain([account])
+    }
+
+    /// How these accounts' inboxes are divided is read again, all of them at once: the inbox
+    /// goes to what it lists now in one step.
+    private func dividedAgain(_ divided: [Account.ID]) async {
+        var boxes: [Account.ID: [MailboxEntry]] = [:]
+        for account in divided {
+            await loadCategories(account)
+            boxes[account] = await engine(for: account, work: { try $0.mailboxes(accountId: account) })
+        }
+        for (account, read) in boxes { mailboxes[account] = read }
         // MARK: Push: which mail notifies follows the style.
         await syncPush()
-        await sortedAgain(account)
+        await sortedAgain(Set(divided))
     }
 
     /// Sort on Gmail too: from then on Nimbra moves automated mail out of Primary in Gmail
@@ -58,10 +88,10 @@ extension AppModel {
         guard self.account(account)?.kind == .gmail,
               await engine(for: account, report: true, work: { try $0.setSortOnGmail(accountId: account, on: on) }) != nil else { return }
         await loadCategories(account)
-        if on { await sortedAgain(account) }
+        if on { await sortedAgain([account]) }
     }
 
-    /// Notify only for important mail: People and Notifications, or Important. The lists keep
+    /// Notify only for important mail: People and Notifications, or Focused. The lists keep
     /// all of it. Disk.
     func setImportantOnly(_ on: Bool, for account: Account.ID) async {
         guard await engine(for: account, report: true, work: { try $0.setImportantOnly(accountId: account, on: on) }) != nil else { return }
@@ -76,14 +106,14 @@ extension AppModel {
         return sorting.importantOnly && sorting.style != .off
     }
 
-    /// An account's inbox is divided otherwise now: its categories' lists are made again, and
-    /// the inbox shown is listed.
-    private func sortedAgain(_ account: Account.ID) async {
+    /// These accounts' inboxes are divided otherwise now: their categories' lists are made
+    /// again, and the inbox shown is listed.
+    private func sortedAgain(_ sorted: Set<Account.ID>) async {
         listings = listings.filter { key, _ in
-            SplitCategory(key.mailbox) == nil || (key.account != account && !key.isEveryAccount)
+            SplitCategory(key.mailbox) == nil || (!sorted.contains(key.account) && !key.isEveryAccount)
         }
-        // The category shown may be gone: the whole inbox then.
-        if split != shownSplit { split = shownSplit }
+        // The category shown may be gone: the whole inbox then, or Focused.
+        if let split, !inboxSplits.contains(split) { self.split = nil }
         await showInbox()
     }
 
@@ -95,6 +125,29 @@ extension AppModel {
         guard categories[id.account]?.choices.isEmpty == false else { return false }
         guard let address = thread(id)?.sender?.email, !address.isEmpty else { return true }
         return !isOwnAddress(address)
+    }
+
+    /// Whether a thread's menu in `half` of an inbox offers the other one for its sender
+    /// ("Always show in Other"): where `sortsSender` does, and nobody else but the account
+    /// wrote in it, or it would stay for the others.
+    func movesSender(_ id: MailThread.ID, from half: SplitCategory) -> Bool {
+        guard half.otherHalf != nil, categories[id.account]?.style == .importantOther, sortsSender(id), let thread = thread(id) else { return false }
+        return others(in: thread).count == 1
+    }
+
+    /// Who wrote in the thread besides the accounts' own addresses, as far as its row says.
+    private func others(in thread: MailThread) -> Set<String> {
+        let wrote = thread.senders.map(\.email) + [thread.sender?.email ?? ""]
+        return Set(wrote.map { $0.lowercased() }.filter { !$0.isEmpty && !isOwnAddress($0) })
+    }
+
+    /// "Always show in Focused" or "Always show in Other", from a list's menu: the sender's
+    /// mail, that in the list too, goes there from now on.
+    func alwaysShow(_ id: MailThread.ID, in half: SplitCategory) async {
+        guard let sender = await senderSorting(id) else { return }
+        let category: InboxCategory = half == .other ? .forums : .updates
+        guard sender.choices.contains(category) else { return }
+        await alwaysShow(sender, in: category)
     }
 
     /// The thread's sender and where their mail goes. Nil when nobody else wrote it, or when
@@ -127,7 +180,19 @@ extension AppModel {
         }) != nil else { return }
         let onGmail = self.account(account)?.kind == .gmail
         show(Toast(icon: .inbox, text: Self.sorted(sender, in: category, onGmail: onGmail), duration: Toast.telling))
-        await refreshInbox()
+        // The lists on screen are read again. Any other category's is as it is next shown,
+        // and not left with mail that moved.
+        let shown = Set([inboxKey, lastShown].compactMap(\.self).filter(\.mailbox.isInboxLike))
+        listings = listings.filter { key, _ in SplitCategory(key.mailbox) == nil || shown.contains(key) }
+        // Out of the half it leaves at once.
+        if sender.style == .importantOther, let category {
+            let leaves: Mailbox = category.isFocused ? .other : .priority
+            for key in shown where key.mailbox == leaves {
+                listings[key]?.threads.removeAll { $0.id.account == account && others(in: $0) == [address.lowercased()] }
+            }
+        }
+        for key in shown { await refreshListing(key) }
+        await refreshCounts(account)
     }
 
     static func sorted(_ sender: SenderSorting, in category: InboxCategory?, onGmail: Bool) -> String {

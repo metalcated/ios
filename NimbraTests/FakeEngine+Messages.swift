@@ -15,7 +15,7 @@ nonisolated extension FakeEngine {
 
     func inboxCategories(accountId: String) throws -> InboxCategories {
         try failing("inboxCategories")
-        return state.withLock { $0.categories[accountId] ?? Self.categories(.off) }
+        return state.withLock { $0.categories[accountId] ?? Self.categories($0.halved ? .importantOther : .off) }
     }
 
     private func change(_ accountId: String, _ change: (inout InboxCategories) -> Void) throws {
@@ -28,6 +28,18 @@ nonisolated extension FakeEngine {
     func setCategoryStyle(accountId: String, style: CategoryStyle) throws {
         try record("setCategoryStyle \(accountId) \(style)", "setCategoryStyle")
         try change(accountId) { $0.style = style }
+    }
+
+    func focusedInbox() -> Bool { state.withLock { $0.halved } }
+
+    func setFocusedInbox(on: Bool) throws {
+        try record("setFocusedInbox \(on)", "setFocusedInbox")
+        state.withLock { state in
+            state.halved = on
+            for id in state.categories.keys where on || state.categories[id]?.style != .categories {
+                state.categories[id]?.style = on ? .importantOther : .off
+            }
+        }
     }
 
     func setImportantOnly(accountId: String, on: Bool) throws {

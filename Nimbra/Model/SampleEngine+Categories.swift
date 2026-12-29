@@ -7,6 +7,8 @@ nonisolated struct SampleCategories: Sendable {
     var kept: [String: InboxCategories] = [:]
     /// A sender's category as chosen, by account and lowercased address.
     var senders: [String: [String: InboxCategory]] = [:]
+    /// Every account's inbox in Focused and Other, but for those set apart since.
+    var halved = false
 
     /// Categories chosen for the Gmail ones of `accounts`.
     static func chosen(for accounts: [Account]) -> SampleCategories {
@@ -41,7 +43,7 @@ nonisolated extension SampleEngine {
         switch try inboxCategories(accountId: accountId).style {
         case .off: []
         case .categories: SplitCategory.categories
-        case .importantOther: [.important, .other]
+        case .importantOther: SplitCategory.halves
         }
     }
 
@@ -52,9 +54,11 @@ nonisolated extension SampleEngine {
 
     func inboxCategories(accountId: String) throws -> InboxCategories {
         let isGmail = try isGmail(accountId)
-        var sorting = categoryBook.withLock { $0.kept[accountId] } ?? InboxCategories(
-            style: .off, sortOnGmail: false, importantOnly: false, choices: []
-        )
+        var sorting = categoryBook.withLock { book in
+            book.kept[accountId] ?? InboxCategories(
+                style: book.halved ? .importantOther : .off, sortOnGmail: false, importantOnly: false, choices: []
+            )
+        }
         sorting.choices = switch sorting.style {
         case _ where isGmail && !sorting.sortOnGmail: []
         case .off: []
@@ -68,6 +72,22 @@ nonisolated extension SampleEngine {
         var sorting = try inboxCategories(accountId: accountId)
         sorting.style = style
         categoryBook.withLock { $0.kept[accountId] = sorting }
+    }
+
+    func focusedInbox() -> Bool {
+        categoryBook.withLock { $0.halved }
+    }
+
+    /// Off again, an account in Categories keeps them.
+    func setFocusedInbox(on: Bool) throws {
+        categoryBook.withLock { book in
+            book.halved = on
+            book.kept = book.kept.mapValues { sorting in
+                var sorting = sorting
+                if on || sorting.style != .categories { sorting.style = on ? .importantOther : .off }
+                return sorting
+            }
+        }
     }
 
     func setImportantOnly(accountId: String, on: Bool) throws {

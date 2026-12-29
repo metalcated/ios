@@ -155,6 +155,10 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func inboxCategories(accountId: String) throws -> InboxCategories
     /// Changes nothing on the server. Disk.
     func setCategoryStyle(accountId: String, style: CategoryStyle) throws
+    /// Whether every inbox is Focused and Other, but for one set apart since. Memory only.
+    func focusedInbox() -> Bool
+    /// Every account's inbox in Focused and Other, one added later too, or no longer. Disk.
+    func setFocusedInbox(on: Bool) throws
     /// Which of the inbox's new mail `checkForChanges` names. Disk.
     func setImportantOnly(accountId: String, on: Bool) throws
     /// Gmail only: from then on the engine moves automated mail to its category on Gmail

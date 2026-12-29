@@ -54,6 +54,9 @@ nonisolated extension Mailbox {
         }
     }
 
+    /// Focused or Other: with it on screen, the whole inbox is kept up to date too (`refresh`).
+    var isInboxHalf: Bool { SplitCategory(self)?.otherHalf != nil }
+
     /// What takes a thread out of this mailbox and back to the inbox, where the Mac's Done
     /// does that instead of archiving: Done, Spam, Trash.
     var restoringAction: ThreadAction? {

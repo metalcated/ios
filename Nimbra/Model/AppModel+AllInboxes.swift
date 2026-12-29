@@ -239,7 +239,7 @@ extension AppModel {
               generation == spaceGeneration, listings[key] == nil else { return }
         var listing = Listing(threads: keepingOutLeft(rows.map { Self.thread($0, names: names) }, in: key, fresh: false))
         let listed = spaceAccounts
-        listing.isKept = mailbox == .inbox && !listed.isEmpty && listed.allSatisfy { firstSyncStore.hasLoaded($0.id) }
+        listing.isKept = (mailbox == .inbox || mailbox.isInboxHalf) && !listed.isEmpty && listed.allSatisfy { firstSyncStore.hasLoaded($0.id) }
         listings[key] = listing
         askAttachmentFlags(key)
     }

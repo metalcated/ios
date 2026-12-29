@@ -263,6 +263,8 @@ nonisolated final class FakeEngine: MailEngine {
         /// How each inbox is divided (else whole, as the engine has it until one is chosen),
         /// and what was chosen for a sender, by lowercased address.
         var categories: [String: InboxCategories] = [:]
+        /// Every inbox in Focused and Other, but for those of `categories`.
+        var halved = false
         var senderCategories: [String: InboxCategory] = [:]
         /// The first page of each list of messages, and the ones after it by name.
         var messagePages: [ListingKey: ThreadPage] = [:]
@@ -630,7 +632,7 @@ nonisolated final class FakeEngine: MailEngine {
         let categories: [Nimbra.SplitCategory] = switch style {
         case .off: []
         case .categories: Nimbra.SplitCategory.categories
-        case .importantOther: [.important, .other]
+        case .importantOther: Nimbra.SplitCategory.halves
         }
         let split = categories.isEmpty ? [] : [MailboxEntry(mailbox: .inbox, section: .split, name: nil)]
             + categories.map { MailboxEntry(mailbox: $0.mailbox, section: .split, name: nil) }

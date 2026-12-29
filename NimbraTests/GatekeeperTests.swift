@@ -27,6 +27,15 @@ struct GatekeeperTests {
         #expect(app.waitingMail(in: nil).isEmpty)
     }
 
+    @Test func whoWaitsIsOverFocusedWhereItStandsForTheInbox() async {
+        let (app, _) = await started()
+        await app.setFocusedInbox(true)
+        #expect(app.inboxKey == ListingKey(account: "g1", mailbox: .priority))
+        #expect(app.waitingSenders(in: app.inboxKey).map(\.id.thread) == ["nora2", "hotel"])
+        await app.selectSplit(.other)
+        #expect(app.waitingMail(in: app.inboxKey).isEmpty)
+    }
+
     @Test func openingTheListLooksThroughTheInboxesAgain() async {
         let (app, engine) = await started()
         engine.state.withLock { $0.heldFresh = ["g1": [Fixture.row("late", from: "late@example.com")]] }

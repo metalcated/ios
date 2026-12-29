@@ -83,7 +83,7 @@ struct ThreadSections: View {
                     }
                     .buttonStyle(.plain)
                     .contextMenu {
-                        ThreadRowMenu(thread: thread, mailbox: .inbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, filtering: $filtering, select: key.map { key -> () -> Void in
+                        ThreadRowMenu(thread: thread, mailbox: app.inboxMailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, filtering: $filtering, select: key.map { key -> () -> Void in
                             { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
                         })
                     }

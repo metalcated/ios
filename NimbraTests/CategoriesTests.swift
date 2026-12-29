@@ -29,7 +29,7 @@ struct CategoriesTests {
         await app.setCategoryStyle(.importantOther, for: "i1")
         #expect(app.splits("i1") == [.important, .other])
         #expect(app.splits("g1").isEmpty)
-        #expect(names(app, "i1") == ["Important", "Other"])
+        #expect(names(app, "i1") == ["Focused", "Other"])
     }
 
     @Test(arguments: ["g1", "i1"])
@@ -151,7 +151,113 @@ struct CategoriesTests {
         #expect(!app.pushTellsTooMuch("g1"))
     }
 
+    // MARK: Focused and Other
+
+    @Test func oneSwitchDividesEveryInboxAndItOpensOnFocused() async {
+        let (app, _) = await started()
+        #expect(!app.isInboxHalved)
+        await app.setFocusedInbox(true)
+        #expect(app.focusedInbox && app.isInboxHalved)
+        for account in ["g1", "i1", "o1"] { #expect(app.splits(account) == SplitCategory.halves) }
+        #expect(app.shownSplit == .important)
+        #expect(app.inboxListing?.isFresh == true)
+        // The sidebar's Inbox comes back to it, and another account opens on it too.
+        await app.selectSplit(.other)
+        #expect(app.inboxMailbox == .other)
+        await app.selectSplit(nil)
+        #expect(app.inboxMailbox == .priority)
+        await app.selectSplit(.other)
+        await app.selectAccount("i1")
+        #expect(app.shownSplit == .important)
+        await app.setFocusedInbox(false)
+        #expect(!app.focusedInbox && !app.isInboxHalved)
+        #expect(app.inboxMailbox == .inbox)
+        #expect(app.inboxListing?.isListed == true)
+    }
+
+    @Test func aSwitchThatWasRefusedGoesBack() async {
+        let (app, engine) = await started()
+        engine.fail("setFocusedInbox", with: .Failed(message: "no"), times: 5)
+        await app.setFocusedInbox(true)
+        #expect(!app.focusedInbox)
+        #expect(app.alert != nil)
+        #expect(app.inboxMailbox == .inbox)
+    }
+
+    @Test func oneAccountSetApartGivesTheWholeInboxBackToThemAll() async {
+        let (app, _) = await started { $0.halved = true }
+        app.inboxMergesAccounts = true
+        #expect(app.inboxKey == .every(.priority))
+        await app.setCategoryStyle(.off, for: "i1")
+        #expect(!app.isInboxHalved)
+        #expect(app.inboxKey == .allInboxes)
+        // The others' halves are still there to pick.
+        #expect(app.inboxSplits == SplitCategory.halves)
+    }
+
+    @Test func focusedCountsWhatIsInNoCategory() async {
+        let (app, _) = await started { state in
+            state.halved = true
+            state.counts["g1"] = [
+                LabelCount(labelId: "INBOX", unread: 9, total: 20), LabelCount(labelId: "CATEGORY_PERSONAL", unread: 2, total: 3),
+                LabelCount(labelId: "CATEGORY_PROMOTIONS", unread: 4, total: 8),
+            ]
+        }
+        #expect(app.unreadCount(.important) == 5)
+        #expect(app.unreadCount(.other) == 4)
+    }
+
+    @Test func theWholeInboxIsKeptUpToDateBehindFocused() async {
+        let (app, engine) = await started { $0.halved = true }
+        app.inboxCurrentSince = [:]
+        let before = engine.calls.count { $0 == "refresh g1" }
+        await app.refresh(ListingKey(account: "g1", mailbox: .priority))
+        // Focused's, and all of the inbox: notifications and the copies in Sent go by it.
+        #expect(engine.calls.count { $0 == "refresh g1" } == before + 2)
+        #expect(app.inboxCurrentSince["g1"] != nil)
+    }
+
+    @Test func aSenderGoesToTheOtherHalfAndLeavesTheListAtOnce() async {
+        let (app, engine) = await started(Self.halves)
+        await app.selectAccount("i1")
+        #expect(app.inboxThreads.map(\.id.thread) == ["t2"])
+        #expect(app.movesSender(id("i1", "t2"), from: .important))
+        #expect(!app.movesSender(id("i1", "t2"), from: .primary))
+        engine.state.withLock { $0.cached[ListingKey(account: "i1", mailbox: .priority)] = [] }
+        await app.alwaysShow(id("i1", "t2"), in: .other)
+        #expect(engine.calls.contains("choose ben@example.com forums"))
+        #expect(app.inboxThreads.isEmpty)
+        #expect(app.toast?.text == "Mail from Ben now goes to Other.")
+    }
+
+    @Test func aConversationOfSeveralIsNotMovedForOneOfThem() async {
+        let (app, _) = await started { state in
+            Self.halves(&state)
+            var row = Fixture.row("t2", from: "ben@example.com")
+            row.senders = [NimbraCore.Person(name: "Ben", address: "ben@example.com"), NimbraCore.Person(name: "Jo", address: "jo@example.com")]
+            for mailbox in [NimbraCore.Mailbox.inbox, .priority] { state.cached[ListingKey(account: "i1", mailbox: mailbox)] = [row] }
+        }
+        await app.selectAccount("i1")
+        #expect(!app.movesSender(id("i1", "t2"), from: .important))
+        #expect(app.sortsSender(id("i1", "t2")))
+    }
+
+    @Test func theSampleDividesEveryInboxAndBack() throws {
+        let engine = SampleEngine()
+        try engine.setFocusedInbox(on: true)
+        for account in engine.accounts() { #expect(try engine.splits(account.id) == SplitCategory.halves) }
+        try engine.setFocusedInbox(on: false)
+        for account in engine.accounts() { #expect(try engine.splits(account.id).isEmpty) }
+    }
+
     // MARK: Fixtures
+
+    /// Focused and Other everywhere, Ben's mail in the IMAP account's Focused.
+    private static func halves(_ state: inout FakeEngine.State) {
+        state.halved = true
+        state.categories["i1"] = FakeEngine.categories(.importantOther, choices: [.updates, .forums])
+        state.cached[ListingKey(account: "i1", mailbox: .priority)] = [Fixture.row("t2", from: "ben@example.com")]
+    }
 
     private static let sorted = FakeEngine.categories(.categories, choices: [.people, .forums, .newsletters])
 

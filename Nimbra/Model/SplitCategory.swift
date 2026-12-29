@@ -2,10 +2,10 @@ import NimbraCore
 import SwiftUI
 
 /// A category an inbox is divided in, in the order the Mac shows them: People, Notifications
-/// and Newsletters, or Important and Other, as the account's style has it (`CategoryStyle`).
+/// and Newsletters, or Focused and Other, as the account's style has it (`CategoryStyle`).
 /// Off, as it is until the person chooses, the inbox is one list.
 nonisolated enum SplitCategory: String, CaseIterable, Identifiable, Hashable, Sendable {
-    /// The engine's `Priority`: people and one-off system mail. Never Gmail's `Important`.
+    /// Focused, the engine's `Priority`: people and one-off system mail. Never Gmail's `Important`.
     case important
     case primary
     /// Gmail's Forums and Social mail too, as the engine lists it.
@@ -18,9 +18,21 @@ nonisolated enum SplitCategory: String, CaseIterable, Identifiable, Hashable, Se
     /// What the Categories style divides an inbox in.
     static let categories: [SplitCategory] = [.primary, .updates, .promotions]
 
+    /// Focused and Other: the two halves of an inbox.
+    static let halves: [SplitCategory] = [.important, .other]
+
+    /// The other half: Other for Focused, Focused for Other; nil for a category that is no half.
+    var otherHalf: SplitCategory? {
+        switch self {
+        case .important: .other
+        case .other: .important
+        case .primary, .updates, .promotions: nil
+        }
+    }
+
     var title: LocalizedStringResource {
         switch self {
-        case .important: "Important"
+        case .important: "Focused"
         case .primary: "People"
         case .updates: "Notifications"
         case .promotions: "Newsletters"

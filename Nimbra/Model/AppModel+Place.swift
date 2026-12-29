@@ -65,6 +65,8 @@ extension AppModel {
     func restoreSplit(_ place: PlaceStore.Place?) {
         if let place, place.account == accountID { split = place.split.flatMap { splits(place.account).contains($0) ? $0 : nil } }
         if let place, place.allInboxes, spaceAccounts.count > 1 { showsEveryAccount = true }
+        // Focused and Other open on Focused, wherever they were left.
+        if split == .other, isInboxHalved { split = nil }
         isPlaceRestored = true
         keepPlace()
     }

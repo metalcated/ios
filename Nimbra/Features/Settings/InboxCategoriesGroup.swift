@@ -1,7 +1,7 @@
 import NimbraCore
 import SwiftUI
 
-/// An account's page · how its inbox is divided: off, categories, or Important and Other;
+/// An account's page · how its inbox is divided: off, categories, or Focused and Other;
 /// which of it notifies; and for Gmail, whether Nimbra also moves mail in Gmail itself, which
 /// is asked first with what it does there.
 struct InboxCategoriesGroup: View {
@@ -30,7 +30,7 @@ struct InboxCategoriesGroup: View {
             } message: {
                 Text("Nimbra will move automated mail out of Primary in Gmail itself, so it moves on every device you use. Turning this off later doesn’t move it back.")
             }
-            GroupFootnote("Categories (People, Notifications, Newsletters) or Important and Other.")
+            GroupFootnote("Categories (People, Notifications, Newsletters) or Focused and Other. Focused inbox, in Appearance, sets it for every account.")
             if isDivided {
                 GroupFootnote(importantWords(categories.style))
             }
@@ -41,7 +41,7 @@ struct InboxCategoriesGroup: View {
     }
 
     private func importantWords(_ style: CategoryStyle) -> Text {
-        let what = style == .importantOther ? String(localized: "Only Important.") : String(localized: "Only People and Notifications.")
+        let what = style == .importantOther ? String(localized: "Only Focused.") : String(localized: "Only People and Notifications.")
         return Text(verbatim: String(localized: "Notify only for important mail") + ": " + what)
     }
 

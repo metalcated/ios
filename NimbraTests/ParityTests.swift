@@ -66,6 +66,22 @@ struct ParityTests {
         #expect(again.inboxMailbox == .split(category: .promotions))
     }
 
+    @Test func focusedAndOtherOpenOnFocusedWhereverTheyWereLeft() async {
+        let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
+        engine.state.withLock { $0.halved = true }
+        let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
+        let first = Fixture.app(engine)
+        first.placeStore = PlaceStore(defaults: defaults)
+        await first.start()
+        await first.selectSplit(.other)
+        #expect(first.placeStore.place?.split == .other)
+
+        let again = Fixture.app(engine)
+        again.placeStore = PlaceStore(defaults: defaults)
+        await again.start()
+        #expect(again.shownSplit == .important)
+    }
+
     @Test func allInboxesOpensWhereItWasLeft() async {
         let engine = FakeEngine(accounts: [Fixture.gmail, Fixture.imap])
         let defaults = UserDefaults(suiteName: "tests.\(UUID().uuidString)")!
