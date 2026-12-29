@@ -593,6 +593,19 @@ nonisolated final class SampleEngine: MailEngine {
     }
 
     func renameLabel(accountId: String, labelId: String, name: String) throws {
+        // The filters that name it, or a label inside it, follow.
+        let labels = state.withLock { $0.labels[accountId] ?? [] }
+        if let old = labels.first(where: { Self.labelID($0) == labelId }) {
+            let moved = Dictionary(labels.compactMap { label in LabelTree.renamed(label, from: old, to: name).map { (Self.labelID(label), Self.labelID($0)) } }) { first, _ in first }
+            filterBook.withLock { book in
+                book[accountId] = book[accountId]?.map { filter in
+                    var filter = filter
+                    filter.labelIds = filter.labelIds.map { moved[$0] ?? $0 }
+                    filter.moveTo = filter.moveTo.map { moved[$0] ?? $0 }
+                    return filter
+                }
+            }
+        }
         try state.withLock { state in
             guard let old = state.labels[accountId]?.first(where: { Self.labelID($0) == labelId }) else { throw NimbraError.NotFound }
             // The labels inside it move along, as the engine moves them.

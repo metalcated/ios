@@ -587,6 +587,9 @@ struct FiltersTests {
         #expect(try count("", MailRule(when: [condition(.from, .at, "near.app")])) == 0)
         #expect(try count("", MailRule(when: [condition(.subject, .pattern, "^.*l[aeiou]unch")], unless: [condition(.from, .at, "linear.app")])) > 0)
         #expect(try count("", MailRule(when: [condition(.from, .is, "linear")])) <= one)
+        // The other way around: the others, and none of its own.
+        #expect(try count("", MailRule(when: [condition(.from, .atNot, "linear.app")])) > one)
+        #expect(try count("", MailRule(when: [condition(.from, .at, "linear.app"), condition(.from, .atNot, "linear.app")])) == 0)
         // It says so of each mail it catches, and offers what makes one like it.
         let caught = try engine.filterMatches(accountId: work, filter: MailFilter(id: "", query: "from:linear.app", star: true), limit: 1)
         let row = try #require(caught.rows.first)
@@ -603,5 +606,15 @@ struct FiltersTests {
         #expect(try problem("from:ana") == nil)
         #expect(try problem("", MailRule(when: [condition(.subject, .pattern, "(a")])) == .badPattern(pattern: "(a", why: "it is not closed"))
         #expect(try problem("", MailRule(when: [], unless: [condition(.body, .has, "a")])) == .matchesEverything)
+        #expect(try problem("", MailRule(when: [condition(.body, .hasNot, "a")])) == nil)
+    }
+
+    @Test func theFiltersFollowARenamedLabel() async throws {
+        let engine = SampleEngine()
+        let work = SampleData.work.id, finance = SampleEngine.labelID("Finance")
+        #expect(try engine.filters(accountId: work).contains { $0.labelIds.contains(finance) })
+        try engine.renameLabel(accountId: work, labelId: finance, name: "Money")
+        let labels = try engine.filters(accountId: work).flatMap(\.labelIds)
+        #expect(labels.contains(SampleEngine.labelID("Money")) && !labels.contains(finance))
     }
 }

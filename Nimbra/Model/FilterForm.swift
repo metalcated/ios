@@ -188,7 +188,7 @@ final class FilterForm: Identifiable {
     func compare(_ id: FilterMatch.Line.ID, _ how: RuleHow) {
         guard let index = match.lines.firstIndex(where: { $0.id == id }), match.lines[index].how != how else { return }
         var line = match.lines[index]
-        let isRewritten = how == .pattern || line.how == .pattern
+        let isRewritten = (how.plain == .pattern) != (line.how.plain == .pattern)
         line.how = how
         if isRewritten, line.values.count == 1, line.typed.trimmingCharacters(in: .whitespaces).isEmpty {
             line.typed = line.values.removeFirst()

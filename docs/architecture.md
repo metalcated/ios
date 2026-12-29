@@ -177,7 +177,8 @@ the inbox was listed, so an account with filters is then listed again (`relistFi
 account after launch over what arrived while the app was closed. What a filter looks for is lines on its page:
 `FilterMatch` writes them as the engine's search and reads them back (values are OR; lines are AND, or with "Any of
 these" OR; exceptions are what is left out), and what fits no line is kept as typed. What no search says (a pattern,
-"is", the message's text alone) becomes the engine's `MailRule` instead. A Microsoft account with
+"is", the message's text alone) becomes the engine's `MailRule` instead, as do the opposites a line can be turned to
+("doesn't contain": `RuleHow.opposite`). The engine moves filters along with a label renamed here. A Microsoft account with
 filters (or whose filters could not be read) is not pushed, like one that tells of important mail only
 (`pushTellsTooMuch`): the extension words its push and knows no filters. What filters say (saved, deleted with Undo)
 shows over Settings while it is open (`settingsToast`); every other toast stays in the window.

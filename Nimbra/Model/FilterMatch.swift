@@ -3,7 +3,8 @@ import NimbraCore
 
 /// What a filter looks for, as its page shows it: lines that must all match ("and"), or with
 /// `any` one of them ("or"), each with values of which one is enough; and exceptions, none of
-/// which may match. It is kept as the engine's search where one says it, else as one of its
+/// which may match. A line can ask the other way around too ("doesn't contain"): then none of
+/// its values may be there. It is kept as the engine's search where one says it, else as one of its
 /// rules, and read back from either (`docs/architecture.md`, Filters), so a filter made
 /// elsewhere opens here too.
 nonisolated struct FilterMatch: Equatable, Sendable {
@@ -26,15 +27,20 @@ nonisolated struct FilterMatch: Equatable, Sendable {
         /// Whether a filter can have several lines of it.
         var repeats: Bool { self != .attachment }
 
-        /// The ways it is compared, the usual one first, as the engine's `ruleHows` has them.
+        /// The ways it is compared, the usual one first and each before its opposite, as the
+        /// engine's `ruleHows` has them.
         var hows: [RuleHow] {
-            switch self {
+            let plain: [RuleHow] = switch self {
             case .from, .to, .cc, .recipient: [.has, .is, .at, .starts, .ends, .pattern]
             case .subject, .file: [.has, .is, .starts, .ends, .pattern]
             case .body, .text: [.has, .pattern]
             case .attachment, .words: [.has]
             }
+            return plain.flatMap { [$0, $0.opposite] }
         }
+
+        /// Whether its name says how it compares ("Has an attachment", "Has no attachment").
+        var saysHow: Bool { self == .attachment || self == .words }
 
         /// The search's word for it, where it has one of its own.
         fileprivate var key: String? {
@@ -93,7 +99,7 @@ nonisolated struct FilterMatch: Equatable, Sendable {
         var all: [String] {
             let all = values + FilterMatch.values(typed, for: kind, how: how)
             // Case can make another pattern: \d and \D.
-            return how == .pattern ? FilterMatch.unique(all, by: \.self) : FilterMatch.unique(all)
+            return how.plain == .pattern ? FilterMatch.unique(all, by: \.self) : FilterMatch.unique(all)
         }
 
         /// Makes what is typed a value.
@@ -103,12 +109,13 @@ nonisolated struct FilterMatch: Equatable, Sendable {
         }
 
         /// A comma ends a value, unless it is inside quotes or a pattern.
-        var endsValue: Bool { how != .pattern && typed.contains(",") && !typed.contains("\"") }
+        var endsValue: Bool { how.plain != .pattern && typed.contains(",") && !typed.contains("\"") }
 
         /// Whether it asks for anything yet.
         var isEmpty: Bool { kind != .attachment && all.isEmpty }
 
-        /// Whether a search has a word for it; else only a rule does.
+        /// Whether a search has a word for it; else only a rule does. What mail must not have
+        /// is a rule too: a search would bring it back as an exception.
         fileprivate var isSearch: Bool { how == .has && kind != .body && kind != .text }
 
         /// The line as search terms, one of which is enough; nil where they do not say it.
@@ -198,7 +205,7 @@ nonisolated struct FilterMatch: Equatable, Sendable {
     /// (`is:unread`, `-draft`) stay as typed, and one typed in quotes to be found as it is
     /// ("-20%") keeps them. A pattern is one value, as it is.
     static func values(_ typed: String, for kind: Kind, how: RuleHow = .has) -> [String] {
-        if how == .pattern { return [typed.trimmingCharacters(in: .whitespacesAndNewlines)].filter { !$0.isEmpty } }
+        if how.plain == .pattern { return [typed.trimmingCharacters(in: .whitespacesAndNewlines)].filter { !$0.isEmpty } }
         let line = typed.split(whereSeparator: \.isWhitespace).joined(separator: " ")
         let isQuoted = line.contains("\"")
         return " \(line) ".components(separatedBy: " OR ")
@@ -304,16 +311,16 @@ nonisolated struct FilterMatch: Equatable, Sendable {
     }
 
     /// A rule's condition as a line. Its words are a search: several of them, side by side,
-    /// are lines of their own, unless it must stay one (`isAlone`).
+    /// are lines of their own, unless it must stay one (`isAlone`, or mail must not have them).
     private static func lines(_ condition: RuleCondition, isAlone: Bool) -> [Line] {
         let kind = Kind(condition.field)
         guard kind == .words else { return [Line(kind: kind, values: condition.values, how: condition.how)] }
         let searches = condition.values.map(groups)
-        if !isAlone, searches.count == 1 { return searches[0].map(line) }
+        if !isAlone, condition.how == .has, searches.count == 1 { return searches[0].map(line) }
         let values = searches.flatMap { groups in
             groups.count == 1 ? groups[0].map(asWord) : [groups.map { $0.map(\.raw).joined(separator: " OR ") }.joined(separator: " AND ")]
         }
-        return [Line(kind: .words, values: unique(values))]
+        return [Line(kind: .words, values: unique(values), how: condition.how)]
     }
 
     private static func line(_ group: [Term]) -> Line {
@@ -462,4 +469,35 @@ nonisolated struct FilterMatch: Equatable, Sendable {
         }
         return tokens
     }
+}
+
+nonisolated extension RuleHow {
+    /// The other way around: "doesn't contain" for "contains", and back.
+    var opposite: RuleHow {
+        switch self {
+        case .has: .hasNot
+        case .is: .isNot
+        case .at: .atNot
+        case .starts: .startsNot
+        case .ends: .endsNot
+        case .pattern: .patternNot
+        case .hasNot: .has
+        case .isNot: .is
+        case .atNot: .at
+        case .startsNot: .starts
+        case .endsNot: .ends
+        case .patternNot: .pattern
+        }
+    }
+
+    /// Whether it asks for what mail must not have.
+    var isNot: Bool {
+        switch self {
+        case .has, .is, .at, .starts, .ends, .pattern: false
+        case .hasNot, .isNot, .atNot, .startsNot, .endsNot, .patternNot: true
+        }
+    }
+
+    /// How it compares, whichever way around.
+    var plain: RuleHow { isNot ? opposite : self }
 }

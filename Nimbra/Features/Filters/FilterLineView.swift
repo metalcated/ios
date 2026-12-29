@@ -16,8 +16,8 @@ struct FilterLineView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 0) {
-                label
-                if line.kind.hows.count > 1 { how }
+                if !line.kind.saysHow { label }
+                how
                 Spacer(minLength: 8)
                 removeButton
             }
@@ -46,31 +46,34 @@ struct FilterLineView: View {
             .foregroundStyle(Color.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             // The field says it.
-            .accessibilityHidden(line.kind != .attachment)
+            .accessibilityHidden(true)
     }
 
-    /// How the line compares, beside its label: a tap lists the ways its kind has.
+    /// How the line compares, beside its label, or for a kind whose name says how, in place of
+    /// it ("Has an attachment"): a tap lists the ways its kind has.
     private var how: some View {
         Menu {
             Picker(selection: Binding { line.how } set: { form.compare(line.id, $0) }) {
-                ForEach(line.kind.hows, id: \.self) { Text(verbatim: $0.name).tag($0) }
+                ForEach(line.kind.hows, id: \.self) { Text(verbatim: line.kind.saysHow ? line.kind.name($0) : $0.name).tag($0) }
             } label: {
                 Text(verbatim: line.kind.name)
             }
         } label: {
             HStack(spacing: 3) {
-                Text(verbatim: line.how.name)
-                    .nimbraText(.subhead)
+                Text(verbatim: line.kind.saysHow ? line.name : line.how.name)
+                    .nimbraText(line.kind.saysHow ? .subheadMedium : .subhead)
+                    .multilineTextAlignment(.leading)
                 Icon(.down, size: 14)
             }
             .foregroundStyle(Color.accent)
-            .padding(.horizontal, 6)
+            .padding(.leading, line.kind.saysHow ? 0 : 6)
+            .padding(.trailing, 6)
             .frame(minHeight: 44)
             .contentShape(.rect)
         }
         .menuOrder(.fixed)
         .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: "\(line.kind.name) \(line.how.name)"))
+        .accessibilityLabel(Text(verbatim: line.name))
     }
 
     private var removeButton: some View {
@@ -81,7 +84,7 @@ struct FilterLineView: View {
                 .contentShape(.rect)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(Text("Remove \(line.kind.name)"))
+        .accessibilityLabel(Text("Remove \(line.kind.name(line.how))"))
     }
 
     private var divider: some View {
@@ -109,7 +112,7 @@ struct FilterLineView: View {
     /// What is wrong with its pattern.
     @ViewBuilder
     private var unread: some View {
-        if let bad = form.badPattern, line.how == .pattern, line.all.contains(bad.pattern) {
+        if let bad = form.badPattern, line.how.plain == .pattern, line.all.contains(bad.pattern) {
             Text("This pattern can’t be read: \(bad.why).", comment: "Under a filter's regular expression: what is wrong with it, in English.")
                 .nimbraText(.footnote)
                 .foregroundStyle(Color.accentRose)
@@ -144,7 +147,7 @@ struct FilterLineView: View {
     private var field: some View {
         HStack(spacing: 4) {
             FilterTextField(
-                text: $line.typed, isFocused: $isFocused, label: line.kind.name, prompt: prompt,
+                text: $line.typed, isFocused: $isFocused, label: line.kind.name(line.how), prompt: prompt,
                 submit: submit, deleteBack: { if !line.values.isEmpty { line.values.removeLast() } }
             )
             .frame(minWidth: 96, minHeight: 44)
@@ -168,12 +171,12 @@ struct FilterLineView: View {
 
     private var prompt: String {
         if !line.values.isEmpty { return String(localized: "Add another") }
-        return switch (line.how, line.kind) {
+        return switch (line.how.plain, line.kind) {
         case (.pattern, _): String(localized: "Like invoice #\\d+", comment: "In a filter's empty field for a regular expression: an example.")
         case (.at, _): String(localized: "company.com", comment: "In a filter's empty field for a domain: an example.")
         case (_, .from), (_, .to), (_, .cc), (_, .recipient): String(localized: "Name, address or domain")
         case (_, .words): String(localized: "Words or search terms", comment: "In a filter's empty Has the words field.")
-        case (_, .subject) where !line.isException: String(localized: "Any")
+        case (_, .subject) where !line.isException && !line.how.isNot: String(localized: "Any")
         default: String(localized: "Words, like invoice", comment: "In a filter's empty field for text: an example.")
         }
     }
