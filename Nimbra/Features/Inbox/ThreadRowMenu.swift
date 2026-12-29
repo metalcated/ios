@@ -5,8 +5,8 @@ import SwiftUI
 /// to show whole, Trash at its end, without scrolling. Respond (not in Drafts): Reply, Reply all
 /// and Forward side by side, then Forward as attachment or, where there are files, With
 /// attachments, a row that opens it and Reply with attachments. Mark: read, star and Done side
-/// by side. Organize and find is a row that opens the rest: Move to, Label, Always show in,
-/// Filter messages like this and Select, the related mail (Find), and Copy Nimbra link and Open
+/// by side. Organize and find is a row that opens the rest: Move to, Label, Always show in (in
+/// Focused or Other, the other one by name), Filter messages like this and Select, the related mail (Find), and Copy Nimbra link and Open
 /// in Gmail (Link); Move to inbox is over it. Remove, last: Report spam and Trash. The Inbox's
 /// rows and every mailbox's list show it.
 struct ThreadRowMenu: View {
@@ -93,7 +93,9 @@ struct ThreadRowMenu: View {
         if app.account(id.account)?.kind.hasLabels != false {
             Button("Label…") { labelling = LabelRequest(thread: id, mode: .label) }
         }
-        if app.sortsSender(id) {
+        if let half = SplitCategory(mailbox), app.movesSender(id, from: half), let other = half.otherHalf {
+            Button(other == .other ? "Always show in Other" : "Always show in Focused") { Task { await app.alwaysShow(id, in: other) } }
+        } else if app.sortsSender(id) {
             Button("Always show in…") { sorting = id }
         }
         if app.canFilterLike(id, in: mailbox) {

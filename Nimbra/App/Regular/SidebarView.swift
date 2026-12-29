@@ -172,7 +172,8 @@ struct SidebarView: View {
         let nodes = LabelTree.nodes(app.labels(account.id), inbox: app.inboxFolders[account.id])
         let inside = nodes.filter(\.inInbox)
         let labels = nodes.filter { !$0.inInbox }
-        if app.hasSplitInbox(account.id) {
+        // Focused and Other are over the list, and the inbox is one row.
+        if app.hasSplitInbox(account.id), !app.isInboxHalved {
             header("INBOX CATEGORIES · \(name)")
             wholeInbox(of: account, holding: inside)
             ForEach(app.splits(account.id)) { category in
@@ -262,7 +263,7 @@ struct SidebarView: View {
     private func inbox(_ category: SplitCategory?, icon: NimbraIcon, title: Text) -> some View {
         SidebarRow(
             icon: icon, title: title, count: app.unreadCount(category),
-            isSelected: list == .inbox && app.shownSplit == category
+            isSelected: list == .inbox && (app.isInboxHalved || app.shownSplit == category)
         ) {
             list = .inbox
             Task { await app.selectSplit(category) }

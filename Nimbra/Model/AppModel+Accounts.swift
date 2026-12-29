@@ -49,6 +49,7 @@ extension AppModel {
             listings[key]?.threads.removeAll { !ids.contains($0.id.account) }
         }
         signedOut.formIntersection(ids)
+        await loadFocusedInbox()
         for account in accounts {
             await loadMailboxes(account.id)
             await loadCategories(account.id)
@@ -60,6 +61,8 @@ extension AppModel {
     func selectAccount(_ id: Account.ID) async {
         guard id != accountID, accounts.contains(where: { $0.id == id }) else { return }
         accountID = id
+        // Focused and Other open on Focused.
+        if split == .other, isInboxHalved { split = nil }
         await showInbox()
     }
 

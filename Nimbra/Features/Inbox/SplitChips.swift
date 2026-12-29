@@ -1,14 +1,15 @@
 import SwiftUI
 
 /// The split inbox's chips, running past the screen's edge: Inbox (all of it) first, then
-/// the categories the inbox is divided in, each with its unread count (02 · Inbox).
+/// the categories the inbox is divided in, each with its unread count (02 · Inbox); or Focused
+/// and Other alone, which are all of it.
 struct SplitChips: View {
     @Environment(AppModel.self) private var app
 
     var body: some View {
         ScrollView(.horizontal) {
             HStack(spacing: 8) {
-                chip(nil)
+                if !app.isInboxHalved { chip(nil) }
                 ForEach(app.inboxSplits) { category in
                     chip(category)
                 }

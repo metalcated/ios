@@ -9,7 +9,8 @@ struct ListColumn: View {
     let list: ListChoice
     @Binding var selection: MailThread.ID?
     @Binding var pulled: CGFloat
-    /// The sidebar is hidden: the bar has the sidebar button, and the inbox has its chips.
+    /// The sidebar is hidden: the bar has the sidebar button, and the inbox has its chips
+    /// (Focused and Other, which the sidebar has no rows for, are there either way).
     let isSidebarHidden: Bool
     /// What the sidebar button says and does: shows the sidebar.
     let sidebarButton: SidebarButton
@@ -26,7 +27,7 @@ struct ListColumn: View {
                     // With no account in the Space, the sidebar offers to add one.
                     Color.clear
                 case .inbox:
-                    InboxList(showsChips: isSidebarHidden && !app.isInboxZero(list), showsInboxZero: !app.isInboxZero(list), pulled: $pulled)
+                    InboxList(showsChips: app.isInboxHalved || (isSidebarHidden && !app.isInboxZero(list)), showsInboxZero: !app.isInboxZero(list), pulled: $pulled)
                 case .listing(let key):
                     MailboxListView(key: key, showsInboxZero: !app.isInboxZero(list), inboxZeroPull: $pulled)
                         .environment(\.listInset, 8)

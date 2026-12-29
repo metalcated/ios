@@ -139,11 +139,11 @@ extension AppModel {
     /// and the first sync go by. Network.
     func refreshBehindMessages(_ key: ListingKey) async {
         let started = clock.now()
-        let isInbox = key.mailbox == .inbox
+        let isInbox = key.mailbox == .inbox || key.mailbox.isInboxHalf
         if isInbox { await checkFirstSync(key.account) }
         let labels = countedLabels(key.account)
         let fetched = await engine(for: key.account) { engine -> ([MailboxEntry], [LabelCount]) in
-            if isInbox { _ = try engine.refreshKept(key) }
+            if isInbox { _ = try engine.refreshKept(ListingKey(account: key.account, mailbox: .inbox)) }
             return (try engine.mailboxes(accountId: key.account), try engine.countsNow(key.account, labels))
         }
         if isInbox { finishFirstSync(key.account, loaded: fetched != nil) }

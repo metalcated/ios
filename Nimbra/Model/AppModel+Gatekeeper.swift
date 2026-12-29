@@ -8,9 +8,10 @@ import NimbraCore
 extension AppModel {
     // MARK: Who waits
 
-    /// The mail that waits in the inbox `key` lists: its account's, or every account's.
+    /// The mail that waits in the inbox `key` lists: its account's, or every account's. A
+    /// category has none, but Focused where it stands first in the whole inbox's place.
     func waitingMail(in key: ListingKey?) -> [MailThread] {
-        guard let key, key.mailbox == .inbox else { return [] }
+        guard let key, key.mailbox == .inbox || (key.mailbox == SplitCategory.important.mailbox && key == inboxKey && isInboxHalved) else { return [] }
         return key.isEveryAccount ? waitingMail : waitingMail.filter { $0.id.account == key.account }
     }
 

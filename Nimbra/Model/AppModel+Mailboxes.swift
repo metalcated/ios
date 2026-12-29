@@ -32,9 +32,21 @@ extension AppModel {
     /// Whether the Inbox tab has the categories' chips.
     var inboxHasSplit: Bool { !inboxSplits.isEmpty }
 
-    /// The category picked, while the inbox shown has it; nil: the whole inbox.
+    /// Whether the inbox shown is Focused and Other alone (the Mac's tabs): its account's, or
+    /// merged, every account's. It has no list of the whole inbox then. One account divided
+    /// otherwise, or not at all, and the chips are the whole inbox and what any of them has.
+    var isInboxHalved: Bool {
+        let shown = isInboxMerged ? spaceAccounts.map(\.id) : [accountID].compactMap(\.self)
+        // An account just added has its mailboxes read in a moment.
+        let read = shown.filter { mailboxes[$0] != nil }
+        return !read.isEmpty && read.allSatisfy { splits($0) == SplitCategory.halves }
+    }
+
+    /// The category picked, while the inbox shown has it: Focused where there is no whole
+    /// inbox to show; nil: that.
     var shownSplit: SplitCategory? {
-        split.flatMap { inboxSplits.contains($0) ? $0 : nil }
+        if let split, inboxSplits.contains(split) { return split }
+        return isInboxHalved ? .important : nil
     }
 
     /// The mailbox the Inbox tab lists: the category picked, or the whole inbox.
@@ -61,12 +73,18 @@ extension AppModel {
     /// whole inbox.
     /// Merged, every account's together (a category's, of those that have it).
     func unreadCount(_ category: SplitCategory?) -> Int {
-        let mailbox = category?.mailbox ?? .inbox
         if isInboxMerged {
             let having = spaceAccounts.filter { account in category.map { splits(account.id).contains($0) } ?? true }
-            return having.reduce(0) { $0 + count(mailbox, in: $1.id) }
+            return having.reduce(0) { $0 + unread(category, in: $1.id) }
         }
-        return accountID.map { count(mailbox, in: $0) } ?? 0
+        return accountID.map { unread(category, in: $0) } ?? 0
+    }
+
+    private func unread(_ category: SplitCategory?, in account: Account.ID) -> Int {
+        let counted = count(category?.mailbox ?? .inbox, in: account)
+        guard category == .important else { return counted }
+        // Focused is what of the inbox is not in Other, in a category or not.
+        return max(counted, inboxUnread(account) - count(.other, in: account))
     }
 
     /// Unread threads in an account's inbox.
@@ -134,7 +152,7 @@ extension AppModel {
         var listing = Listing()
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
         listing.threads = keepingOutLeft(threads, in: key, fresh: false)
-        if key.mailbox == .inbox, firstSyncStore.hasLoaded(key.account) { listing.isKept = true }
+        if key.mailbox == .inbox || key.mailbox.isInboxHalf, firstSyncStore.hasLoaded(key.account) { listing.isKept = true }
         listings[key] = listing
         askAttachmentFlags(key)
     }
@@ -162,21 +180,24 @@ extension AppModel {
         let started = clock.now()
         // MARK: First sync
         let isInbox = key.mailbox == .inbox
+        // Half of the inbox: all of it too, which notifications and the copies in Sent go by.
+        let isHalf = key.mailbox.isInboxHalf
         let revision = isInbox ? nextAllInboxesRevision() : 0
         let space = spaceGeneration
-        if isInbox { await checkFirstSync(key.account) }
+        if isInbox || isHalf { await checkFirstSync(key.account) }
 
         let labelIDs = countedLabels(key.account)
         let fetched = await engine(for: key.account) { engine -> (ThreadPage, [NimbraCore.ThreadRow], [MailboxEntry], [LabelCount]) in
+            if isHalf { _ = try engine.refreshKept(ListingKey(account: key.account, mailbox: .inbox)) }
             let page = try engine.refreshKept(key)
             let rows = try engine.cachedThreads(accountId: key.account, mailbox: key.mailbox)
             let boxes = try engine.mailboxes(accountId: key.account)
             return (page, rows, boxes, try engine.countsNow(key.account, labelIDs))
         }
-        if isInbox { finishFirstSync(key.account, loaded: fetched != nil) }
+        if isInbox || isHalf { finishFirstSync(key.account, loaded: fetched != nil) }
         guard generation == rowsGeneration, let (page, rows, boxes, counts) = fetched, accounts.contains(where: { $0.id == key.account }) else { return }
         reached(key.account)
-        if key.mailbox == .inbox {
+        if isInbox || isHalf {
             inboxCurrentSince[key.account] = started
             // A mail check got through: the Sent copies an IMAP account kept go in now.
             fileSentCopies(afterCheckOf: key.account)

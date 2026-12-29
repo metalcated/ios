@@ -83,6 +83,9 @@ final class AppModel {
     var listings: [ListingKey: Listing] = [:]
     /// How each account's inbox is divided, as last read (`AppModel+Categories`).
     var categories: [Account.ID: InboxCategories] = [:]
+    /// Settings › Appearance › Focused inbox: every account's inbox is Focused and Other, but
+    /// for one set apart.
+    var focusedInbox = false
     /// Threads that left a listing here and are kept out of what it brings back, until
     /// the server's listing agrees (`AppModel+Left`).
     @ObservationIgnored var left: [LeftListing] = []
