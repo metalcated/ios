@@ -265,7 +265,7 @@ struct ImapSetupView: View {
         GroupFootnote("The token is kept in the Keychain on this iPhone.")
     }
 
-    /// Why Gmail takes an app password for now, with Google's page for making one and the
+    /// What Gmail takes in place of the password, with Google's page for making one and the
     /// help page's steps (as the Mac's Gmail form).
     private var appPasswordHelp: some View {
         GroupCard {
@@ -274,10 +274,10 @@ struct ImapSetupView: View {
                     .foregroundStyle(Color.accent)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("Google is still reviewing Mirador")
+                    Text("Add Gmail with an app password")
                         .miradorText(.subheadMedium)
                         .foregroundStyle(Color.textPrimary)
-                    Text("Until then, add Gmail with an app password. It takes a minute and needs 2-Step Verification on.")
+                    Text("It takes a minute and needs 2-Step Verification on.")
                         .miradorText(.subhead)
                         .foregroundStyle(Color.textSecondary)
                         .fixedSize(horizontal: false, vertical: true)

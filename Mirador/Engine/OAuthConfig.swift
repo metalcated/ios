@@ -5,12 +5,11 @@ import MiradorCore
 nonisolated enum OAuthProvider: Sendable, Hashable {
     case google, microsoft
 
-    /// Whether a new Gmail account signs in on Google's page. Off while Google reviews
-    /// Mirador: until then Google lets at most 100 people ever grant it access, and that cap
-    /// is nearly used up, so new Gmail accounts are added with an app password instead, as
-    /// on the Mac (`GOOGLE_SIGN_IN_FOR_NEW` in desktop's `add_account.rs`). Accounts that
-    /// signed in with Google before keep doing so, and can still choose it under the Gmail
-    /// form. Turn it on once Google has verified Mirador.
+    /// Whether a new Gmail account signs in on Google's page. Off until Google has reviewed
+    /// Mirador: before that it lets at most 100 people ever grant it access, so new Gmail
+    /// accounts are added with an app password instead, as on the Mac
+    /// (`GOOGLE_SIGN_IN_FOR_NEW` in desktop's `add_account.rs`). Accounts that signed in with
+    /// Google before keep doing so, and can still choose it under the Gmail form.
     static let googleSignInForNew = false
 }
 

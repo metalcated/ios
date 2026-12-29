@@ -161,7 +161,7 @@ struct WelcomeView: View {
     private var buttons: some View {
         VStack(spacing: 12) {
             ProviderButton(title: "Continue with Google") {
-                // While Google reviews Mirador, a new Gmail account comes in with an app
+                // Until Google has reviewed Mirador, a new Gmail account comes in with an app
                 // password (`OAuthProvider.googleSignInForNew`).
                 if OAuthProvider.googleSignInForNew { signIn(.google) } else { app.addingAccount = .gmail }
             } logo: {

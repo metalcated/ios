@@ -1,6 +1,8 @@
-# Nimbra for iOS changelog
+# Mirador for iOS changelog
 
-What changes in the iOS app. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The mail engine has its own, in [nimbra-core](https://github.com/nimbra-mail/core/blob/main/CHANGELOG.md).
+What changes in the iOS app. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The mail engine has its own, in [mirador-core](https://github.com/metalcated/mirador-core/blob/main/CHANGELOG.md).
+
+Mirador is a spin-off of [Nimbra](https://github.com/nimbra-mail/ios). What was made before it took its own name is told here under Nimbra's.
 
 ## [Unreleased]
 
@@ -277,3 +279,7 @@ What changes in the iOS app. The format follows [Keep a Changelog](https://keepa
 - NimbraCore 0.1.15.
 - The default account is no longer marked in Settings › Accounts: it is Send new messages from, in Composing.
 - **Nimbra is free software under the GPL-3.0.** The source stays open, and so must any copy someone builds on it. You can use Nimbra, change it and share it freely.
+
+### Changed
+
+- **The app is now Mirador.** It has its own name and its own id (`dev.metalcated.mirador`), so it installs beside Nimbra and starts empty: Set up your phone, on your computer, brings your accounts over.

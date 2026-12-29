@@ -36733,6 +36733,155 @@
         }
       }
     },
+    "Based on Nimbra, © 2026 Luan Gjokaj." : {
+      "comment" : "Shown by AboutView: the app this one is made from, and whose work it is.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Založeno na aplikaci Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baseret på Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basiert auf Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Βασίζεται στο Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basado en Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Perustuu sovellukseen Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basé sur Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Az alapja a Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basato su Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra（© 2026 Luan Gjokaj）をもとに作られています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra(© 2026 Luan Gjokaj)를 기반으로 만들었습니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Basert på Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gebaseerd op Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Na podstawie aplikacji Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baseado no Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Baseado no Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bazat pe Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Основано на Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bazuar në Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bygger på Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nimbra (© 2026 Luan Gjokaj) temel alınarak hazırlanmıştır."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "На основі Nimbra, © 2026 Luan Gjokaj."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "基于 Nimbra（© 2026 Luan Gjokaj）。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "以 Nimbra（© 2026 Luan Gjokaj）為基礎。"
+          }
+        }
+      }
+    },
     "Bcc" : {
       "comment" : "Shown by MessageDetails and RecipientField.",
       "localizations" : {
@@ -124865,155 +125014,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Google 圖像"
-          }
-        }
-      }
-    },
-    "Google is still reviewing Mirador" : {
-      "comment" : "Shown by ImapSetupView.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google Mirador ještě posuzuje"
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google gennemgår stadig Mirador"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google prüft Mirador noch"
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Η Google εξετάζει ακόμη το Mirador"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google aún está revisando Mirador"
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google tarkistaa vielä Miradoria"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google examine encore Mirador"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A Google még ellenőrzi a Miradort"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google sta ancora esaminando Mirador"
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GoogleはまだMiradorを審査中です"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google에서 아직 Mirador를 검토 중입니다"
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google vurderer fortsatt Mirador"
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google beoordeelt Mirador nog"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google wciąż weryfikuje Mirador"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Google ainda está analisando o Mirador"
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "A Google ainda está a rever o Mirador"
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google încă verifică Mirador"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google ещё проверяет Mirador"
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google ende po e shqyrton Mirador-in"
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google granskar fortfarande Mirador"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google, Mirador’u hâlâ inceliyor"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google ще перевіряє Mirador"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google 仍在审核 Mirador"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Google 仍在審查 Mirador"
           }
         }
       }
@@ -218365,155 +218365,6 @@
         }
       }
     },
-    "Until then, add Gmail with an app password. It takes a minute and needs 2-Step Verification on." : {
-      "comment" : "Shown by ImapSetupView.",
-      "localizations" : {
-        "cs" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Do té doby přidej Gmail s heslem aplikace. Zabere to minutu a vyžaduje zapnuté dvoufázové ověření."
-          }
-        },
-        "da" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Indtil da kan du tilføje Gmail med en app-adgangskode. Det tager et minut og kræver, at totrinsbekræftelse er slået til."
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Bis dahin füge Gmail mit einem App-Passwort hinzu. Das dauert eine Minute und braucht die Bestätigung in zwei Schritten."
-          }
-        },
-        "el" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Μέχρι τότε, προσθέστε το Gmail με συνθηματικό εφαρμογής. Χρειάζεται ένα λεπτό και ενεργή επαλήθευση σε 2 βήματα."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mientras tanto, añade Gmail con una contraseña de aplicación. Lleva un minuto y requiere la verificación en dos pasos activada."
-          }
-        },
-        "fi" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Siihen asti lisää Gmail sovellussalasanalla. Se vie minuutin ja vaatii, että kaksivaiheinen vahvistus on käytössä."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En attendant, ajoutez Gmail avec un mot de passe d’application. Cela prend une minute et nécessite la validation en deux étapes."
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Addig alkalmazásjelszóval adja hozzá a Gmailt. Egy percig tart, és be kell hozzá kapcsolni a kétlépcsős azonosítást."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nel frattempo, aggiungi Gmail con una password per le app. Ci vuole un minuto e serve la verifica in due passaggi attiva."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "それまでは、アプリパスワードでGmailを追加してください。1分ほどで済み、2段階認証プロセスをオンにする必要があります。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "그동안에는 앱 암호로 Gmail을 추가하십시오. 1분 정도 걸리며 2단계 인증이 켜져 있어야 합니다."
-          }
-        },
-        "nb" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Inntil da kan du legge til Gmail med et app-passord. Det tar et minutt og krever at totrinnsbekreftelse er på."
-          }
-        },
-        "nl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Voeg tot die tijd Gmail toe met een appwachtwoord. Dat duurt een minuut en vereist dat verificatie in twee stappen aan staat."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Do tego czasu dodaj Gmaila z hasłem aplikacji. To zajmuje minutę i wymaga włączonej weryfikacji dwuetapowej."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Até lá, adicione o Gmail com uma senha de app. Leva um minuto e exige a verificação em duas etapas ativada."
-          }
-        },
-        "pt-PT" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Até lá, adicione o Gmail com uma palavra-passe de app. Demora um minuto e requer a verificação em dois passos ativada."
-          }
-        },
-        "ro" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Până atunci, adăugați Gmail cu o parolă de aplicație. Durează un minut și necesită verificarea în doi pași activată."
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "А пока добавьте Gmail с паролем приложения. Это займёт минуту, нужна включённая двухэтапная аутентификация."
-          }
-        },
-        "sq" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deri atëherë, shtoni Gmail me një fjalëkalim aplikacioni. Zgjat një minutë dhe kërkon verifikimin me 2 hapa të aktivizuar."
-          }
-        },
-        "sv" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lägg till Gmail med ett applösenord tills dess. Det tar en minut och kräver att tvåstegsverifiering är på."
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O zamana kadar Gmail’i bir uygulama parolasıyla ekleyin. Bir dakika sürer ve 2 Adımlı Doğrulama’nın açık olması gerekir."
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Доти додайте Gmail із паролем застосунку. Це займе хвилину й потребує ввімкненої двоетапної перевірки."
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在此之前，请使用 App 密码添加 Gmail。只需一分钟，但需要开启两步验证。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "在此之前，請使用應用程式密碼加入 Gmail。只需要一分鐘，但必須開啟兩步驟驗證。"
-          }
-        }
-      }
-    },
     "Untitled" : {
       "comment" : "Shown for a thread or draft without a subject.",
       "localizations" : {
@@ -241369,6 +241220,155 @@
         }
       }
     },
+    "Add Gmail with an app password" : {
+      "comment" : "Shown by ImapSetupView.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Přidej Gmail s heslem aplikace"
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tilføj Gmail med en app-adgangskode"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail mit einem App-Passwort hinzufügen"
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Προσθέστε το Gmail με συνθηματικό εφαρμογής"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade Gmail con una contraseña de aplicación"
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lisää Gmail sovellussalasanalla"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez Gmail avec un mot de passe d’application"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adja hozzá a Gmailt alkalmazásjelszóval"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi Gmail con una password per le app"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アプリパスワードでGmailを追加"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "앱 암호로 Gmail 추가"
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legg til Gmail med et app-passord"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voeg Gmail toe met een appwachtwoord"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj Gmaila z hasłem aplikacji"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione o Gmail com uma senha de app"
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione o Gmail com uma palavra-passe de app"
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adăugați Gmail cu o parolă de aplicație"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Добавьте Gmail с паролем приложения"
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Shtoni Gmail me një fjalëkalim aplikacioni"
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lägg till Gmail med ett applösenord"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gmail’i bir uygulama parolasıyla ekleyin"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Додайте Gmail із паролем застосунку"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用 App 密码添加 Gmail"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使用應用程式密碼加入 Gmail"
+          }
+        }
+      }
+    },
     "Progress" : {
       "comment" : "VoiceOver's name for the ring showing how much of an action on many conversations has gone out.",
       "localizations" : {
@@ -261677,6 +261677,155 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "已不再排程。"
+          }
+        }
+      }
+    },
+    "It takes a minute and needs 2-Step Verification on." : {
+      "comment" : "Shown by ImapSetupView.",
+      "localizations" : {
+        "cs" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zabere to minutu a vyžaduje zapnuté dvoufázové ověření."
+          }
+        },
+        "da" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det tager et minut og kræver, at totrinsbekræftelse er slået til."
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das dauert eine Minute und braucht die Bestätigung in zwei Schritten."
+          }
+        },
+        "el" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Χρειάζεται ένα λεπτό και ενεργή επαλήθευση σε 2 βήματα."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lleva un minuto y requiere la verificación en dos pasos activada."
+          }
+        },
+        "fi" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Se vie minuutin ja vaatii, että kaksivaiheinen vahvistus on käytössä."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cela prend une minute et nécessite la validation en deux étapes."
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Egy percig tart, és be kell hozzá kapcsolni a kétlépcsős azonosítást."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ci vuole un minuto e serve la verifica in due passaggi attiva."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1分ほどで済み、2段階認証プロセスをオンにする必要があります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1분 정도 걸리며 2단계 인증이 켜져 있어야 합니다."
+          }
+        },
+        "nb" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det tar et minutt og krever at totrinnsbekreftelse er på."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dat duurt een minuut en vereist dat verificatie in twee stappen aan staat."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "To zajmuje minutę i wymaga włączonej weryfikacji dwuetapowej."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Leva um minuto e exige a verificação em duas etapas ativada."
+          }
+        },
+        "pt-PT" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demora um minuto e requer a verificação em dois passos ativada."
+          }
+        },
+        "ro" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Durează un minut și necesită verificarea în doi pași activată."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Это займёт минуту, нужна включённая двухэтапная аутентификация."
+          }
+        },
+        "sq" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zgjat një minutë dhe kërkon verifikimin me 2 hapa të aktivizuar."
+          }
+        },
+        "sv" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Det tar en minut och kräver att tvåstegsverifiering är på."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir dakika sürer ve 2 Adımlı Doğrulama’nın açık olması gerekir."
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Це займе хвилину й потребує ввімкненої двоетапної перевірки."
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只需一分钟，但需要开启两步验证。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "只需要一分鐘，但必須開啟兩步驟驗證。"
           }
         }
       }

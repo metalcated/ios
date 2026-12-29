@@ -1,7 +1,8 @@
 import MiradorCore
 import SwiftUI
 
-/// 08 · Settings · About: the app and engine versions, the website, privacy and terms.
+/// 08 · Settings · About: the app and engine versions, its repository, privacy and terms, and
+/// the app it is made from.
 struct AboutView: View {
     var body: some View {
         SettingsScreen(title: Text("About")) {
@@ -25,10 +26,11 @@ struct AboutView: View {
             .accessibilityElement(children: .combine)
 
             GroupCard {
-                link(Text("Visit website"), icon: .link, to: "https://github.com/metalcated/mirador-desktop", value: "github.com/metalcated/mirador-desktop", divider: false)
+                link(Text("Visit website"), icon: .link, to: "https://github.com/metalcated/mirador-desktop", value: "GitHub", divider: false)
                 link(Text("Privacy"), icon: .lock, to: "https://github.com/metalcated/mirador-desktop/blob/main/docs/privacy.md")
                 link(Text("Terms"), icon: .file, to: "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE")
             }
+            GroupFootnote("Based on Nimbra, © 2026 Luan Gjokaj.")
         }
     }
 
