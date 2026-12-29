@@ -1,15 +1,15 @@
 <div align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/icon-dark.png" />
-    <img src=".github/assets/icon-light.png" alt="Nimbra" width="128" height="128" />
+    <img src=".github/assets/icon-light.png" alt="Mirador" width="128" height="128" />
   </picture>
 
-  <h1>Nimbra for iOS</h1>
+  <h1>Mirador for iOS</h1>
 
   <p><strong>Blazing fast mail. No bloat.</strong></p>
 
   <p>
-    A native email app for iPhone, and the companion to <a href="https://github.com/nimbra-mail/desktop">Nimbra for Mac</a>, written in SwiftUI with Liquid Glass.<br />
+    A native email app for iPhone, and the companion to <a href="https://github.com/metalcated/mirador-desktop">Mirador for Mac</a>, written in SwiftUI with Liquid Glass.<br />
     Split inbox, snooze, signatures per account, and your mail kept on your iPhone.
   </p>
 
@@ -19,7 +19,6 @@
     <img src="https://img.shields.io/badge/UI-SwiftUI-8b7cff?style=flat" alt="SwiftUI" />
     <img src="https://img.shields.io/badge/status-early-555?style=flat" alt="Early" />
     <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3da639?style=flat" alt="GPL-3.0 license" /></a>
-    <a href="https://nimbra.me/discord"><img src="https://img.shields.io/badge/chat-Discord-5865F2?style=flat&logo=discord&logoColor=white" alt="Discord" /></a>
   </p>
 
   <p>
@@ -28,18 +27,17 @@
     <a href="#privacy">Privacy</a> ·
     <a href="#telemetry">Telemetry</a> ·
     <a href="docs/development.md">Development</a> ·
-    <a href="CONTRIBUTING.md">Contributing</a> ·
-    <a href="https://nimbra.me/discord">Discord</a>
+    <a href="CONTRIBUTING.md">Contributing</a>
   </p>
 </div>
 
 <p align="center">
-  <img src=".github/assets/showcase.png" alt="Nimbra on iPhone: three screens under the line Blazing fast mail, no bloat. A conversation, the inbox with its split inbox chips and the floating glass tab bar, and the mailboxes with every account." />
+  <img src=".github/assets/showcase.png" alt="Mirador on iPhone: three screens under the line Blazing fast mail, no bloat. A conversation, the inbox with its split inbox chips and the floating glass tab bar, and the mailboxes with every account." />
 </p>
 
 ## Features
 
-Nimbra for iOS is early, and every feature below runs on the same mail engine as the Mac app.
+Mirador for iOS is early, and every feature below runs on the same mail engine as the Mac app.
 
 - **Your accounts.** Gmail and Google Workspace, Outlook.com and Microsoft 365 through their own sign-in pages, and any other address with its IMAP and SMTP servers, found for you or typed in. Several at once, and one you don't need for now can be turned off. A Microsoft account can also open the shared mailboxes it has access to.
 - **Split inbox.** A Gmail account's Primary, Updates and Promotions as chips, each with its unread count, and threads under Today and Earlier. Other accounts have one inbox.
@@ -55,24 +53,24 @@ Nimbra for iOS is early, and every feature below runs on the same mail engine as
 - **Inbox zero.** The sun or the moon and a line for the day when a category is empty. Pull down to check for new mail, even at Inbox zero.
 - **Senders' pictures.** Business logos, Gravatar and website icons over the initials, from the sources you turn on, in the order you choose. Your own mail shows your account's picture: one you choose, or your Gmail or Outlook photo.
 - **People in search.** The people you write with as you type; pick one for all the mail exchanged with them.
-- **Your language.** Nimbra speaks 25 languages, the same as on the Mac, and follows your iPhone's language or the one you pick for it in Settings.
+- **Your language.** Mirador speaks 25 languages, the same as on the Mac, and follows your iPhone's language or the one you pick for it in Settings.
 - **Liquid Glass and Dynamic Type.** The tab bar, the actions and the formatting bar are the system's glass; text follows the size you set; light and dark throughout.
 
 ## Get it
 
-Nimbra for iOS isn't on the App Store or TestFlight yet. To try it, build it with Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) on a Mac:
+Mirador for iOS isn't on the App Store or TestFlight yet. To try it, build it with Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) on a Mac:
 
 ```sh
 brew install xcodegen
 xcodegen
-open Nimbra.xcodeproj
+open Mirador.xcodeproj
 ```
 
-Run the `Nimbra` scheme on an iOS 26 simulator. Any address with an IMAP password works right away; Google and Microsoft sign-in need client ids of your own first. [Developing Nimbra for iOS](docs/development.md) has that, the sample mail for screenshots, and how to build against your own copy of the mail engine. No Rust is needed: the engine comes prebuilt from [nimbra-core](https://github.com/nimbra-mail/core).
+Run the `Mirador` scheme on an iOS 26 simulator. Any address with an IMAP password works right away; Google and Microsoft sign-in need client ids of your own first. [Developing Mirador for iOS](docs/development.md) has that, the sample mail for screenshots, and how to build against your own copy of the mail engine. No Rust is needed: the engine comes prebuilt from [mirador-core](https://github.com/metalcated/mirador-core).
 
 ## Privacy
 
-- **Your mail stays on your iPhone.** Nimbra talks straight to your mail provider, with no server of its own in between. For new mail the moment it arrives, Nimbra's push server is told this iPhone's push token and, per account, an opaque random id and a hash of the address (Gmail) or Microsoft's subscription id; it never sees your mail or keeps a token. The notification's words are read on the iPhone.
+- **Your mail stays on your iPhone.** Mirador talks straight to your mail provider, with no server of its own in between. For new mail the moment it arrives, Mirador's push server is told this iPhone's push token and, per account, an opaque random id and a hash of the address (Gmail) or Microsoft's subscription id; it never sees your mail or keeps a token. The notification's words are read on the iPhone.
 - **Secrets in the Keychain.** Sign-ins and passwords live only in the Keychain (after first unlock, this device only, never synced), and mail in the engine's encrypted store, excluded from backups: never in `UserDefaults`, logs or the repo.
 - **Your own resolver.** Finding an address's servers asks the system's DNS, never a DNS-over-HTTPS service.
 - **Senders' pictures, on your terms.** Brand logos show only on mail proven to come from its sender (DMARC), the other pictures on any mail that did not fail it, and all are kept encrypted on the iPhone. Each source says what it reveals, in Settings › Appearance › Profile Pictures:
@@ -86,11 +84,11 @@ Run the `Nimbra` scheme on an iOS 26 simulator. Any address with an IMAP passwor
 
 ## Telemetry
 
-Nimbra counts two things, anonymously: how many iPhones and iPads open it each day, and how many times it's opened. Each time Nimbra comes to the front, it sends this one event to [PostHog](https://posthog.com), hosted in the EU:
+Mirador counts two things, anonymously: how many iPhones and iPads open it each day, and how many times it's opened. Each time Mirador comes to the front, it sends this one event to [PostHog](https://posthog.com), hosted in the EU:
 
 ```json
 {
-  "api_key": "<Nimbra's PostHog project key: public, and can only send events>",
+  "api_key": "<Mirador's PostHog project key: public, and can only send events>",
   "event": "app_opened",
   "distinct_id": "<random, new for every event>",
   "properties": {
@@ -108,13 +106,13 @@ Nimbra counts two things, anonymously: how many iPhones and iPads open it each d
 - `first_today` is true on the first open of the day on that device. Counting those gives daily users; counting every event gives opens. The day of the last open is kept on the device and never sent.
 - `distinct_id` is random and new every time, so two opens can't be linked to each other or to you. `$process_person_profile: false` tells PostHog to keep no profile, and `$geoip_disable: true` to skip working out where you are.
 - **Never sent:** your name, your addresses, your accounts or which providers you use, anything about your mail (senders, subjects, counts, labels), what you do in the app, crash data, or any ID that lasts beyond one event.
-- **Turn it off** in **Settings › Privacy & Security › Anonymous usage counts**. Nothing is sent from debug builds, test runs, builds made without `NIMBRA_POSTHOG_KEY` (any build you make yourself), or while you're offline.
+- **Turn it off** in **Settings › Privacy & Security › Anonymous usage counts**. Nothing is sent from debug builds, test runs, builds made without `MIRADOR_POSTHOG_KEY` (any build you make yourself), or while you're offline.
 
-[`Nimbra/Background/UsageCounts.swift`](Nimbra/Background/UsageCounts.swift) is all of the code, and its tests fail if the event ever carries anything more.
+[`Mirador/Background/UsageCounts.swift`](Mirador/Background/UsageCounts.swift) is all of the code, and its tests fail if the event ever carries anything more.
 
 ## Documentation
 
-- [Developing Nimbra for iOS](docs/development.md): building, sign-in, the engine, tests and where things live
+- [Developing Mirador for iOS](docs/development.md): building, sign-in, the engine, tests and where things live
 - [Architecture](docs/architecture.md): the layers, and where a feature plugs in
 - [CONTRIBUTING.md](CONTRIBUTING.md): what a good change looks like, and the commit style
 
@@ -123,8 +121,12 @@ Nimbra counts two things, anonymously: how many iPhones and iPads open it each d
 Bug fixes are welcome; for anything bigger, start a discussion first. [CONTRIBUTING.md](CONTRIBUTING.md) has how to
 run it, what a good change looks like, and the commit style ([Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/)).
 Found a security problem? Report it privately: see [SECURITY.md](SECURITY.md).
-Questions or ideas? Talk to us on [Discord](https://nimbra.me/discord).
+Questions or ideas? Talk to us on [GitHub](https://github.com/metalcated/mirador-desktop).
+
+## Credits
+
+Mirador for iOS is a spin-off of [Nimbra](https://github.com/nimbra-mail/ios), made by Luan Gjokaj and its contributors. Most of what is here is their work: thank you. Mirador is developed on its own, and the Nimbra project has no part in it.
 
 ## License
 
-Nimbra is free software, licensed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)), with an additional permission for app stores ([APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md)): anyone may ship Nimbra or a fork through the App Store, Google Play or the Microsoft Store, as long as its source stays available under the same license. Versions released before this change were MIT ([docs/license-history/MIT-LICENSE.txt](docs/license-history/MIT-LICENSE.txt)).
+Mirador is free software, licensed under the GNU General Public License v3.0 or later ([LICENSE](LICENSE)), with an additional permission for app stores ([APP_STORE_EXCEPTION.md](APP_STORE_EXCEPTION.md)): anyone may ship Mirador or a fork through the App Store, Google Play or the Microsoft Store, as long as its source stays available under the same license. Versions of Nimbra released before this change were MIT ([docs/license-history/MIT-LICENSE.txt](docs/license-history/MIT-LICENSE.txt)).

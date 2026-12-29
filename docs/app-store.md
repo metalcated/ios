@@ -1,6 +1,6 @@
 # App Store listing
 
-What goes into App Store Connect for **Nimbra Mail** (iOS App Version 1.0). English (U.S.).
+What goes into App Store Connect for **Mirador Mail** (iOS App Version 1.0). English (U.S.).
 
 Artwork is on the Figma file's **🍎 App Store** page: the header, the search results asset, the
 iPhone and the iPad screenshots, each with its PNG export scale set. Export them, then flatten the alpha (App Store
@@ -27,15 +27,15 @@ headline and the same three iPhones. Optional: without it, search shows the firs
 
 | Field              | Value                          |
 | ------------------ | ------------------------------ |
-| Name (30)          | Nimbra Mail                    |
+| Name (30)          | Mirador Mail                    |
 | Subtitle (30)      | Blazing fast mail. No bloat.   |
 | Primary category   | Productivity                   |
 | Secondary category | Business                       |
 | Price              | Free                           |
 | Copyright          | 2026 Riangle doo               |
-| Marketing URL      | https://nimbra.me              |
-| Support URL        | https://nimbra.me/help         |
-| Privacy Policy URL | https://nimbra.me/privacy      |
+| Marketing URL      | https://github.com/metalcated/mirador-desktop              |
+| Support URL        | https://github.com/metalcated/mirador-desktop         |
+| Privacy Policy URL | https://github.com/metalcated/mirador-desktop/blob/main/docs/privacy.md      |
 
 **Keywords** (100 max, commas, no spaces; the name's words are indexed already):
 
@@ -46,7 +46,7 @@ email,gmail,outlook,imap,inbox,snooze,reminders,private,client,icloud,microsoft 
 ## Description (4000 max)
 
 ```
-Nimbra is a calm, fast email app for iPhone and iPad. It opens in an instant, keeps out of your way, and keeps your mail on your device.
+Mirador is a calm, fast email app for iPhone and iPad. It opens in an instant, keeps out of your way, and keeps your mail on your device.
 
 YOUR ACCOUNTS
 Gmail and Google Workspace, Outlook.com and Microsoft 365 through their own sign-in pages, and any other address with its IMAP and SMTP servers, found for you or typed in. Use several at once.
@@ -67,21 +67,21 @@ SEARCH, LABELS AND BLOCKING
 Search any account, with the people you write to suggested as you type. File threads under labels, and send a sender's mail straight to Blocked.
 
 PRIVATE BY DEFAULT
-Nimbra talks straight to your mail provider, with no server of its own in between. Mail is kept encrypted on your device, and sign-ins live only in the Keychain. Remote images wait until you allow them, and scripts never run. Senders' pictures come only from the sources you turn on.
+Mirador talks straight to your mail provider, with no server of its own in between. Mail is kept encrypted on your device, and sign-ins live only in the Keychain. Remote images wait until you allow them, and scripts never run. Senders' pictures come only from the sources you turn on.
 
 MADE FOR iOS
 Liquid Glass, Dynamic Type, and light and dark throughout. When a list is empty, the sun or the moon and a line for the day.
 
 FREE AND OPEN-SOURCE
-Nimbra is free software under the GPL, built in the open. It sends two anonymous counts (how many devices open it each day, and how many times), and you can turn them off in Settings.
+Mirador is free software under the GPL, built in the open. It sends two anonymous counts (how many devices open it each day, and how many times), and you can turn them off in Settings.
 
-Nimbra is also on Mac: nimbra.me
+Mirador is also on Mac: github.com/metalcated/mirador-desktop
 ```
 
 ## What's New in This Version (version 1.0)
 
 ```
-Nimbra for iPhone and iPad.
+Mirador for iPhone and iPad.
 ```
 
 ## Screenshots

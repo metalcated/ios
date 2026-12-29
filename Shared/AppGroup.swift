@@ -7,12 +7,12 @@ import Foundation
 /// (encrypted, its key in the shared Keychain), which the extension reads for a push's
 /// notification (`PushPictures`).
 nonisolated enum AppGroup {
-    /// `group.<bundle id>`, from Info.plist's `NimbraAppGroup` (`Config/Shared.xcconfig`), as
-    /// both entitlements have it; Nimbra's own where the key is missing.
-    static let id = named(Bundle.main.object(forInfoDictionaryKey: "NimbraAppGroup") as? String)
+    /// `group.<bundle id>`, from Info.plist's `MiradorAppGroup` (`Config/Shared.xcconfig`), as
+    /// both entitlements have it; Mirador's own where the key is missing.
+    static let id = named(Bundle.main.object(forInfoDictionaryKey: "MiradorAppGroup") as? String)
 
     static func named(_ value: String?) -> String {
-        guard let value, value.hasPrefix("group."), !value.contains("$(") else { return "group.com.riangle.nimbra" }
+        guard let value, value.hasPrefix("group."), !value.contains("$(") else { return "group.dev.metalcated.mirador" }
         return value
     }
 
@@ -30,6 +30,6 @@ nonisolated enum AppGroup {
     /// Where the engine keeps the stores no account owns (senders' pictures, brand logos):
     /// the app makes it (`EngineFolders.prepareShared`), the extension only reads it.
     static var engineFolder: URL? {
-        container?.appending(path: "Nimbra", directoryHint: .isDirectory)
+        container?.appending(path: "Mirador", directoryHint: .isDirectory)
     }
 }

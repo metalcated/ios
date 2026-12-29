@@ -1,0 +1,69 @@
+import BackgroundTasks
+import Foundation
+
+/// Background refresh: iOS runs it when it sees fit, from the earliest time asked for.
+/// This is how snoozes come back, send later goes out and new mail notifies while Mirador
+/// is not in front, for every account a push does not cover (its own servers, a sign-in
+/// made before push, notifications off); a Gmail push runs the same work at once
+/// (`AppModel+Push`), and a Microsoft push shows its mail through the extension. Registered in Info.plist
+/// (`BGTaskSchedulerPermittedIdentifiers`, `UIBackgroundModes` fetch) and run by the
+/// scene's `.backgroundTask(.appRefresh(BackgroundRefresh.identifier))`.
+nonisolated enum BackgroundRefresh {
+    static let identifier = "dev.metalcated.mirador.refresh"
+
+    /// iOS gives a refresh about 30 seconds: the work stops at this, leaving time to write
+    /// what it changed.
+    static let budget: Duration = .seconds(22)
+
+    /// The earliest a refresh should run: at the soonest deadline the engine knows of (a
+    /// snooze, a send later, a retry), and no later than the check interval from now; never
+    /// sooner than a minute from now. iOS may run it later still.
+    static func earliest(now: Date, deadlines: [Date], checkInterval: TimeInterval) -> Date {
+        let soonest = min(deadlines.min() ?? .distantFuture, now.addingTimeInterval(checkInterval))
+        return max(soonest, now.addingTimeInterval(60))
+    }
+}
+
+/// Asks iOS for the next background refresh. The tests use a fake.
+protocol RefreshScheduler: AnyObject {
+    @discardableResult
+    func schedule(at date: Date) async -> Bool
+}
+
+final class SystemRefreshScheduler: RefreshScheduler {
+    private var previousRequest: Task<Bool, Never>?
+
+    @discardableResult
+    func schedule(at date: Date) async -> Bool {
+        let previous = previousRequest
+        let request = Task {
+            _ = await previous?.value
+            return await submit(at: date)
+        }
+        previousRequest = request
+        return await request.value
+    }
+
+    /// Submission replaces an existing request. Keep the earlier one, including one
+    /// left by a previous launch; requests from this process are serialized above.
+    private func submit(at date: Date) async -> Bool {
+        let pending: Date? = await withCheckedContinuation { continuation in
+            BGTaskScheduler.shared.getPendingTaskRequests { @Sendable requests in
+                let matching = requests.first { $0.identifier == BackgroundRefresh.identifier }
+                continuation.resume(returning: matching.map { $0.earliestBeginDate ?? .distantPast })
+            }
+        }
+        if let pending, pending <= date { return true }
+        let request = BGAppRefreshTaskRequest(identifier: BackgroundRefresh.identifier)
+        request.earliestBeginDate = date
+        // One waits at a time: a new request replaces the one before. It fails on the
+        // simulator and when Background App Refresh is off; the foreground still works.
+        do {
+            try BGTaskScheduler.shared.submit(request)
+            return true
+        } catch {
+            PushLog.logger.notice("refresh: scheduler refused request (\((error as NSError).code, privacy: .public))")
+            return false
+        }
+    }
+}

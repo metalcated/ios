@@ -1,6 +1,6 @@
 # Security policy
 
-Nimbra holds your mail, your sign-ins and your passwords, so we take security reports seriously. Thanks for helping
+Mirador holds your mail, your sign-ins and your passwords, so we take security reports seriously. Thanks for helping
 keep it safe.
 
 ## Supported versions
@@ -17,7 +17,7 @@ If you're on an older version, update and check the problem is still there befor
 
 **Please don't open a public issue, discussion or pull request for a security problem.**
 
-Report it privately through GitHub: [Report a vulnerability](https://github.com/nimbra-mail/ios/security/advisories/new)
+Report it privately through GitHub: [Report a vulnerability](https://github.com/metalcated/mirador-ios/security/advisories/new)
 (the repository's **Security** tab › **Report a vulnerability**). The report stays private between you, the
 maintainers and anyone we invite to help fix it.
 
@@ -26,12 +26,12 @@ Please include:
 - what an attacker can do, and what they need first (an email they send you, a network they control, the unlocked
   iPhone…);
 - the steps to reproduce it, and a proof of concept if you have one (a crafted `.eml` is ideal);
-- the Nimbra version and your iOS version;
+- the Mirador version and your iOS version;
 - anything you've already found about the cause.
 
 ## What to expect
 
-Nimbra is a small project, so these are aims rather than promises:
+Mirador is a small project, so these are aims rather than promises:
 
 - We confirm we've received your report within a week.
 - We tell you whether we can reproduce it and how serious we think it is, and keep you posted while we fix it.
@@ -56,7 +56,7 @@ In scope:
 
 Elsewhere:
 
-- A bug in iOS, WebKit or another dependency belongs to that project; report it there. If Nimbra hasn't picked up a
+- A bug in iOS, WebKit or another dependency belongs to that project; report it there. If Mirador hasn't picked up a
   published fix yet, that's ours, so tell us.
 - Not counted: attacks that need someone who already controls your unlocked iPhone or your account, social
   engineering, and missing hardening with no real way to attack it.

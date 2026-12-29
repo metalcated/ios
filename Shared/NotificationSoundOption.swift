@@ -5,8 +5,8 @@ import UserNotifications
 /// the file in the app's bundle each plays. The app and its Notification Service Extension
 /// both read it: the choice reaches the extension in the `PushSnapshot`.
 nonisolated enum NotificationSoundOption: String, CaseIterable, Identifiable, Sendable {
-    /// Nimbra's chime, the Mac's (Resources/mail.caf).
-    case nimbraChime = "mail.caf"
+    /// Mirador's chime, the Mac's (Resources/mail.caf).
+    case miradorChime = "mail.caf"
     case bell = "bell.wav"
     case ping = "ping.wav"
     case chord = "chord.wav"
@@ -17,7 +17,7 @@ nonisolated enum NotificationSoundOption: String, CaseIterable, Identifiable, Se
 
     var label: String {
         switch self {
-        case .nimbraChime: String(localized: "Nimbra Chime (Default)")
+        case .miradorChime: String(localized: "Mirador Chime (Default)")
         case .bell: String(localized: "Classic Bell")
         case .ping: String(localized: "Gentle Ping")
         case .chord: String(localized: "Subtle Chord")
@@ -30,9 +30,9 @@ nonisolated enum NotificationSoundOption: String, CaseIterable, Identifiable, Se
         self == .systemDefault ? .default : UNNotificationSound(named: UNNotificationSoundName(rawValue))
     }
 
-    /// The option saved as `savedName`; Nimbra's chime when none is saved, or the name is
+    /// The option saved as `savedName`; Mirador's chime when none is saved, or the name is
     /// not one of them.
     static func from(savedName: String?) -> NotificationSoundOption {
-        savedName.flatMap(Self.init(rawValue:)) ?? .nimbraChime
+        savedName.flatMap(Self.init(rawValue:)) ?? .miradorChime
     }
 }

@@ -1,13 +1,13 @@
-# Contributing to Nimbra for iOS
+# Contributing to Mirador for iOS
 
-Nimbra for iOS is the iPhone companion to [Nimbra for Mac](https://github.com/nimbra-mail/desktop), written in SwiftUI.
+Mirador for iOS is the iPhone companion to [Mirador for Mac](https://github.com/metalcated/mirador-desktop), written in SwiftUI.
 It's small on purpose: fast, private, and nothing in it you didn't ask for. Thanks for wanting to help. This page is
 the rules, and the things review keeps asking for, written down so you don't have to learn them there.
 
 ## What we take
 
 Bug fixes are always welcome. For anything else (a new feature, a setting, a gesture, a restyle, a new provider),
-open a [discussion](https://github.com/nimbra-mail/ios/discussions) first and wait for a yes. Reviewing a pull
+open a [discussion](https://github.com/metalcated/mirador-ios/discussions) first and wait for a yes. Reviewing a pull
 request takes longer than writing one, and a feature that doesn't fit gets declined however good the code is.
 
 A crash, a regression, and something that shipped and behaves wrong are bugs. A new setting, a new gesture and a
@@ -21,7 +21,7 @@ The best help often isn't a pull request:
 
 ### Out of scope
 
-- **Accounts, servers or sync of our own.** Nimbra talks straight to your mail provider. Nothing goes through a
+- **Accounts, servers or sync of our own.** Mirador talks straight to your mail provider. Nothing goes through a
   server of ours.
 - **AI features in the base app.** Not now; open a discussion if you want to argue for one.
 - **Bloat.** Anything that makes the app slower to open or heavier to use needs a very good reason.
@@ -33,11 +33,11 @@ You need a Mac with Xcode 26 or newer and [XcodeGen](https://github.com/yonaskol
 
 ```sh
 brew install xcodegen
-xcodegen                        # Nimbra.xcodeproj, from project.yml
-open Nimbra.xcodeproj
+xcodegen                        # Mirador.xcodeproj, from project.yml
+open Mirador.xcodeproj
 ```
 
-Run the `Nimbra` scheme on an iOS 26 simulator. The app runs on built-in sample mail; add the launch argument
+Run the `Mirador` scheme on an iOS 26 simulator. The app runs on built-in sample mail; add the launch argument
 `-SignedIn YES` to start on the inbox. Run `xcodegen` again after adding, moving or removing files: the project is
 generated and never committed. Never commit a client id, a secret or a token.
 
@@ -47,9 +47,9 @@ Where things live is in [Layout](docs/development.md#layout).
 
 ### It matches the design
 
-Every screen is drawn in [Figma](https://www.figma.com/design/s6tsR2l2X4MKmoA1dNlm4I/Nimbra?node-id=7409-376) first,
+Every screen is drawn in [Figma](https://www.figma.com/design/s6tsR2l2X4MKmoA1dNlm4I/Mirador?node-id=7409-376) first,
 and the app matches it one to one. A UI change looks like it was always there. Use the color sets, the
-`.nimbraText(_:)` styles and the building blocks in `Nimbra/Design/` rather than new values, and match the spacing of
+`.miradorText(_:)` styles and the building blocks in `Mirador/Design/` rather than new values, and match the spacing of
 the screens next to it. "Looks close" isn't a match: compare screenshots at the same size, in light and dark.
 
 Things review checks on every UI change:
@@ -85,7 +85,7 @@ Found a security problem? Don't open an issue: see [SECURITY.md](SECURITY.md).
 
 Every setting a person can change in Settings goes in Settings › Backup. The engine's preferences are in it already.
 A setting this iPhone keeps itself (`@AppStorage` or `UserDefaults`) goes in `DevicePreferences`
-(`Nimbra/Model/DevicePreferences.swift`), which writes it under the backup's `app.ios` and checks it on import, with a
+(`Mirador/Model/DevicePreferences.swift`), which writes it under the backup's `app.ios` and checks it on import, with a
 line in `DevicePreferencesTests`. Something left out on purpose, such as state that isn't a setting, says so in
 `DevicePreferences`'s comment, with the reason.
 
@@ -108,7 +108,7 @@ Reproduce the bug before you fix it, ideally with a test that fails. Then fix it
 Tests run the real code; a copy of the logic inside a test proves nothing about the app.
 
 ```sh
-xcodebuild -project Nimbra.xcodeproj -scheme Nimbra \
+xcodebuild -project Mirador.xcodeproj -scheme Mirador \
   -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
 ```
 
@@ -143,7 +143,7 @@ Conventional Commit too. CI checks it.
 ## Reporting a bug
 
 Use the bug report form; blank issues are off, and feature ideas go to
-[Discussions](https://github.com/nimbra-mail/ios/discussions). The fastest bug to fix is one with a screen
+[Discussions](https://github.com/metalcated/mirador-ios/discussions). The fastest bug to fix is one with a screen
 recording. Include:
 
 - the commit or version,

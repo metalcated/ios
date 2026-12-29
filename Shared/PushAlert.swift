@@ -1,5 +1,5 @@
 import Foundation
-import NimbraCore
+import MiradorCore
 
 /// What a push's notification says, decided by the Notification Service Extension from
 /// what `PushPeek` read: the same words, thread, actions and `acct:` id as the app's own
@@ -15,7 +15,7 @@ nonisolated struct PushAlert: Equatable, Sendable {
     var category: String?
     /// The `acct:<account>:<thread>` id, for `userInfo[NotificationID.userInfoKey]`.
     var notificationID: String?
-    /// Nimbra's mail sound.
+    /// Mirador's mail sound.
     var sound: Bool
     /// Shown without lighting the screen or a sound: a push about mail that should not
     /// notify (without Apple's filtering entitlement, a push cannot be dropped).
@@ -41,7 +41,7 @@ nonisolated struct PushAlert: Equatable, Sendable {
     /// time (offline, the Keychain locked, too slow). Opening it opens the app.
     static func generic(_ account: PushSnapshot.Account?, sound: Bool) -> PushAlert {
         PushAlert(
-            title: account?.address ?? String(localized: "Nimbra"),
+            title: account?.address ?? String(localized: "Mirador"),
             body: String(localized: "New message"),
             threadIdentifier: account.map { NotificationID.group(account: $0.accountID) },
             sound: sound

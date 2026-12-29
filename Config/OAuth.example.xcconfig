@@ -2,10 +2,10 @@
 // without that sign-in. See docs/development.md, "Sign-in".
 
 // Google Cloud console › APIs & Services › Credentials › the iOS client for the bundle id
-// com.riangle.nimbra: its Client ID, and its iOS URL scheme (the client id reversed).
+// dev.metalcated.mirador: its Client ID, and its iOS URL scheme (the client id reversed).
 GOOGLE_IOS_CLIENT_ID = 123456789012-abcdefghijklmnopqrstuvwxyz012345.apps.googleusercontent.com
 GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.123456789012-abcdefghijklmnopqrstuvwxyz012345
 
-// Azure portal › App registrations › Nimbra: its Application (client) ID. The
-// registration needs the mobile redirect URI msauth.com.riangle.nimbra://auth.
+// Azure portal › App registrations › Mirador: its Application (client) ID. The
+// registration needs the mobile redirect URI msauth.dev.metalcated.mirador://auth.
 MICROSOFT_CLIENT_ID = 00000000-0000-0000-0000-000000000000

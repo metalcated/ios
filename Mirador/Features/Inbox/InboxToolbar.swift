@@ -1,0 +1,197 @@
+import SwiftUI
+
+/// The inbox's top bar (02 · Inbox), drawn by the header row over the Inbox's stack
+/// (`InboxHeaderRow`) so its glass morphs into a thread's: the account on the left, the
+/// title with today's date in the middle (14 · Offline: what waits, in amber), search and
+/// more (All or Unread, Mark all as read) on the right.
+enum InboxToolbar {
+    /// The account's menu: All inboxes (with more than one account) and the accounts, Add
+    /// account and Settings.
+    struct Account: View {
+        @Environment(AppModel.self) private var app
+        var didSelect: () -> Void = {}
+
+        var body: some View {
+            @Bindable var app = app
+            Menu {
+                Picker(selection: shown) {
+                    if app.spaceAccounts.count > 1 {
+                        Text("All inboxes").tag(Shown.all)
+                    }
+                    ForEach(app.spaceAccounts) { account in
+                        Text(verbatim: account.email).tag(Shown.account(account.id))
+                    }
+                } label: {
+                    Text("Account")
+                }
+                Button("Add account") { app.addingAccount = .providers }
+                // MARK: Settings
+                Button("Settings") { app.showsSettings = true }
+            } label: {
+                AccountGlyph()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Accounts"))
+        }
+
+        /// What the Inbox lists: every account's, or one account's.
+        private enum Shown: Hashable {
+            case all
+            case account(Mirador.Account.ID)
+        }
+
+        private var shown: Binding<Shown?> {
+            Binding {
+                if app.isInboxMerged { return .all }
+                return app.shownAccountID.map(Shown.account)
+            } set: { picked in
+                switch picked {
+                case .all:
+                    app.inboxMergesAccounts = true
+                    didSelect()
+                case .account(let id):
+                    app.inboxMergesAccounts = false
+                    app.shownAccountID = id
+                    didSelect()
+                case nil:
+                    break
+                }
+            }
+        }
+    }
+
+    /// Mailboxes' account menu, the Inbox's avatar in the same place: Add account and
+    /// Settings (the accounts themselves are listed under it).
+    struct AccountActions: View {
+        @Environment(AppModel.self) private var app
+
+        var body: some View {
+            Menu {
+                Button("Add account") { app.addingAccount = .providers }
+                // MARK: Settings
+                Button("Settings") { app.showsSettings = true }
+            } label: {
+                AccountGlyph()
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Account and settings"))
+        }
+    }
+
+    /// The account's picture, as large as the glass it sits on (Back's on a thread); the
+    /// initials keep the size they had at 36 pt.
+    struct AccountGlyph: View {
+        @Environment(AppModel.self) private var app
+        /// The header avatar's initials (Figma: 13.5 pt).
+        private static let initialsSize: CGFloat = 13.5
+
+        var body: some View {
+            Group {
+                if let account = app.account {
+                    AccountAvatar(account: account, size: FloatingChrome.itemSize, initialsSize: Self.initialsSize)
+                } else {
+                    AvatarView(person: Person(name: "", email: ""), size: FloatingChrome.itemSize, initialsSize: Self.initialsSize)
+                }
+            }
+            .contentShape(.circle)
+        }
+    }
+
+    /// "Inbox" over today's date, or over what waits while offline. With a phone's sidebar, which
+    /// has the accounts, it says whose inbox this is: All inboxes, or one of several accounts'.
+    struct Title: View {
+        var wrapsAtAccessibilitySizes = false
+        @Environment(AppModel.self) private var app
+        @Environment(\.phoneSidebar) private var phoneSidebar
+
+        var body: some View {
+            // MARK: Sending: offline, the overline says so and how much waits.
+            let waiting = app.connectionSubtitle
+            NavTitle(
+                title: phoneSidebar != nil && app.isInboxMerged ? Text("All inboxes") : Text("Inbox"),
+                subtitle: waiting.map { Text(verbatim: $0) } ?? account ?? Text(Date.now, format: .dateTime.weekday(.wide).month(.abbreviated).day()),
+                subtitleColor: waiting == nil ? .textTertiary : .accentAmber,
+                wrapsAtAccessibilitySizes: wrapsAtAccessibilitySizes,
+                alignment: phoneSidebar == nil ? .center : .leading
+            )
+        }
+
+        /// By its name, as its other mailboxes have it.
+        private var account: Text? {
+            guard phoneSidebar != nil, !app.isInboxMerged, app.spaceAccounts.count > 1 else { return nil }
+            return app.account.map { Text(verbatim: $0.name) }
+        }
+    }
+
+    /// Search, on the glass a thread's Star takes.
+    struct Search: View {
+        @Environment(AppModel.self) private var app
+
+        var body: some View {
+            Button {
+                app.isSearching = true
+            } label: {
+                ChromeIcon(icon: .search)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("Search"))
+        }
+    }
+
+    /// The cover uses the system's individually spaced side toolbar items, as Mailboxes does.
+    struct SideActions: ToolbarContent {
+        @Environment(AppModel.self) private var app
+
+        var body: some ToolbarContent {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    app.isSearching = true
+                } label: {
+                    Label { Text("Search") } icon: { Icon(.search) }
+                }
+            }
+            ToolbarSpacer(.fixed, placement: .topBarTrailing)
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    MoreItems()
+                } label: {
+                    Label { Text("More") } icon: { Icon(.more) }
+                }
+            }
+        }
+    }
+
+    /// More, on the glass a thread's More takes.
+    struct More: View {
+        var body: some View {
+            Menu {
+                MoreItems()
+            } label: {
+                ChromeIcon(icon: .more)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text("More"))
+        }
+    }
+
+    /// The inbox's filter and actions, shared by its header and native toolbar.
+    private struct MoreItems: View {
+        @Environment(AppModel.self) private var app
+
+        var body: some View {
+            @Bindable var app = app
+            Picker(selection: $app.inboxFilter) {
+                ForEach(InboxFilter.allCases) { filter in
+                    Text(filter.label).tag(filter)
+                }
+            } label: {
+                Text("Show")
+            }
+            .pickerStyle(.inline)
+            if let key = app.inboxKey, !app.selectableThreads(in: key).isEmpty {
+                Button("Select") { app.beginSelecting(in: key) }
+            }
+            Button("Mark all as read") { Task { await app.markAllRead() } }
+        }
+    }
+}

@@ -1,6 +1,6 @@
 import Foundation
 
-/// What Nimbra's push server sends in a push's `n` (the push contract): what it is about
+/// What Mirador's push server sends in a push's `n` (the push contract): what it is about
 /// and which account, by its opaque `hint` (never an address).
 nonisolated struct PushPayload: Equatable, Sendable {
     nonisolated enum Kind: Equatable, Sendable {
@@ -20,7 +20,7 @@ nonisolated struct PushPayload: Equatable, Sendable {
     let kind: Kind
     let hint: String
 
-    /// Nil for a push that is not Nimbra's, or of a version this app does not know.
+    /// Nil for a push that is not Mirador's, or of a version this app does not know.
     init?(userInfo: [AnyHashable: Any]) {
         guard let n = userInfo["n"] as? [String: Any],
               (n["v"] as? Int) == 1,
