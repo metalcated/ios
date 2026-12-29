@@ -2,7 +2,7 @@ import Foundation
 
 /// The app's icon (Settings › Appearance › App icon): the Mac's choices, under its keys.
 /// Automatic is the app's own icon, light or dark with the Home Screen; each of the others is
-/// an icon of its own (`Resources/AppIcons/AppIcon-<key>.icon`) that keeps one look. Kept on
+/// an icon of its own (`AppIcon-<key>` in the asset catalog) that keeps one look. Kept on
 /// this device; a choice this version doesn't have reads as Automatic.
 nonisolated enum AppIcon: String, CaseIterable, Identifiable, Sendable {
     case automatic = "nimbra"

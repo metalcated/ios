@@ -97,5 +97,5 @@ The tests (Swift Testing) are in `NimbraTests`: the app model on a fake engine (
 - `Config/`: the build's xcconfig, push's server and Gmail topic (`Push.xcconfig`), the OAuth client ids (`OAuth.xcconfig`, gitignored) and a team and bundle id of your own (`Local.xcconfig`, gitignored)
 - `docs/architecture.md`: the layers, and where a feature plugs in (see [Architecture](architecture.md))
 - `Nimbra/Design/`: text styles, icons, avatars, label pills, grouped cards and buttons
-- `Nimbra/Resources/`: the asset catalog (colors, icons), fonts, the app icon (`AppIcon.icon`, the same Icon Composer file as the Mac app), the other icons Settings › Appearance › App icon offers (`AppIcons/`, with their pictures in the asset catalog, all made by the desktop's `scripts/app-icons.py --ios`; `project.yml` and `AppIcon` name them) and the string catalog
+- `Nimbra/Resources/`: the asset catalog (colors, icons), fonts, the app icon (`AppIcon.icon`, the same Icon Composer file as the Mac app), the other icons Settings › Appearance › App icon offers (`AlternateAppIcons` in the asset catalog, with their pictures in `AppIcons`; icon sets, because Xcode turns each Icon Composer file into 4 MB of pictures; all made by the desktop's `scripts/app-icons.py --ios`; `project.yml` and `AppIcon` name them) and the string catalog
 - `NimbraTests/`: unit tests
