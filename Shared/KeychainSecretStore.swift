@@ -1,5 +1,5 @@
 import Foundation
-import NimbraCore
+import MiradorCore
 import Security
 
 /// The engine's secrets (sign-ins, passwords, the store's key) as generic passwords in the
@@ -9,13 +9,13 @@ import Security
 ///
 /// Every item is under one fixed service; the engine's own service and account names make
 /// up the item's account (`<service>/<account>`). They live in the app's own access group
-/// (`SharedKeychain.accessGroup`, `$(AppIdentifierPrefix)com.riangle.nimbra`, where they
+/// (`SharedKeychain.accessGroup`, `$(AppIdentifierPrefix)dev.metalcated.mirador`, where they
 /// always were), named outright so the Notification Service Extension reads the same
 /// sign-ins. Errors carry the Keychain's status code, never an item's contents, and nothing
 /// here is logged.
 nonisolated final class KeychainSecretStore: SecretStore {
-    /// The service of every Nimbra item.
-    static let service = "com.riangle.nimbra"
+    /// The service of every Mirador item.
+    static let service = "dev.metalcated.mirador"
 
     private let service: String
     private let accessGroup: String?

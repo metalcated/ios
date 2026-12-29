@@ -1,5 +1,5 @@
 name: Bug report
-description: Something in Nimbra for iOS crashes, got worse, or behaves wrong.
+description: Something in Mirador for iOS crashes, got worse, or behaves wrong.
 labels: [bug]
 body:
   - type: markdown
@@ -15,7 +15,7 @@ body:
   - type: input
     id: version
     attributes:
-      label: Nimbra version or commit
+      label: Mirador version or commit
       placeholder: 0.1.0, or a commit on main
     validations:
       required: true

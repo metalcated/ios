@@ -1,0 +1,104 @@
+import SwiftUI
+
+/// Threads under TODAY and EARLIER (with Starred first, the starred ones under STARRED above
+/// them, under EVERYTHING ELSE), each row swiping as chosen in Settings (`ThreadSwipes`), one
+/// open at a time, with the Mac's row menu on a long press (`ThreadRowMenu`).
+struct ThreadSections: View {
+    let threads: [MailThread]
+    @Environment(AppModel.self) private var app
+    /// How far in the rows sit from the column's edges: the headers keep to the bar's title.
+    @Environment(\.listInset) private var listInset
+    /// The row whose swipe buttons show.
+    @State private var openRow: String?
+    /// The thread a swipe is snoozing, its sheet up.
+    @State private var snoozing: MailThread.ID?
+    /// The Labels sheet, from a row's menu.
+    @State private var labelling: LabelRequest?
+    /// Never set: the inbox has no Delete forever (only Trash does).
+    @State private var deleting: MailThread.ID?
+    /// Whose sender "Always show in…" is about.
+    @State private var sorting: MailThread.ID?
+    /// A new filter made from a row, its page up.
+    @State private var filtering: FilterForm?
+    @AppStorage(InboxType.key) private var inboxType = InboxType.standard
+    /// Not private: a private stored property would make the memberwise init private on
+    /// older Swift compilers (Xcode 26), which callers need.
+    var swipeSettings = SwipeSettings()
+
+    var body: some View {
+        let layout = ThreadGroup.inbox(threads, starredFirst: inboxType == .starredFirst)
+        LazyVStack(alignment: .leading, spacing: 0) {
+            if let starred = layout.starred {
+                heading("STARRED")
+                rows(starred)
+                if !layout.groups.isEmpty { heading("EVERYTHING ELSE") }
+            }
+            ForEach(layout.groups) { group in
+                heading(group.title)
+                rows(group.threads)
+            }
+        }
+        .padding(.bottom, 24)
+        // All inboxes: each row can show its account's colour.
+        .environment(\.listsEveryAccount, app.inboxKey?.isEveryAccount == true)
+        .snoozesThread($snoozing, app: app)
+        .sheet(item: $labelling) { LabelsSheet(request: $0) }
+        .sortsSender($sorting)
+        .sheet(item: $filtering) { FilterSheet(form: $0) }
+        #if DEBUG
+        // `-SwipeDemo leading|trailing|full`: the first row opens its swipe, for screenshots.
+        .onAppear {
+            let layout = ThreadGroup.inbox(threads, starredFirst: inboxType == .starredFirst)
+            let first = (layout.starred ?? []).first ?? layout.groups.first?.threads.first
+            if DemoLaunch.string("SwipeDemo") != nil, openRow == nil, let first {
+                openRow = ThreadSwipes.key(first.id)
+            }
+        }
+        #endif
+    }
+
+    private func heading(_ title: LocalizedStringResource) -> some View {
+        Text(title)
+            .miradorText(.overline)
+            .foregroundStyle(Color.textFaint)
+            .padding(.horizontal, 20 - listInset)
+            .padding(.top, 8)
+            .padding(.bottom, 6)
+            .accessibilityAddTraits(.isHeader)
+    }
+
+    private func rows(_ threads: [MailThread]) -> some View {
+        let key = app.inboxKey
+        let selecting = app.isSelecting(in: key)
+        return ForEach(threads) { thread in
+            let id = thread.id
+            let swipes = ThreadSwipes.row(thread, in: .inbox, swipes: swipeSettings.swipes, app: app) { snoozing = id }
+            Group {
+                // MARK: Selection: a tap picks the row; it neither opens nor swipes.
+                if selecting {
+                    SelectingRow(id: id) { ThreadRow(thread: thread) }
+                } else {
+                    ThreadLink(id: id) {
+                        ThreadRow(thread: thread)
+                    }
+                    .buttonStyle(.plain)
+                    .contextMenu {
+                        ThreadRowMenu(thread: thread, mailbox: app.inboxMailbox, labelling: $labelling, deleting: $deleting, sorting: $sorting, filtering: $filtering, select: key.map { key -> () -> Void in
+                            { withAnimation(.smooth(duration: 0.25)) { app.beginSelecting(in: key, with: id) } }
+                        })
+                    }
+                }
+            }
+            // Over the buttons as it slides away from them.
+            .background(Color.bgList)
+            .swipeRow(
+                id: ThreadSwipes.key(id),
+                openRow: $openRow,
+                leading: selecting ? [] : swipes.leading,
+                trailing: selecting ? [] : swipes.trailing,
+                fullSwipeLeading: swipes.fullSwipeLeading && !selecting,
+                fullSwipeTrailing: swipes.fullSwipeTrailing && !selecting
+            )
+        }
+    }
+}

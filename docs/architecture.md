@@ -1,22 +1,22 @@
 # Architecture
 
-Nimbra for iOS is a SwiftUI app over [nimbra-core](https://github.com/nimbra-mail/core), the mail engine both Nimbra
+Mirador for iOS is a SwiftUI app over [mirador-core](https://github.com/metalcated/mirador-core), the mail engine both Mirador
 apps share. The engine does the mail: accounts, sign-in, servers, the encrypted store, listing, sending. The app
 shows it and keeps it current.
 
 ```
-Features (SwiftUI screens)          Nimbra/Features/*, Nimbra/Design/*
+Features (SwiftUI screens)          Mirador/Features/*, Mirador/Design/*
         │  read state, call methods
-AppModel (@Observable, main actor)  Nimbra/Model/AppModel*.swift
+AppModel (@Observable, main actor)  Mirador/Model/AppModel*.swift
         │  engine(for:report:work:)
-EngineHost                          Nimbra/Engine/EngineHost.swift
+EngineHost                          Mirador/Engine/EngineHost.swift
         │  BlockingWork: engine threads, off the main actor and the cooperative pool
-MailEngine (protocol)               Nimbra/Engine/MailEngine.swift
+MailEngine (protocol)               Mirador/Engine/MailEngine.swift
         │
-NimbraCore.Engine (Rust, UniFFI)    + KeychainSecretStore, SystemDNSResolver, EngineFolders
+MiradorCore.Engine (Rust, UniFFI)    + KeychainSecretStore, SystemDNSResolver, EngineFolders
 ```
 
-## The engine layer (`Nimbra/Engine/`)
+## The engine layer (`Mirador/Engine/`)
 
 - **`EngineHost`** owns the engine for the app's lifetime. `EngineHost.start()` opens it off the main actor in the
   app's own folders, with the app's Keychain and the system's DNS resolver; the engine keeps its folders for the
@@ -30,16 +30,16 @@ NimbraCore.Engine (Rust, UniFFI)    + KeychainSecretStore, SystemDNSResolver, En
   own). The app never names `Engine` elsewhere, so previews, the demo and tests run on `SampleEngine` or a test fake.
 - **`MailError`** is what the app shows: signed out, offline, not found, the Keychain, the engine's own words for the
   rest, and `notConfigured` for a sign-in this build has no client id for.
-- **`KeychainSecretStore`** (`Shared/`, also the extension's): generic passwords under one service (`com.riangle.nimbra`) in the app's own access group, named outright, the engine's service and
+- **`KeychainSecretStore`** (`Shared/`, also the extension's): generic passwords under one service (`dev.metalcated.mirador`) in the app's own access group, named outright, the engine's service and
   account as the item's account, after first unlock, this device only, never synchronized. `NotFound` and real errors
   stay apart; errors carry a status code only, and nothing is logged.
 - **`SystemDNSResolver`**: MX lookups through `DNSServiceQueryRecord` with a five-second timeout. No DNS-over-HTTPS.
-- **`EngineFolders`**: `Application Support/Nimbra` (file protection `completeUntilFirstUserAuthentication`, excluded
-  from backup) and `Caches/Nimbra`.
+- **`EngineFolders`**: `Application Support/Mirador` (file protection `completeUntilFirstUserAuthentication`, excluded
+  from backup) and `Caches/Mirador`.
 - **`OAuthConfig`**: the client ids from Info.plist (`Config/OAuth.xcconfig`), checked for shape, and each provider's
   redirect.
 
-## AppModel (`Nimbra/Model/`)
+## AppModel (`Mirador/Model/`)
 
 One `@Observable` `AppModel` in the environment. Its stored state is in `AppModel.swift`; each area is an extension in
 its own file:
@@ -82,7 +82,7 @@ its own file:
 | `AppModel+Avatars.swift`      | Profile pictures' sources: their order and switches, kept by the engine      |
 | `AppModel+AccountPictures.swift` | Account pictures: chosen, removed, as kept; Microsoft's Sign in again     |
 | `AppModel+People.swift`       | People in Search (`searchPeople`) and the `with:` search a person runs       |
-| `AppModel+Links.swift`        | Links to an email (`nimbra://message/…`): opened from anywhere, and copied  |
+| `AppModel+Links.swift`        | Links to an email (`mirador://message/…`): opened from anywhere, and copied  |
 | `AvatarColors.swift`          | The colours picked behind initials: read once per address, shown at once when picked |
 | `RowPeople.swift`             | Who a row names: the senders, or the recipients in Sent and Drafts          |
 | `SignaturePictures.swift`     | A signature's picture: laid out, taken apart again to edit, added and shown |
@@ -101,14 +101,14 @@ same way: Starred, Sent or a label is `show(ListingKey(account: id, mailbox: .st
 
 **The phone's bar.** `MainTabView` hides the system's tab bar and draws its own over the pages, as that one cannot fold
 into an icon: `PhoneTabBar` is its state, `PhoneTabBarView` draws it, and `TabBarGeometry`, `SpaceRow`, `SpaceRowScroll`
-and `SpaceSlide` are its layout, scrolling and gestures without any UI (`Nimbra/App/TabBar/`). The tabs share one pill,
+and `SpaceSlide` are its layout, scrolling and gestures without any UI (`Mirador/App/TabBar/`). The tabs share one pill,
 and Compose is a round button after it. A page under it ends its list with `clearsTabBar()`; a page that takes its place
 says `slidesTabBarAway()`. `DuoSplitView` keeps the system's.
 
 **The phone's sidebar.** `PhoneNavigation` (Settings › Appearance › Navigation, kept on the device) is how a compact
 window gets around: the slim sidebar (the default), the sidebar alone, or the bar above. With a sidebar `MainTabView`
 keeps its pages and shows Compose alone at the foot; the lists come from the iPad's `SidebarView`, which slides out over
-the page (`PhoneSidebar` is its state, `PhoneSidebarPanel` draws it, `Nimbra/App/Phone/`). `SlimSidebar` lies over the
+the page (`PhoneSidebar` is its state, `PhoneSidebarPanel` draws it, `Mirador/App/Phone/`). `SlimSidebar` lies over the
 page's leading edge: a list keeps its room with `besideSlimSidebar()`, the Inbox's row and the toasts by
 `slimSidebarRoom`, and it slides away with the bar under a thread, but not under a selection (`PhoneTabBar.Cover`). All
 inboxes is the Inbox itself there, merged, so `inboxMergesAccounts` follows `showsEveryAccount`
@@ -151,7 +151,7 @@ has (`splits`): none until a style is chosen, on Gmail too. Sort on Gmail too is
 never turned on but by its own switch, after asking; the engine doesn't say when Gmail refused a move, so no words claim one.
 A Microsoft account that tells of important mail only is not pushed: the extension can't tell which mail that is.
 
-**Gatekeeper** (`AppModel+Gatekeeper`, `WaitingSender`, `Nimbra/Features/Gatekeeper/`). The engine leaves mail from people
+**Gatekeeper** (`AppModel+Gatekeeper`, `WaitingSender`, `Mirador/Features/Gatekeeper/`). The engine leaves mail from people
 the user doesn't know out of the inbox, its counts and `checkForChanges` by itself; `waitingMail` is who waits.
 `GatekeeperLine` shows over an inbox and opens `GatekeeperView` where the layout gives a `GatekeeperPlace`; a mail opened
 from there has `GatekeeperAsk` above it. An answer bumps `gatekeeperGeneration`, so an inbox refresh that started before it
@@ -204,19 +204,19 @@ does.
 
 ## Adding a feature
 
-1. **An engine call.** Add its exact signature from `NimbraCore.swift` to `MailEngine`, then give `SampleEngine` and
-   `NimbraTests/FakeEngine` an answer. The compiler lists what is missing.
+1. **An engine call.** Add its exact signature from `MiradorCore.swift` to `MailEngine`, then give `SampleEngine` and
+   `MiradorTests/FakeEngine` an answer. The compiler lists what is missing.
 2. **Model.** Add `AppModel+<Area>.swift` with the methods, and the stored state the area needs in `AppModel.swift`
    (an extension cannot store). Call the engine through `engine(for:report:work:)`; use `reached` after a call that
    proved the server answers.
-3. **Screen.** `Nimbra/Features/<Screen>/`, built from its Figma frame with the components in `Nimbra/Design/`.
-4. **Tests.** Swift Testing in `NimbraTests`, on `FakeEngine` (`Fixture.app(engine)`).
+3. **Screen.** `Mirador/Features/<Screen>/`, built from its Figma frame with the components in `Mirador/Design/`.
+4. **Tests.** Swift Testing in `MiradorTests`, on `FakeEngine` (`Fixture.app(engine)`).
 
 What each upcoming area starts from:
 
 - **Reading** (done): HTML in a locked-down `WKWebView` (`Features/Thread/Web/`: a Content-Security-Policy that
   blocks everything remote, the page's JavaScript off, a content rule list, no navigation, a non-persistent store;
-  remote images only through the `nimbra-image:` scheme, which the engine's `fetchRemoteImage` answers: they wait
+  remote images only through the `mirador-image:` scheme, which the engine's `fetchRemoteImage` answers: they wait
   by default, as on the Mac, and load once allowed for a message, for a sender or a domain (`imagesFrom`), for an
   account (`ImageChoices`) or everywhere (`loadImages`, Settings › Appearance), never by themselves in Spam or Trash;
   the Mac's `dark_mail.js` in a content world of its own), the reader (`blocks`) otherwise, attachments in protected
@@ -230,10 +230,10 @@ What each upcoming area starts from:
   `catchUp`, and an earlier run's mail comes back through `unsent`. Send later is `scheduleSend` and
   `sendDueWithReport`; the Sent copies an IMAP account kept are filed with `fileSentCopies` (`AppModel+SentCopies`);
   `suggestContacts` fills the recipient fields.
-- **Signature pictures** (done): a signature is always saved with its picture's address (`nimbra-sig:…`, from
+- **Signature pictures** (done): a signature is always saved with its picture's address (`mirador-sig:…`, from
   `addSignaturePicture`), never the picture itself; Compose and the editor show `signatureHtmlShown`'s copy, with the
   picture as `data:`. A layout the editor doesn't make itself is edited as HTML.
-- **Links to an email** (done): `nimbra://message/…` comes from other apps (`onOpenURL`) and from inside mail
+- **Links to an email** (done): `mirador://message/…` comes from other apps (`onOpenURL`) and from inside mail
   (`ThreadView`). A link is anyone's, so it is only read by `parseMessageLink` and only ever shows a conversation
   `findLinkedMessage` finds in the user's own accounts.
 - **Mailboxes**: `mailboxes[account]` already lists them; `show(ListingKey(…))` lists any of them.

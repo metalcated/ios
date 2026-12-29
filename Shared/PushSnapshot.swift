@@ -1,5 +1,5 @@
 import Foundation
-import NimbraCore
+import MiradorCore
 
 /// What the Notification Service Extension needs to know about the accounts pushed to this
 /// device, written by the app whenever it changes: which account a push's `hint` names,
@@ -19,7 +19,7 @@ nonisolated struct PushSnapshot: Codable, Equatable, Sendable {
     var accounts: [String: Account] = [:]
     /// Notifications are on in Preferences and allowed by iOS.
     var notifications = false
-    /// Nimbra's mail sound (Preferences).
+    /// Mirador's mail sound (Preferences).
     var sound = true
     /// The notification sound file or option chosen in Settings.
     var soundName: String?

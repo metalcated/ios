@@ -1,13 +1,13 @@
-// Copy to Config/Local.xcconfig (gitignored) to sign Nimbra for a team of your own, for
+// Copy to Config/Local.xcconfig (gitignored) to sign Mirador for a team of your own, for
 // instance to run it on your own iPhone. See docs/development.md, "Signing it yourself".
 
 // Your team's id, ten letters and digits (developer.apple.com › Account › Membership).
 DEVELOPMENT_TEAM = ABCDE12345
 
-// A bundle id of your own: com.riangle.nimbra belongs to Nimbra's team.
-NIMBRA_BUNDLE_ID = com.example.nimbra
+// A bundle id of your own: dev.metalcated.mirador belongs to Mirador's team.
+MIRADOR_BUNDLE_ID = com.example.mirador
 
-// Nimbra's push server only pushes to Nimbra's own bundle id. Empty: new mail comes with
+// Mirador's push server only pushes to Mirador's own bundle id. Empty: new mail comes with
 // the background refresh, and nothing is sent to that server.
-NIMBRA_PUSH_SERVER =
-NIMBRA_GMAIL_TOPIC =
+MIRADOR_PUSH_SERVER =
+MIRADOR_GMAIL_TOPIC =

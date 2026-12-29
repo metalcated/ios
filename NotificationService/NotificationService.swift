@@ -1,5 +1,5 @@
 import Foundation
-import NimbraCore
+import MiradorCore
 import Synchronization
 import UserNotifications
 

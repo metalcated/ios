@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Merged with the keys Xcode generates (INFOPLIST_KEY_* in project.yml). -->
+	<key>UIAppFonts</key>
+	<array>
+		<string>Geist-Regular.ttf</string>
+		<string>Geist-Medium.ttf</string>
+		<string>Geist-SemiBold.ttf</string>
+		<string>GeistMono-Medium.ttf</string>
+		<string>InstrumentSerif-Regular.ttf</string>
+		<string>InstrumentSerif-Italic.ttf</string>
+	</array>
+	<!-- bg/list, light or dark, so the first frame matches the app. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>BgList</string>
+	</dict>
+	<!-- The sign-in redirects: Google's iOS client (its id reversed) and Microsoft's
+	     msauth.<bundle id>. Only the sign-in session's own callback finishes a sign-in;
+	     the app opens no link with these schemes. Last, links to an email
+	     (mirador://message/…), which only ever show it (AppModel+Links.swift). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.metalcated.mirador.google</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(GOOGLE_REVERSED_CLIENT_ID)</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.metalcated.mirador.microsoft</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>msauth.$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>dev.metalcated.mirador.message</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>mirador</string>
+			</array>
+		</dict>
+	</array>
+	<!-- Anonymous usage counts' PostHog key (UsageCounts): public, can only send events.
+	     Given at build time (MIRADOR_POSTHOG_KEY); empty, nothing is counted. -->
+	<key>MiradorPostHogKey</key>
+	<string>$(MIRADOR_POSTHOG_KEY)</string>
+	<!-- From Config/OAuth.xcconfig; read by Mirador/Engine/OAuthConfig.swift. Empty when
+	     the build has none. -->
+	<key>MiradorGoogleClientID</key>
+	<string>$(GOOGLE_IOS_CLIENT_ID)</string>
+	<key>MiradorMicrosoftClientID</key>
+	<string>$(MICROSOFT_CLIENT_ID)</string>
+	<!-- Push: the server and Gmail's Pub/Sub topic (Config/Push.xcconfig; without a server
+	     nothing is pushed, without a topic Gmail is not), and
+	     the app's Keychain access group, shared with the Notification Service Extension
+	     (Shared/SharedKeychain.swift). -->
+	<key>MiradorPushServer</key>
+	<string>$(MIRADOR_PUSH_SERVER)</string>
+	<key>MiradorGmailTopic</key>
+	<string>$(MIRADOR_GMAIL_TOPIC)</string>
+	<key>MiradorKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)$(MIRADOR_BUNDLE_ID)</string>
+	<!-- The App Group shared with the extension (Shared/AppGroup.swift). -->
+	<key>MiradorAppGroup</key>
+	<string>group.$(MIRADOR_BUNDLE_ID)</string>
+	<!-- Notifications: the background refresh that checks for mail, brings snoozes back and
+	     sends what is due (Mirador/Background/BackgroundRefresh.swift), and the silent pushes
+	     from Mirador's push server that wake the app for it (a Gmail change, a renew request;
+	     Mirador/Model/AppModel+Push.swift). -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>fetch</string>
+		<string>remote-notification</string>
+	</array>
+	<!-- New mail is told to iOS as a message received (SenderIntent), for the sender's
+	     picture on its notification. -->
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>dev.metalcated.mirador.refresh</string>
+	</array>
+</dict>
+</plist>
