@@ -23,6 +23,8 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
     var appearance: Appearance
     var themeColors: ThemeColors
     var labelIcons: LabelIcons
+    /// iOS shows it, and says so, once Nimbra is in front (`AppIconSwitch`).
+    var appIcon: AppIcon
     var sidebarTransparency: Bool
     /// In percent, within `SidebarLook.opacities`.
     var sidebarOpacity: Int
@@ -48,6 +50,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         static let appearance = "appearance"
         static let themeColors = "themeColors"
         static let labelIcons = "labelIcons"
+        static let appIcon = "appIcon"
         static let sidebarTransparency = "sidebarTransparency"
         static let sidebarOpacity = "sidebarOpacity"
         static let phoneNavigation = "phoneNavigation"
@@ -77,6 +80,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         appearance = defaults.string(forKey: Appearance.key).flatMap(Appearance.init(rawValue:)) ?? .system
         themeColors = defaults.string(forKey: ThemeColors.key).flatMap(ThemeColors.init(rawValue:)) ?? .nimbra
         labelIcons = defaults.string(forKey: LabelIcons.key).flatMap(LabelIcons.init(rawValue:)) ?? .theme
+        appIcon = .kept(in: defaults)
         sidebarTransparency = defaults.object(forKey: SidebarLook.transparencyKey) as? Bool ?? SidebarLook.transparencyByDefault
         sidebarOpacity = defaults.object(forKey: SidebarLook.opacityKey) as? Int ?? SidebarLook.opacityByDefault
         phoneNavigation = defaults.string(forKey: PhoneNavigation.key).flatMap(PhoneNavigation.init(rawValue:)) ?? .byDefault
@@ -97,6 +101,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         defaults.set(appearance.rawValue, forKey: Appearance.key)
         defaults.set(themeColors.rawValue, forKey: ThemeColors.key)
         defaults.set(labelIcons.rawValue, forKey: LabelIcons.key)
+        defaults.set(appIcon.rawValue, forKey: AppIcon.key)
         defaults.set(sidebarTransparency, forKey: SidebarLook.transparencyKey)
         defaults.set(sidebarOpacity, forKey: SidebarLook.opacityKey)
         defaults.set(phoneNavigation.rawValue, forKey: PhoneNavigation.key)
@@ -126,6 +131,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
             Key.appearance: appearance.rawValue,
             Key.themeColors: themeColors.rawValue,
             Key.labelIcons: labelIcons.rawValue,
+            Key.appIcon: appIcon.rawValue,
             Key.sidebarTransparency: sidebarTransparency,
             Key.sidebarOpacity: sidebarOpacity,
             Key.phoneNavigation: phoneNavigation.rawValue,
@@ -155,6 +161,7 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         if let value = Self.choice(object[Key.appearance], Appearance.self) { out.appearance = value }
         if let value = Self.choice(object[Key.themeColors], ThemeColors.self) { out.themeColors = value }
         if let value = Self.choice(object[Key.labelIcons], LabelIcons.self) { out.labelIcons = value }
+        if let value = Self.choice(object[Key.appIcon], AppIcon.self) { out.appIcon = value }
         if let value = Self.bool(object[Key.sidebarTransparency]) { out.sidebarTransparency = value }
         if let value = Self.integer(object[Key.sidebarOpacity]), SidebarLook.opacities.contains(value) { out.sidebarOpacity = value }
         if let value = Self.choice(object[Key.phoneNavigation], PhoneNavigation.self) { out.phoneNavigation = value }

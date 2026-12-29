@@ -81,6 +81,7 @@ struct SettingsPage: View {
         case .blockedSenders: BlockedSendersView()
         case .appearance: AppearanceSettingsView()
         case .focusedInbox: FocusedInboxView()
+        case .appIcon: AppIconView()
         case .profilePictures: ProfilePicturesView()
         case .imagesIn: ImagesInView()
         case .imagesFrom: ImagesFromView()

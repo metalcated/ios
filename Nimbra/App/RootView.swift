@@ -107,6 +107,7 @@ struct RootView: View {
             offersPhoneNavigation = PhoneNavigation.isOffered(window: window, isPhone: isPhone)
         }
         .appliesAppearance()
+        .appliesAppIcon()
         .tintsWindows()
         .alert(app.alert?.title ?? "", isPresented: $app.showsRootAlert, presenting: app.alert) { _ in
             Button("OK", role: .cancel) {}
