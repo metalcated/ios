@@ -95,6 +95,8 @@ struct NimbraApp: App {
                 spaces: UserDefaults.standard.bool(forKey: "SampleSpaces"),
                 // MARK: Gatekeeper: `-Gatekeeper YES`, four people waiting.
                 gatekeeper: UserDefaults.standard.bool(forKey: "Gatekeeper"),
+                // MARK: Inbox categories: `-FocusedInbox YES`, Focused and Other.
+                focusedInbox: UserDefaults.standard.bool(forKey: "FocusedInbox"),
                 // MARK: Templates: `-Templates none`, as before the first one is saved.
                 templates: UserDefaults.standard.string(forKey: "Templates") == "none" ? [] : SampleData.templates
             )

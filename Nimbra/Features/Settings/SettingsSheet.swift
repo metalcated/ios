@@ -80,6 +80,7 @@ struct SettingsPage: View {
         case .caughtMail(let account, let found): CaughtMailView(accountID: account, found: found)
         case .blockedSenders: BlockedSendersView()
         case .appearance: AppearanceSettingsView()
+        case .focusedInbox: FocusedInboxView()
         case .appIcon: AppIconView()
         case .profilePictures: ProfilePicturesView()
         case .imagesIn: ImagesInView()

@@ -9,6 +9,9 @@ nonisolated struct SampleCategories: Sendable {
     var senders: [String: [String: InboxCategory]] = [:]
     /// Every account's inbox in Focused and Other, but for those set apart since.
     var halved = false
+    /// How strict Focused is and what goes to Other, as chosen: the sample's mail is few, and
+    /// only its newsletters and offers follow it.
+    var rules = SampleRules()
 
     /// Categories chosen for the Gmail ones of `accounts`.
     static func chosen(for accounts: [Account]) -> SampleCategories {
@@ -28,11 +31,49 @@ nonisolated struct SampleCategories: Sendable {
     }
 
     func isIn(_ split: SplitCategory, _ item: SampleData.Item) -> Bool {
-        let category = category(of: item)
-        return switch split {
-        case .important: category != .promotions
-        case .other: category == .promotions
-        default: category == split
+        switch split {
+        case .important: !isInOther(item)
+        case .other: isInOther(item)
+        default: category(of: item) == split
+        }
+    }
+
+    private func isInOther(_ item: SampleData.Item) -> Bool {
+        let sender = item.thread.sender?.email.lowercased() ?? ""
+        if let chosen = senders[item.thread.id.account]?[sender] { return !chosen.isFocused }
+        return item.category == .promotions && (rules.sorting.newsletters || rules.sorting.promotions)
+    }
+}
+
+/// How strict Focused is, and the kinds of mail set apart from what that says, as the engine
+/// has it: a kind is set only while it is not as the strength has it by itself.
+nonisolated struct SampleRules: Sendable {
+    private var strength = SortingStrength.balanced
+    private var own: [SortedKind: Bool] = [:]
+
+    var sorting: InboxSorting {
+        InboxSorting(
+            strength: strength, newsletters: takes(.newsletters), promotions: takes(.promotions),
+            lists: takes(.lists), receipts: takes(.receipts)
+        )
+    }
+
+    mutating func set(_ strength: SortingStrength) {
+        self.strength = strength
+        for (kind, on) in own { set(kind, on) }
+    }
+
+    mutating func set(_ kind: SortedKind, _ on: Bool) {
+        own[kind] = on == byItself(kind) ? nil : on
+    }
+
+    private func takes(_ kind: SortedKind) -> Bool { own[kind] ?? byItself(kind) }
+
+    private func byItself(_ kind: SortedKind) -> Bool {
+        switch kind {
+        case .newsletters, .promotions: true
+        case .lists: strength != .relaxed
+        case .receipts: strength == .strict
         }
     }
 }
@@ -75,7 +116,66 @@ nonisolated extension SampleEngine {
     }
 
     func focusedInbox() -> Bool {
-        categoryBook.withLock { $0.halved }
+        let on = accounts().filter { !$0.off }
+        return on.isEmpty ? categoryBook.withLock { $0.halved } : on.contains { style($0.id) == .importantOther }
+    }
+
+    private func style(_ accountId: String) -> CategoryStyle {
+        (try? inboxCategories(accountId: accountId).style) ?? .off
+    }
+
+    func setAccountFocused(accountId: String, on: Bool) throws {
+        try setCategoryStyle(accountId: accountId, style: on ? .importantOther : .off)
+        if !focusedInbox() { try setFocusedInbox(on: false) }
+    }
+
+    // MARK: What goes to Other
+
+    func inboxSorting() -> InboxSorting {
+        categoryBook.withLock { $0.rules.sorting }
+    }
+
+    func setSortingStrength(strength: SortingStrength) throws -> InboxSorting {
+        categoryBook.withLock { book in
+            book.rules.set(strength)
+            return book.rules.sorting
+        }
+    }
+
+    func setGoesToOther(kind: SortedKind, on: Bool) throws -> InboxSorting {
+        categoryBook.withLock { book in
+            book.rules.set(kind, on)
+            return book.rules.sorting
+        }
+    }
+
+    func chosenSenders() -> [ChosenSender] {
+        let senders = categoryBook.withLock { $0.senders }
+        let names = state.withLock { state in
+            Dictionary(state.items.compactMap(\.thread.sender).map { ($0.email.lowercased(), $0.name) }, uniquingKeysWith: { first, _ in first })
+        }
+        // Not in a Gmail account, but with Sort on Gmail too.
+        let sorted = accounts().map(\.id).filter { style($0) == .importantOther && (try? inboxCategories(accountId: $0).choices.isEmpty) == false }
+        return sorted.flatMap { account in
+            (senders[account] ?? [:])
+                .map { ChosenSender(accountId: account, address: $0.key, name: names[$0.key] ?? "", inOther: !$0.value.isFocused) }
+                .sorted { $0.shownName.lowercased() < $1.shownName.lowercased() }
+        }
+    }
+
+    /// Focused and Other everywhere, two senders put in one of them (`-FocusedInbox YES`).
+    func makeSampleFocus() {
+        try? setFocusedInbox(on: true)
+        let account = SampleData.personal.id
+        try? chooseSenderCategory(accountId: account, address: SampleData.elena.email, category: .updates)
+        try? chooseSenderCategory(accountId: account, address: SampleData.stripe.email, category: .forums)
+    }
+
+    /// The sample sorts its mail as it lists it.
+    func sortInboxAgain(accountId _: String) throws -> Bool { true }
+
+    func mailboxWasListed(accountId _: String, mailbox _: Mailbox) throws -> Bool {
+        !state.withLock { $0.unlisted }
     }
 
     /// Off again, an account in Categories keeps them.

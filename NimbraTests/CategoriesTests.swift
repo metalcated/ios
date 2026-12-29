@@ -188,11 +188,125 @@ struct CategoriesTests {
         let (app, _) = await started { $0.halved = true }
         app.inboxMergesAccounts = true
         #expect(app.inboxKey == .every(.priority))
-        await app.setCategoryStyle(.off, for: "i1")
-        #expect(!app.isInboxHalved)
+        await app.setFocusedInbox(false, for: "i1")
+        #expect(!app.isInboxHalved && app.focusedInbox)
         #expect(app.inboxKey == .allInboxes)
         // The others' halves are still there to pick.
         #expect(app.inboxSplits == SplitCategory.halves)
+    }
+
+    @Test func theSwitchForAllIsOffWithTheLastAccounts() async {
+        let (app, engine) = await started()
+        // One account alone: the switch for all shows on.
+        await app.setFocusedInbox(true, for: "i1")
+        #expect(app.focusedInbox && app.isFocused("i1") && !app.isFocused("g1"))
+        #expect(app.focusedAccounts.map(\.id) == ["i1"])
+        await app.setFocusedInbox(false, for: "i1")
+        #expect(!app.focusedInbox && app.focusedAccounts.isEmpty)
+        // As it is already: nothing is asked.
+        await app.setFocusedInbox(false, for: "i1")
+        #expect(engine.calls.count { $0.hasPrefix("setAccountFocused") } == 2)
+        engine.fail("setAccountFocused", with: .Failed(message: "no"), times: 5)
+        await app.setFocusedInbox(true, for: "i1")
+        #expect(!app.focusedInbox && !app.isFocused("i1"))
+    }
+
+    /// A half never listed on this device is still loading, not Inbox zero: the inbox was just
+    /// divided, and the server may take its time.
+    @Test(arguments: [false, true])
+    func aHalfNeverListedIsNotEmpty(_ merged: Bool) async throws {
+        let (app, engine) = await started { $0.halved = true }
+        app.inboxMergesAccounts = merged
+        for account in ["g1", "i1", "o1"] { await app.refresh(ListingKey(account: account, mailbox: .inbox)) }
+        await app.showInbox()
+        let key = try #require(app.inboxKey)
+        // Listed before, and nothing in it: known to be empty before the server answers.
+        engine.fail("refreshMailbox", with: .Offline, times: 50)
+        engine.fail("everyMailbox", with: .Offline, times: 50)
+        app.listings = [:]
+        await app.showInbox()
+        #expect(app.listings[key]?.isListed == true)
+        engine.state.withLock { $0.neverListed = [ListingKey(account: "g1", mailbox: .priority)] }
+        app.listings = [:]
+        await app.showInbox()
+        #expect(app.listings[key]?.isListed == false)
+    }
+
+    // MARK: What goes to Other
+
+    @Test func theStrengthAndTheKindsMoveTheKeptMailAtOnce() async {
+        let (app, engine) = await started(Self.halves)
+        await app.selectAccount("i1")
+        await app.loadInboxSorting()
+        #expect(app.inboxSorting == InboxSorting(strength: .balanced, newsletters: true, promotions: true, lists: true, receipts: false))
+        #expect(app.inboxThreads.map(\.id.thread) == ["t2"])
+        // The server is out of reach: what is kept here moves all the same.
+        engine.fail("refreshMailbox", with: .Offline, times: 50)
+        engine.state.withLock { $0.sortedAgain = [ListingKey(account: "i1", mailbox: .priority): [Fixture.row("t9", from: "ana@example.com")]] }
+        await app.setSortingStrength(.strict)
+        #expect(app.inboxSorting?.strength == .strict && app.inboxSorting?.receipts == true)
+        #expect(app.inboxThreads.map(\.id.thread) == ["t9"])
+        engine.state.withLock { $0.sortedAgain = [ListingKey(account: "i1", mailbox: .priority): [Fixture.row("t8", from: "ana@example.com")]] }
+        await app.setGoesToOther(.lists, false)
+        #expect(app.inboxSorting?.lists == false && app.inboxSorting?.newsletters == true)
+        #expect(app.inboxThreads.map(\.id.thread) == ["t8"])
+        // One set apart stays as it is when the strength changes; the rest follow it.
+        await app.setSortingStrength(.balanced)
+        #expect(app.inboxSorting == InboxSorting(strength: .balanced, newsletters: true, promotions: true, lists: false, receipts: false))
+        // Every account that is Focused and Other was sorted again, each time.
+        #expect(engine.calls.count { $0 == "sortInboxAgain i1" } == 3)
+        #expect(engine.calls.count { $0 == "sortInboxAgain g1" } == 3)
+    }
+
+    @Test func aChoiceThatWasRefusedGoesBack() async {
+        let (app, engine) = await started(Self.halves)
+        await app.loadInboxSorting()
+        engine.fail("setSortingStrength", with: .Failed(message: "no"), times: 5)
+        engine.fail("setGoesToOther", with: .Failed(message: "no"), times: 5)
+        await app.setSortingStrength(.strict)
+        #expect(app.inboxSorting?.strength == .balanced && app.alert != nil)
+        await app.setGoesToOther(.receipts, true)
+        #expect(app.inboxSorting?.receipts == false)
+        #expect(!engine.calls.contains { $0.hasPrefix("sortInboxAgain") })
+    }
+
+    @Test func aSenderChosenIsListedMovedAndSortedLikeAnyOther() async throws {
+        let (app, engine) = await started(Self.halves)
+        await app.selectAccount("i1")
+        await app.alwaysShow(id("i1", "t2"), in: .other)
+        await app.setFocusedInbox(false, for: "g1")
+        await app.setFocusedInbox(false, for: "o1")
+        await app.loadInboxSorting()
+        let ben = try #require(app.chosenSenders.first)
+        #expect(app.chosenSenders.count == 1 && ben.address == "ben@example.com" && ben.inOther)
+        await app.keep(ben, inOther: false)
+        #expect(engine.calls.contains("choose ben@example.com updates"))
+        #expect(app.chosenSenders.map(\.inOther) == [false])
+        // Picked again as it is: nothing is asked.
+        let now = try #require(app.chosenSenders.first)
+        await app.keep(now, inOther: false)
+        #expect(engine.calls.count { $0.hasPrefix("choose") } == 2)
+        await app.keep(now, inOther: nil)
+        #expect(engine.calls.contains("choose ben@example.com automatic"))
+        #expect(app.chosenSenders.isEmpty)
+    }
+
+    @Test func theSampleKeepsItsRulesAsTheEngineDoes() throws {
+        let engine = SampleEngine()
+        try engine.setFocusedInbox(on: true)
+        #expect(try engine.setSortingStrength(strength: .strict).receipts)
+        #expect(try !engine.setGoesToOther(kind: .receipts, on: false).receipts)
+        #expect(try !engine.setSortingStrength(strength: .strict).receipts)
+        // As Balanced has it by itself: from then on it follows the strength.
+        #expect(try !engine.setSortingStrength(strength: .balanced).receipts)
+        #expect(try engine.setSortingStrength(strength: .strict).receipts)
+        let account = SampleData.personal.id
+        let address = try #require(try engine.cachedThreads(accountId: account, mailbox: .priority).first?.senderAddress)
+        try engine.chooseSenderCategory(accountId: account, address: address, category: .forums)
+        #expect(engine.chosenSenders().map(\.inOther) == [true])
+        #expect(try engine.cachedThreads(accountId: account, mailbox: .other).allSatisfy { $0.senderAddress == address })
+        for id in engine.accounts().map(\.id) { try engine.setAccountFocused(accountId: id, on: false) }
+        #expect(!engine.focusedInbox() && engine.chosenSenders().isEmpty)
     }
 
     @Test func focusedCountsWhatIsInNoCategory() async {

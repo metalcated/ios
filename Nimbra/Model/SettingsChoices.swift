@@ -100,7 +100,43 @@ nonisolated extension CategoryStyle: @retroactive Identifiable, @retroactive Cas
         switch self {
         case .off: "Off"
         case .categories: "Categories"
-        case .importantOther: "Focused & Other"
+        case .importantOther: "Focused and Other"
+        }
+    }
+}
+
+nonisolated extension SortingStrength: @retroactive Identifiable, @retroactive CaseIterable {
+    public var id: Self { self }
+    public static var allCases: [SortingStrength] { [.relaxed, .balanced, .strict] }
+
+    var label: LocalizedStringResource {
+        switch self {
+        case .relaxed: "Relaxed"
+        case .balanced: "Balanced"
+        case .strict: "Strict"
+        }
+    }
+
+    /// What it does, under the choice.
+    var does: LocalizedStringResource {
+        switch self {
+        case .relaxed: "Only what is plainly sent in bulk goes to Other, and nothing from people you’ve written to."
+        case .balanced: "Mail from people and mail about you stays in Focused. What is sent in bulk goes to Other."
+        case .strict: "Focused keeps people you’ve written to or work with, sign-in codes and alerts. Everyone else goes to Other, also someone who writes for the first time."
+        }
+    }
+}
+
+nonisolated extension SortedKind: @retroactive Identifiable, @retroactive CaseIterable {
+    public var id: Self { self }
+    public static var allCases: [SortedKind] { [.newsletters, .promotions, .lists, .receipts] }
+
+    var label: LocalizedStringResource {
+        switch self {
+        case .newsletters: "Newsletters"
+        case .promotions: "Promotions"
+        case .lists: "Mailing lists"
+        case .receipts: "Receipts and orders"
         }
     }
 }

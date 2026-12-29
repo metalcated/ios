@@ -265,6 +265,12 @@ nonisolated final class FakeEngine: MailEngine {
         var categories: [String: InboxCategories] = [:]
         /// Every inbox in Focused and Other, but for those of `categories`.
         var halved = false
+        /// What goes to Other, and the lists each account's inbox has once it is sorted again
+        /// (`sortInboxAgain`).
+        var rules = SampleRules()
+        var sortedAgain: [ListingKey: [NimbraCore.ThreadRow]] = [:]
+        /// The mailboxes never listed on this device (`mailboxWasListed`).
+        var neverListed: Set<ListingKey> = []
         var senderCategories: [String: InboxCategory] = [:]
         /// The first page of each list of messages, and the ones after it by name.
         var messagePages: [ListingKey: ThreadPage] = [:]

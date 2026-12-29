@@ -155,10 +155,28 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func inboxCategories(accountId: String) throws -> InboxCategories
     /// Changes nothing on the server. Disk.
     func setCategoryStyle(accountId: String, style: CategoryStyle) throws
-    /// Whether every inbox is Focused and Other, but for one set apart since. Memory only.
+    /// Whether any account's inbox is Focused and Other. Memory only.
     func focusedInbox() -> Bool
     /// Every account's inbox in Focused and Other, one added later too, or no longer. Disk.
     func setFocusedInbox(on: Bool) throws
+    /// One account's inbox in Focused and Other, or no longer; off for the last one, it is off
+    /// for every account. Disk.
+    func setAccountFocused(accountId: String, on: Bool) throws
+    /// How strict Focused is, and what goes to Other, in every account but Gmail's. Memory only.
+    func inboxSorting() -> InboxSorting
+    /// A kind of mail the person set stays as it is, the others follow the strength. Disk.
+    func setSortingStrength(strength: SortingStrength) throws -> InboxSorting
+    /// Whether a kind of mail goes to Other, or stays in Focused. Disk.
+    func setGoesToOther(kind: SortedKind, on: Bool) throws -> InboxSorting
+    /// The senders put in Focused or in Other for good, by account and then name. Opens the
+    /// accounts; no network.
+    func chosenSenders() -> [ChosenSender]
+    /// Sorts the account's kept inbox again after a change to any of these, and says whether
+    /// anything moved. Disk.
+    func sortInboxAgain(accountId: String) throws -> Bool
+    /// Whether the mailbox was listed on this device before: else one with nothing kept is
+    /// still to be listed, not empty. Disk.
+    func mailboxWasListed(accountId: String, mailbox: Mailbox) throws -> Bool
     /// Which of the inbox's new mail `checkForChanges` names. Disk.
     func setImportantOnly(accountId: String, on: Bool) throws
     /// Gmail only: from then on the engine moves automated mail to its category on Gmail

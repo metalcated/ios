@@ -235,11 +235,15 @@ extension AppModel {
         // MARK: Spaces: kept only while the Space it was read for is still shown.
         let generation = spaceGeneration
         // All inboxes is the engine's every inbox; its own call says so.
-        guard let rows = await engine(work: { try mailbox == .inbox ? $0.cachedAllInboxes() : $0.cachedEveryMailbox(mailbox: mailbox) }),
-              generation == spaceGeneration, listings[key] == nil else { return }
+        let shown = spaceAccounts.map(\.id)
+        guard let (rows, wasListed) = await engine(work: { engine in
+            // Half of an inbox may be new on this device, the inbox just divided.
+            let wasListed = !mailbox.isInboxHalf || shown.allSatisfy { (try? engine.mailboxWasListed(accountId: $0, mailbox: mailbox)) == true }
+            return (try mailbox == .inbox ? engine.cachedAllInboxes() : engine.cachedEveryMailbox(mailbox: mailbox), wasListed)
+        }), generation == spaceGeneration, listings[key] == nil else { return }
         var listing = Listing(threads: keepingOutLeft(rows.map { Self.thread($0, names: names) }, in: key, fresh: false))
         let listed = spaceAccounts
-        listing.isKept = (mailbox == .inbox || mailbox.isInboxHalf) && !listed.isEmpty && listed.allSatisfy { firstSyncStore.hasLoaded($0.id) }
+        listing.isKept = (mailbox == .inbox || mailbox.isInboxHalf) && wasListed && !listed.isEmpty && listed.allSatisfy { firstSyncStore.hasLoaded($0.id) }
         listings[key] = listing
         askAttachmentFlags(key)
     }
