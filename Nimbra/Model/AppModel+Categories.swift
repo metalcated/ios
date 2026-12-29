@@ -36,7 +36,7 @@ nonisolated extension InboxCategory {
 extension AppModel {
     // MARK: Focused inbox
 
-    /// Whether every inbox is Focused and Other. Memory only.
+    /// Whether any inbox is Focused and Other. Memory only.
     func loadFocusedInbox() async {
         guard let on = await engine(work: { $0.focusedInbox() }) else { return }
         focusedInbox = on
@@ -49,6 +49,19 @@ extension AppModel {
         focusedInbox = on
         guard await engine(report: true, work: { try $0.setFocusedInbox(on: on) }) != nil else { return await loadFocusedInbox() }
         await dividedAgain(accounts.map(\.id))
+    }
+
+    /// One account's inbox in Focused and Other, or no longer: its own switch, under the one
+    /// for all of them. Disk, then network.
+    func setFocusedInbox(_ on: Bool, for account: Account.ID) async {
+        guard isFocused(account) != on,
+              await engine(for: account, report: true, work: { try $0.setAccountFocused(accountId: account, on: on) }) != nil else { return }
+        await loadFocusedInbox()
+        await dividedAgain([account])
+    }
+
+    func isFocused(_ account: Account.ID) -> Bool {
+        categories[account]?.style == .importantOther
     }
 
     // MARK: An account's
@@ -108,7 +121,7 @@ extension AppModel {
 
     /// These accounts' inboxes are divided otherwise now: their categories' lists are made
     /// again, and the inbox shown is listed.
-    private func sortedAgain(_ sorted: Set<Account.ID>) async {
+    func sortedAgain(_ sorted: Set<Account.ID>) async {
         listings = listings.filter { key, _ in
             SplitCategory(key.mailbox) == nil || (!sorted.contains(key.account) && !key.isEveryAccount)
         }
@@ -178,6 +191,8 @@ extension AppModel {
         guard await engine(for: account, report: true, work: {
             try $0.chooseSenderCategory(accountId: account, address: address, category: category)
         }) != nil else { return }
+        // Their mail kept here moves at once, and the lists below are read from it.
+        _ = await engine(for: account) { try $0.sortInboxAgain(accountId: account) }
         let onGmail = self.account(account)?.kind == .gmail
         show(Toast(icon: .inbox, text: Self.sorted(sender, in: category, onGmail: onGmail), duration: Toast.telling))
         // The lists on screen are read again. Any other category's is as it is next shown,

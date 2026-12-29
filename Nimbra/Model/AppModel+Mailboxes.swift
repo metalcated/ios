@@ -140,19 +140,22 @@ extension AppModel {
     }
 
     /// A mailbox as kept on the device. An inbox the device has listed before is kept as
-    /// it was, so an empty one is Inbox zero before the network answers. Disk.
+    /// it was, so an empty one is Inbox zero before the network answers: half of one, only
+    /// once it was listed itself, not just after the inbox was divided. Disk.
     func loadCached(_ key: ListingKey) async {
         // Messages listed one by one are not kept.
         guard !listsMessages(key.mailbox) else { return }
         let generation = rowsGeneration
         let names = labelNames(key.account)
         // Only while nothing lists it yet: a second reader, or a refresh, came first.
-        guard let rows = await engine(for: key.account, work: { try $0.cachedThreads(accountId: key.account, mailbox: key.mailbox) }),
-              generation == rowsGeneration, listings[key] == nil else { return }
+        guard let (rows, wasListed) = await engine(for: key.account, work: { engine in
+            let wasListed = try !key.mailbox.isInboxHalf || engine.mailboxWasListed(accountId: key.account, mailbox: key.mailbox)
+            return (try engine.cachedThreads(accountId: key.account, mailbox: key.mailbox), wasListed)
+        }), generation == rowsGeneration, listings[key] == nil else { return }
         var listing = Listing()
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
         listing.threads = keepingOutLeft(threads, in: key, fresh: false)
-        if key.mailbox == .inbox || key.mailbox.isInboxHalf, firstSyncStore.hasLoaded(key.account) { listing.isKept = true }
+        if key.mailbox == .inbox || key.mailbox.isInboxHalf, wasListed, firstSyncStore.hasLoaded(key.account) { listing.isKept = true }
         listings[key] = listing
         askAttachmentFlags(key)
     }

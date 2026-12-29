@@ -71,7 +71,13 @@ struct AppearanceSettingsView: View {
                     title: Text("Inbox type"), icon: .star,
                     options: InboxType.allCases, selection: $inboxType
                 ) { Text($0.label) }
-                SettingsToggleRow(title: Text("Focused inbox"), icon: .inbox, isOn: app.focusedInboxSwitch)
+                NavigationLink(value: SettingsRoute.focusedInbox) {
+                    ListRow(Text("Focused inbox"), icon: .inbox) {
+                        ListRowValue(app.focusedInbox ? Text("On") : Text("Off"))
+                        ListRowChevron()
+                    }
+                }
+                .buttonStyle(.plain)
                 SettingsToggleRow(title: Text("Group messages into conversations"), icon: .mail, isOn: app.preference(\.conversations))
                 SettingsToggleRow(title: Text("Newest message first"), icon: .sort, isOn: app.preference(\.newestFirst))
                 SettingsToggleRow(title: Text("Subject on its own line"), icon: .list, isOn: app.preference(\.subjectOwnLine))
@@ -92,7 +98,7 @@ struct AppearanceSettingsView: View {
             // The size applies to the text of emails only: the rest of the app follows
             // Dynamic Type.
             GroupFootnote("Text size is for the text of emails.")
-            GroupFootnote("Focused inbox splits every inbox in two: Focused for people and mail about you, Other for newsletters, offers and mailing lists.")
+            GroupFootnote("Focused inbox splits the inbox in two, and has the choices for what goes where.")
             GroupFootnote("Replies sit together in one row. Off, the list shows each email on its own. Lists and search then need a connection.")
 
             SectionHeader("READING")

@@ -83,9 +83,16 @@ final class AppModel {
     var listings: [ListingKey: Listing] = [:]
     /// How each account's inbox is divided, as last read (`AppModel+Categories`).
     var categories: [Account.ID: InboxCategories] = [:]
-    /// Settings › Appearance › Focused inbox: every account's inbox is Focused and Other, but
-    /// for one set apart.
+    /// Settings › Appearance › Focused inbox: some account's inbox is Focused and Other, and
+    /// one added later will be when it is every account's.
     var focusedInbox = false
+    /// How strict Focused is and what goes to Other, and the senders put in one of the two for
+    /// good, as last read (`AppModel+Sorting`).
+    var inboxSorting: InboxSorting?
+    var chosenSenders: [ChosenSender] = []
+    /// The kept mail was sorted again this many times: of changes made quickly one after the
+    /// other, the lists wait for the last.
+    @ObservationIgnored var sortings = 0
     /// Threads that left a listing here and are kept out of what it brings back, until
     /// the server's listing agrees (`AppModel+Left`).
     @ObservationIgnored var left: [LeftListing] = []
@@ -515,16 +522,20 @@ final class AppModel {
     /// held a while (`-FirstSync YES`, the first-sync card).
     /// `spaces`: the desktop sample's three Spaces over a third account (`-SampleSpaces YES`).
     /// `gatekeeper`: on for the work account, with four people waiting (`-Gatekeeper YES`).
+    /// `focusedInbox`: every inbox in Focused and Other, two senders put in one of them
+    /// (`-FocusedInbox YES`).
     /// `templates`: the mail templates it has, none with `-Templates none`.
     static func sample(
         signedIn: Bool = true, offline: Bool = false, signedOut: Set<Account.ID> = [], appleContacts: SampleContactSource.Demo = .off,
-        firstSync: Bool = false, spaces: Bool = false, gatekeeper: Bool = false, templates: [MailTemplate] = SampleData.templates
+        firstSync: Bool = false, spaces: Bool = false, gatekeeper: Bool = false, focusedInbox: Bool = false,
+        templates: [MailTemplate] = SampleData.templates
     ) -> AppModel {
         let spaced = signedIn && spaces
         let accounts = spaced ? SampleData.spaced : signedIn ? SampleData.accounts : []
         let engine = SampleEngine(accounts: accounts, offline: offline, signedOut: signedOut, firstSync: firstSync, templates: templates)
         if spaced { engine.makeSampleSpaces() }
         if signedIn, gatekeeper { try? engine.setScreener(accountId: SampleData.work.id, on: true) }
+        if signedIn, focusedInbox { engine.makeSampleFocus() }
         let contacts = SystemContacts(source: SampleContactSource(demo: appleContacts), isOn: appleContacts.isOn)
         let app = AppModel(host: EngineHost(engine: engine, oauth: .bundled), contacts: contacts)
         app.placeStore = .nowhere

@@ -30,7 +30,56 @@ nonisolated extension FakeEngine {
         try change(accountId) { $0.style = style }
     }
 
-    func focusedInbox() -> Bool { state.withLock { $0.halved } }
+    func focusedInbox() -> Bool {
+        let on = state.withLock { state in state.accounts.filter { !$0.off }.map(\.id) }
+        return on.contains { (try? inboxCategories(accountId: $0).style) == .importantOther }
+    }
+
+    func setAccountFocused(accountId: String, on: Bool) throws {
+        try record("setAccountFocused \(accountId) \(on)", "setAccountFocused")
+        try change(accountId) { $0.style = on ? .importantOther : .off }
+        if !focusedInbox() { state.withLock { $0.halved = false } }
+    }
+
+    func inboxSorting() -> InboxSorting { state.withLock { $0.rules.sorting } }
+
+    func setSortingStrength(strength: SortingStrength) throws -> InboxSorting {
+        try record("setSortingStrength \(strength)", "setSortingStrength")
+        return state.withLock { state in
+            state.rules.set(strength)
+            return state.rules.sorting
+        }
+    }
+
+    func setGoesToOther(kind: SortedKind, on: Bool) throws -> InboxSorting {
+        try record("setGoesToOther \(kind) \(on)", "setGoesToOther")
+        return state.withLock { state in
+            state.rules.set(kind, on)
+            return state.rules.sorting
+        }
+    }
+
+    /// The same senders in every account that is Focused and Other.
+    func chosenSenders() -> [ChosenSender] {
+        let (accounts, senders) = state.withLock { ($0.accounts.map(\.id), $0.senderCategories) }
+        return accounts.filter { (try? inboxCategories(accountId: $0).style) == .importantOther }.flatMap { account in
+            senders.sorted { $0.key < $1.key }
+                .map { ChosenSender(accountId: account, address: $0.key, name: "", inOther: !$0.value.isFocused) }
+        }
+    }
+
+    func sortInboxAgain(accountId: String) throws -> Bool {
+        try record("sortInboxAgain \(accountId)", "sortInboxAgain")
+        return state.withLock { state in
+            let sorted = state.sortedAgain.filter { $0.key.account == accountId }
+            for (key, rows) in sorted { state.cached[key] = rows }
+            return !sorted.isEmpty
+        }
+    }
+
+    func mailboxWasListed(accountId: String, mailbox: Mailbox) throws -> Bool {
+        state.withLock { !$0.neverListed.contains(ListingKey(account: accountId, mailbox: mailbox)) }
+    }
 
     func setFocusedInbox(on: Bool) throws {
         try record("setFocusedInbox \(on)", "setFocusedInbox")

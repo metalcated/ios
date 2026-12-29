@@ -38,6 +38,9 @@ nonisolated enum SettingsRoute: Hashable {
     case caughtMail(Account.ID, FilterMatches)
     case blockedSenders
     case appearance
+    /// Focused and Other: which accounts, how strict, what goes to Other, and the senders
+    /// put in one of the two for good.
+    case focusedInbox
     case profilePictures
     /// The accounts whose mail always loads its remote images.
     case imagesIn
@@ -48,7 +51,7 @@ nonisolated enum SettingsRoute: Hashable {
 
     #if DEBUG
     /// Debug builds open a screen of Settings at launch, for screenshots:
-    /// `-Present settings -SettingsScreen account|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|computers|notifications|filters|new-filter|appearance|profile-pictures|images-from|privacy|about`,
+    /// `-Present settings -SettingsScreen account|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|computers|notifications|filters|new-filter|appearance|focused-inbox|profile-pictures|images-from|privacy|about`,
     /// and `security|security-none|security-key|back-up-key|import-key|import-certificate|keys|key|key-changed`
     /// (`signed-out`: the account with its own servers, its password refused).
     static var atLaunch: [SettingsRoute] {
@@ -79,6 +82,7 @@ nonisolated enum SettingsRoute: Hashable {
         case "spaces": [.spaces]
         case "computers": [.computers]
         case "appearance": [.appearance]
+        case "focused-inbox": [.appearance, .focusedInbox]
         case "profile-pictures": [.appearance, .profilePictures]
         case "images-in": [.appearance, .imagesIn]
         case "images-from": [.appearance, .imagesFrom]
