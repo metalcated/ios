@@ -100,7 +100,7 @@ nonisolated extension CategoryStyle: @retroactive Identifiable, @retroactive Cas
         switch self {
         case .off: "Off"
         case .categories: "Categories"
-        case .importantOther: "Focused & Other"
+        case .importantOther: "Focused and Other"
         }
     }
 }
