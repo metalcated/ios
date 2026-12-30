@@ -84,13 +84,13 @@ Run the `Mirador` scheme on an iOS 26 simulator. Any address with an IMAP passwo
   - **Website Icons** (off until you turn it on): the sender's company website sees your IP address. Never asked of personal mail providers.
 - **Account pictures stay here.** A picture you choose for an account is kept encrypted on the iPhone and never sent anywhere.
 - **Apple Contacts, only if you want it.** Off until you turn it on in Settings › Privacy & Security, which is when iOS asks. Your contacts are read on the iPhone, kept encrypted there and never sent anywhere; turning it off forgets them. Contact photos show on mail unless it failed DMARC.
-- **No telemetry.** Mirador sends nothing about you, your mail or how you use the app.
+- **No telemetry: we removed Nimbra's.** Mirador sends nothing about you, your mail or how you use the app.
 
 The [privacy policy](https://metalcated.dev/mirador/privacy) has every detail, and the [terms](https://metalcated.dev/mirador/terms) cover using the app.
 
 ## Telemetry
 
-Mirador sends none. The code it is based on can count how often the app is opened, but only in a build made with a PostHog key (`MIRADOR_POSTHOG_KEY`), and metalcated builds Mirador without one. **Settings › Privacy & Security › Anonymous usage counts** is still there, and has nothing to send. [`Mirador/Background/UsageCounts.swift`](Mirador/Background/UsageCounts.swift) is all of that code.
+Mirador has none. Nimbra, the app it is based on, counts how often it is opened: each time, its releases send the app's and iOS's versions to PostHog, an analytics service, unless **Anonymous usage counts** is turned off. Mirador took all of that out: the code, the switch in Settings › Privacy & Security, and the key a build could be given for it.
 
 ## Documentation
 

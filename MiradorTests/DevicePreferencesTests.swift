@@ -37,7 +37,6 @@ struct DevicePreferencesTests {
         chosen.accountColors = true
         chosen.inboxZero = .classic
         chosen.swipes = Swipes(right: .star, left: .read, leftFull: .none)
-        chosen.usageCounts = false
         chosen.snoozeTime = 17 * 60 + 30
         chosen.snoozeOnlyIfNoReply = true
         chosen.notificationButtons = [.trash]
@@ -81,7 +80,8 @@ struct DevicePreferencesTests {
         #expect(ios["accountColors"] as? Bool == true)
         #expect(ios["inboxZero"] as? String == "classic")
         #expect(ios["swipes"] as? [String: String] == ["right": "star", "left": "read", "leftFull": "none"])
-        #expect(ios["usageCounts"] as? Bool == false)
+        // The telemetry was removed, and its switch with it.
+        #expect(ios["usageCounts"] == nil)
         #expect(ios["snoozeTime"] as? Int == 1050)
         #expect(ios["snoozeOnlyIfNoReply"] as? Bool == true)
         #expect(ios["notificationButtons"] as? [String] == ["trash"])
@@ -125,7 +125,7 @@ struct DevicePreferencesTests {
         current.save(to: to.deviceDefaults)
         let bad = ios(#"""
         {"appearance":"purple","themeColors":7,"labelIcons":"plaid","appIcon":"full-moon","sidebarTransparency":1,"sidebarOpacity":5,"phoneNavigation":"tabs","sidebarAccounts":1,"inboxType":true,"accountColors":1,"inboxZero":null,
-         "swipes":{"right":"explode","left":5,"leftFull":["trash"]},"usageCounts":"yes",
+         "swipes":{"right":"explode","left":5,"leftFull":["trash"]},
          "snoozeTime":99999,"snoozeOnlyIfNoReply":0,"notificationButtons":["done","bogus"],
          "notificationSound":"siren.caf","accountNotifications":{"ana@outlook.com":"on"}}
         """#)
@@ -133,7 +133,7 @@ struct DevicePreferencesTests {
         #expect(DevicePreferences(defaults: to.deviceDefaults) == current)
 
         // Not a whole number of minutes, a switch as a number, a list that is not one.
-        await importing(ios(#"{"snoozeTime":600.5,"usageCounts":1,"notificationButtons":"done","swipes":"star"}"#), into: to)
+        await importing(ios(#"{"snoozeTime":600.5,"notificationButtons":"done","swipes":"star"}"#), into: to)
         #expect(DevicePreferences(defaults: to.deviceDefaults) == current)
     }
 
@@ -147,6 +147,15 @@ struct DevicePreferencesTests {
         #expect(now.snoozeTime == 480)
     }
 
+    /// A file from before the telemetry was removed has its switch: the rest is read, and the
+    /// switch is not kept.
+    @Test func theRemovedUsageCountsInAnOlderBackupAreLeftOut() async {
+        let to = await app()
+        await importing(ios(#"{"usageCounts":true,"appearance":"dark"}"#), into: to)
+        #expect(DevicePreferences(defaults: to.deviceDefaults).appearance == .dark)
+        #expect(to.deviceDefaults.object(forKey: "usageCounts") == nil)
+    }
+
     @Test func aBackupWithoutThisIphonesPartChangesNothingHere() async {
         for bytes in [
             Data(#"{"mirador":"settings"}"#.utf8),
@@ -157,7 +166,7 @@ struct DevicePreferencesTests {
         ] {
             let to = await app()
             await importing(bytes, into: to)
-            for key in [Appearance.key, ThemeColors.key, AppIcon.key, SidebarLook.transparencyKey, PhoneNavigation.key, PhoneNavigation.accountsKey, InboxType.key, ListLook.accountColorsKey, InboxZeroLook.key, Swipes.Key.right, UsageCounts.onKey, SnoozeDefaults.timeKey] {
+            for key in [Appearance.key, ThemeColors.key, AppIcon.key, SidebarLook.transparencyKey, PhoneNavigation.key, PhoneNavigation.accountsKey, InboxType.key, ListLook.accountColorsKey, InboxZeroLook.key, Swipes.Key.right, SnoozeDefaults.timeKey] {
                 #expect(to.deviceDefaults.object(forKey: key) == nil, "\(key) was written")
             }
             #expect((to.notifier as! FakeNotifier).buttons == nil)

@@ -49,10 +49,6 @@
 			</array>
 		</dict>
 	</array>
-	<!-- Anonymous usage counts' PostHog key (UsageCounts): public, can only send events.
-	     Given at build time (MIRADOR_POSTHOG_KEY); empty, nothing is counted. -->
-	<key>MiradorPostHogKey</key>
-	<string>$(MIRADOR_POSTHOG_KEY)</string>
 	<!-- From Config/OAuth.xcconfig; read by Mirador/Engine/OAuthConfig.swift. Empty when
 	     the build has none. -->
 	<key>MiradorGoogleClientID</key>
