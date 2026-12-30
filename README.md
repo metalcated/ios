@@ -6,7 +6,7 @@
 
   <h1>Mirador for iOS</h1>
 
-  <p><strong>Blazing fast mail. No bloat.</strong></p>
+  <p><strong>Email can do better.</strong></p>
 
   <p>
     A native email app for iPhone, and the companion to <a href="https://github.com/metalcated/mirador-desktop">Mirador for Mac</a>, written in SwiftUI with Liquid Glass.<br />

@@ -26,7 +26,7 @@ iPhones. Optional: without it, search shows the first screenshots.
 | Field              | Value                          |
 | ------------------ | ------------------------------ |
 | Name (30)          | Mirador Mail                    |
-| Subtitle (30)      | Blazing fast mail. No bloat.   |
+| Subtitle (30)      | Email can do better.           |
 | Primary category   | Productivity                   |
 | Secondary category | Business                       |
 | Price              | Free                           |
@@ -91,13 +91,13 @@ Each picture shows its screen in light and in dark, cut on a slant; the last is 
 
 | #   | iPhone                | iPad 13″        | Headline                         |
 | --- | --------------------- | --------------- | -------------------------------- |
-| 1   | Inbox                 | Inbox           | Your whole day, in clear view.   |
-| 2   | Calendar, month       | Calendar, month | Mail and calendar, side by side. |
-| 3   | Sidebar               |                 | Every account in one place.      |
-| 4   | Thread                |                 | Every reply, in order.           |
-| 5   | New filter            |                 | Turn any email into a rule.      |
-| 6   | Settings › Appearance |                 | Make it look like yours.         |
-| 7   | Inbox, dark           | Inbox, dark (3) | Easy on the eyes at night.       |
+| 1   | Inbox                 | Inbox           | Email can do *better.*           |
+| 2   | Calendar, month       | Calendar, month | Mail and *calendar* in one app.  |
+| 3   | Sidebar               |                 | All your *accounts.*             |
+| 4   | Thread                |                 | The whole *conversation.*        |
+| 5   | New filter            |                 | Make a *rule* from any email.    |
+| 6   | Settings › Appearance |                 | Pick your *colors.*              |
+| 7   | Inbox, dark           | Inbox, dark (3) | *Dark* mode, of course.          |
 
 ## App Privacy (the nutrition label)
 
