@@ -74,7 +74,7 @@ Run the `Mirador` scheme on an iOS 26 simulator. Any address with an IMAP passwo
 ## Privacy
 
 - **Your mail stays on your iPhone.** Mirador talks straight to your mail provider, with no server of its own in between.
-- **No push server.** Your iPhone checks your accounts itself in the background, so an alert can come a little later than the mail, and no one else is told that you have mail.
+- **No push server: we removed Nimbra's.** Nimbra, the app Mirador is based on, can register your iPhone and accounts with a server its makers run (`push.nimbra.me`), to hear of new mail at once. Mirador took that server out and has none of its own. Your iPhone checks your accounts itself in the background, so an alert can come a little later than the mail, and no one else is told that you have mail.
 - **Secrets in the Keychain.** Sign-ins and passwords live only in the Keychain (after first unlock, this device only, never synced), and mail in the engine's encrypted store, excluded from backups: never in `UserDefaults`, logs or the repo.
 - **Your own resolver.** Finding an address's servers asks the system's DNS, never a DNS-over-HTTPS service.
 - **Senders' pictures, on your terms.** Brand logos show only on mail proven to come from its sender (DMARC), the other pictures on any mail that did not fail it, and all are kept encrypted on the iPhone. Each source says what it reveals, in Settings › Appearance › Profile Pictures:
