@@ -75,13 +75,6 @@ fi
 SPEC="project.yml"
 if [[ -f "$ROOT/project.local.yml" ]]; then SPEC="project.local.yml"; fi
 
-# Anonymous usage counts' PostHog key, as the Mac's releases get it (docs/ota.md); without
-# it the build counts nothing.
-POSTHOG_KEY="${MIRADOR_POSTHOG_KEY:-}"
-if [[ -z "$POSTHOG_KEY" && -f "$HOME/.config/mirador/build.env" ]]; then
-  POSTHOG_KEY="$(sed -n 's/^MIRADOR_POSTHOG_KEY=//p' "$HOME/.config/mirador/build.env" | tail -n 1 | tr -d "\"' ")"
-fi
-
 # The OAuth client ids (Config/OAuth.xcconfig) are gitignored, so a worktree has none: take
 # the main checkout's. A build without them cannot renew any sign-in, so the iPhone it is
 # installed on has to sign in to every Google and Microsoft account again.
@@ -99,13 +92,12 @@ fi
 
 if [[ $BUILD == 1 ]]; then
   step "Archiving ($SPEC)"
-  [[ -n "$POSTHOG_KEY" ]] || echo "No MIRADOR_POSTHOG_KEY: this build counts no opens." >&2
   (cd "$ROOT" && xcodegen --spec "$SPEC" --quiet)
   rm -rf "$OUT/Mirador.xcarchive" "$OUT/export"
   mkdir -p "$OUT"
   xcodebuild -project "$ROOT/Mirador.xcodeproj" -scheme Mirador -configuration Release \
     -destination 'generic/platform=iOS' -archivePath "$OUT/Mirador.xcarchive" \
-    -allowProvisioningUpdates -quiet archive MIRADOR_POSTHOG_KEY="$POSTHOG_KEY"
+    -allowProvisioningUpdates -quiet archive
 
   # Never serve a build without the client ids: installing it signs every account out.
   for key in MiradorGoogleClientID MiradorMicrosoftClientID; do

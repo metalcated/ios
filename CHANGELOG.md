@@ -120,6 +120,7 @@ Mirador is a spin-off of [Nimbra](https://github.com/nimbra-mail/ios). What was 
 
 ### Removed
 - **Nimbra's push server.** Nimbra can register your iPhone and your accounts with a server its makers run (`push.nimbra.me`), to hear of new mail at once. Mirador no longer names that server and has none of its own, so the push told above under Nimbra's name is off: your iPhone checks for new mail itself in the background, and an alert can come a little later than the mail.
+- **Nimbra's telemetry.** Nimbra counts how often it is opened, and sends each count to an analytics service (PostHog). Mirador took that out: the code for the anonymous usage counts told above under Nimbra's name, and their switch in Settings › Privacy & Security. Nothing takes its place. A settings backup that still has the switch opens as before.
 
 ### Changed
 - **New mail has a button of its own.** In the bar at the bottom, the Inbox, Mailboxes and Calendar are together and new mail is a round button beside them, as on Android.
