@@ -11,6 +11,8 @@ nonisolated struct Toast: Identifiable, Equatable, Sendable {
         /// Stops what a running action on many conversations has not sent yet
         /// (`AppModel.show(_:undo:cancel:)`); the toast stays up.
         case cancel(UUID)
+        /// Opens the App Store's page of a newer Mirador (`UpdateCheck`).
+        case update
     }
 
     let id = UUID()

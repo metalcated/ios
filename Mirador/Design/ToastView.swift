@@ -162,6 +162,7 @@ private extension Toast.Action {
         switch self {
         case .undoSend, .undo: "Undo"
         case .cancel: "Cancel"
+        case .update: "Update"
         }
     }
 }

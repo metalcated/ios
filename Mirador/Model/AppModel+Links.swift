@@ -128,3 +128,10 @@ extension AppModel {
         show(Toast(icon: .copy, text: String(localized: "Link copied")))
     }
 }
+
+extension AppModel {
+    /// The App Store's page of a newer Mirador (`UpdateCheck`).
+    func openUpdatePage() {
+        UIApplication.shared.open(UpdateCheck.page)
+    }
+}

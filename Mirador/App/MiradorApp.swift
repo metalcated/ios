@@ -42,6 +42,8 @@ struct MiradorApp: App {
             // MARK: Usage counts
             // Each time Mirador comes to the front: one anonymous count (`UsageCounts`).
             if phase == .active { countOpen() }
+            // MARK: Updates
+            if phase == .active { checkForUpdate() }
         }
         // The hardware keyboard's shortcuts, in the iPad's menu bar.
         .commands { MailCommands(app: app) }
@@ -55,6 +57,16 @@ struct MiradorApp: App {
     private func countOpen() {
         let version = String(ProcessInfo.processInfo.operatingSystemVersion.majorVersion)
         Task.detached(priority: .utility) { await UsageCounts.live().opened(osVersion: version) }
+    }
+
+    /// Asks the App Store for a newer Mirador, every six hours at most (`UpdateCheck`); not in
+    /// the unit tests' host.
+    private func checkForUpdate() {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        #if DEBUG
+        if let version = DemoLaunch.string("UpdateFound") { return UpdateCheck.app.pretend(version) }
+        #endif
+        Task { await UpdateCheck.app.cameToFront() }
     }
 
     /// Debug builds open a sheet straight away, for screenshots: `-Present add-account`
