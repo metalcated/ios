@@ -28,7 +28,7 @@ struct InboxZeroSky: View {
     }
 }
 
-/// Classic's headline (`InboxZeroLook.classic`): "Inbox zero." in Instrument Serif, its
+/// Classic's headline (`InboxZeroLook.classic`): "Inbox zero." in the heading font, its
 /// tail in the italic, on one line.
 struct ClassicHeadline: View {
     var body: some View {

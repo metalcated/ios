@@ -1,7 +1,7 @@
 import AuthenticationServices
 import SwiftUI
 
-/// 09 · Add account: a welcome in Welcome's voice (the fan, the serif title), then
+/// 09 · Add account: a welcome in Welcome's voice (the fan, the heading font), then
 /// Google, Microsoft, another address and a computer's code as cards, each saying what it covers.
 struct AddAccountView: View {
     let close: () -> Void

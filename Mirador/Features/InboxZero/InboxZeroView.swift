@@ -2,13 +2,13 @@ import SwiftUI
 
 /// 07 · Inbox zero, in the look picked in Settings › Appearance (`InboxZeroLook`): the sun
 /// or the moon in the headline's place (`DaylightView`), as high as the time of day puts it,
-/// or Classic's serif headline; one flat sky with the Figma frame's stars, which fade as the
+/// or Classic's headline; one flat sky with the Figma frame's stars, which fade as the
 /// sun climbs, and stay with Classic (`InboxZeroSky`), a falling star now and then and the
 /// stars glinting (`NightSky`), and the day's line over it. Laid out on the whole screen as in
 /// the 402 × 874 frame, and arriving as on the Mac: the stars come out, the sun or the moon
 /// rises from the horizon (Classic's headline settles into place), and the words settle into
 /// place (still with Reduce Motion). The line is the day's, one of the Mac's 365, in the date's small
-/// capitals, or Classic's serif italic.
+/// capitals, or the heading font's italic for Classic.
 struct InboxZeroView: View {
     /// Where the stars and the words sit: by the screen's size (iPhone, iPad), or an
     /// iPhone Duo's open screen.
@@ -87,7 +87,7 @@ struct InboxZeroView: View {
     }
 
     /// The day's line: in the date's small capitals under the sun and the moon, as on the
-    /// Mac, or in the serif's italic under Classic's headline; a quote's author set apart
+    /// Mac, or in the heading font's italic under Classic's headline; a quote's author set apart
     /// below it.
     private func dayLine(_ day: (line: String, author: String?)) -> some View {
         VStack(spacing: 12) {
