@@ -27,8 +27,8 @@ struct AboutView: View {
 
             GroupCard {
                 link(Text("Visit website"), icon: .link, to: "https://metalcated.dev/mirador", value: "metalcated.dev", divider: false)
-                link(Text("Privacy"), icon: .lock, to: "https://github.com/metalcated/mirador-desktop/blob/main/docs/privacy.md")
-                link(Text("Terms"), icon: .file, to: "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE")
+                link(Text("Privacy"), icon: .lock, to: "https://metalcated.dev/mirador/privacy")
+                link(Text("Terms"), icon: .file, to: "https://metalcated.dev/mirador/terms")
                 link(Text("Source code"), icon: .code, to: "https://github.com/metalcated/mirador-ios", value: "GitHub")
             }
             VStack(spacing: 0) {
