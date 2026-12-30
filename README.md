@@ -13,6 +13,9 @@
     Split inbox, snooze, signatures per account, and your mail kept on your iPhone.
   </p>
 
+  <p>© 2026 <a href="https://metalcated.dev">metalcated.dev</a><br />
+    Based on <a href="https://github.com/nimbra-mail/ios">Nimbra</a>, © 2026 Luan Gjokaj.</p>
+
   <p>
     <img src="https://img.shields.io/badge/iOS-26%2B-black?style=flat&logo=apple" alt="iOS 26 or newer" />
     <img src="https://img.shields.io/badge/Swift-6-f05138?style=flat&logo=swift&logoColor=white" alt="Swift 6" />
@@ -125,7 +128,7 @@ Questions or ideas? Talk to us on [GitHub](https://github.com/metalcated/mirador
 
 ## Credits
 
-Mirador for iOS is a spin-off of [Nimbra](https://github.com/nimbra-mail/ios), made by Luan Gjokaj and its contributors. Most of what is here is their work: thank you. Mirador is developed on its own, and the Nimbra project has no part in it.
+Mirador for iOS is a spin-off of [Nimbra](https://github.com/nimbra-mail/ios), made by Luan Gjokaj and its contributors. Most of what is here is their work: thank you. Mirador is developed on its own by [metalcated.dev](https://metalcated.dev), and the Nimbra project has no part in it.
 
 ## License
 

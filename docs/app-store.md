@@ -30,7 +30,7 @@ iPhones. Optional: without it, search shows the first screenshots.
 | Primary category   | Productivity                   |
 | Secondary category | Business                       |
 | Price              | Free                           |
-| Copyright          | 2026 Riangle doo               |
+| Copyright          | 2026 metalcated.dev            |
 | Marketing URL      | https://github.com/metalcated/mirador-desktop              |
 | Support URL        | https://github.com/metalcated/mirador-desktop         |
 | Privacy Policy URL | https://github.com/metalcated/mirador-desktop/blob/main/docs/privacy.md      |
