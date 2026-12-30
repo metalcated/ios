@@ -8,7 +8,7 @@ import Testing
 @MainActor
 struct UpdateCheckTests {
     /// The App Store, as the tests have it.
-    private final class Store: Sendable {
+    private nonisolated final class Store: Sendable {
         private struct State { var answer: String?; var asked: [URLRequest] = [] }
         private let state: Mutex<State>
         init(_ answer: String?) { state = Mutex(State(answer: answer)) }

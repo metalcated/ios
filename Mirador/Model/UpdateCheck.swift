@@ -157,7 +157,7 @@ nonisolated extension UpdateCheck {
         return parts.contains(nil) ? nil : parts.compactMap(\.self)
     }
 
-    private struct Lookup: Decodable {
+    private nonisolated struct Lookup: Decodable {
         struct App: Decodable {
             let version: String
             let minimumOsVersion: String?
