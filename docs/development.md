@@ -39,10 +39,12 @@ Run `xcodegen` and build again after changing it. A value left empty (or a build
 
 ## Push
 
-New mail arrives at once through Mirador's push server (`https://push.nimbra.me`, the [push](https://github.com/nimbra-mail/push) repo; the engine's side is `docs/push.md` in mirador-core). The app and its Notification Service Extension (`NotificationService/`, `dev.metalcated.mirador.NotificationService`) are signed for team `62TSR9B3L6` with automatic signing; both need the App Group `group.dev.metalcated.mirador` and the Keychain group `$(AppIdentifierPrefix)dev.metalcated.mirador`, and the app the Push Notifications capability (`aps-environment`, development; an App Store export makes it production).
+Mirador has no push server: `MIRADOR_PUSH_SERVER` and `MIRADOR_GMAIL_TOPIC` in `Config/Push.xcconfig` are empty, the app registers nothing anywhere, and new mail comes with the background refresh. They used to name Nimbra's server (`push.nimbra.me`) and a Gmail topic: Mirador removed both, and `PushTests/theBuildHasNoPushServer` keeps them out.
+
+The code for push is Nimbra's and stays in the app, unused ([push](https://github.com/nimbra-mail/push) is Nimbra's; the engine's side is `docs/push.md` in mirador-core). What follows describes a build that has one. The app and its Notification Service Extension (`NotificationService/`, `dev.metalcated.mirador.NotificationService`) are signed for team `62TSR9B3L6` with automatic signing; both need the App Group `group.dev.metalcated.mirador` and the Keychain group `$(AppIdentifierPrefix)dev.metalcated.mirador`, and the app the Push Notifications capability (`aps-environment`, development; an App Store export makes it production).
 
 - **Microsoft** accounts are pushed as an alert the extension fills in with the message (`PushPeek.peekGraph`), with nothing to set up.
-- **Gmail** accounts use Mirador's Pub/Sub topic from `Config/Push.xcconfig` (`MIRADOR_GMAIL_TOPIC`, `projects/mirador-515321/topics/gmail-push`, committed: it is not a secret). Empty, Gmail stays on the background refresh. A Gmail push is silent: it wakes the app, which checks as the background refresh does.
+- **Gmail** accounts use the server's Pub/Sub topic from `Config/Push.xcconfig` (`MIRADOR_GMAIL_TOPIC`, `projects/<project id>/topics/gmail-push`: it is not a secret). Empty, Gmail stays on the background refresh. A Gmail push is silent: it wakes the app, which checks as the background refresh does.
 - A sign-in made before Mirador asked for push answers `needsConsent` and stays on the background refresh until it is signed in again.
 
 The simulator gets a sandbox token on Apple silicon; a device build needs the provisioning profile Xcode makes for the capabilities above.
@@ -58,7 +60,7 @@ cp Config/Local.example.xcconfig Config/Local.xcconfig   # DEVELOPMENT_TEAM and 
 Everything named after the bundle id follows it: the App Group (`group.<bundle id>`), the Keychain group, the Notification Service Extension and Microsoft's redirect. `scripts/serve-ipa.sh` is not for such a build: it exports for Mirador's team.
 
 - **Sign-in** needs your own registrations: in Azure the redirect `msauth.<bundle id>://auth` (Authentication › Add a platform › iOS / macOS asks for the bundle id), in Google Cloud an iOS client for that bundle id. Both ids go in `Config/OAuth.xcconfig` as above.
-- **Push** does not work: Mirador's push server can only push to Mirador's own bundle id. With `MIRADOR_PUSH_SERVER` empty, as in the example, the app registers nothing there, sign-ins ask for nothing push needs, and new mail comes with the background refresh.
+- **Push** is off, as in every build of Mirador ([Push](#push)): new mail comes with the background refresh.
 - Another bundle id is another app to iOS: it has its own accounts and mail, beside Mirador from the App Store.
 
 ## Working on the engine

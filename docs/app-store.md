@@ -104,9 +104,9 @@ Each picture shows its screen in light and in dark, cut on a slant; the last is 
 From the [privacy policy](https://metalcated.dev/mirador/privacy): **Data Not Collected**. Mail, contacts and
 sign-ins stay on the device, and Mirador has no telemetry and no push server.
 
-That holds only for a build made without the usage counts' key and with `MIRADOR_PUSH_SERVER` empty. The default in
-`Config/Push.xcconfig` is Nimbra's push server, so check both in the build before submitting. If either is ever
-used, the policy and this answer change first.
+That holds only for a build made without the usage counts' key and with `MIRADOR_PUSH_SERVER` empty, as it is in
+`Config/Push.xcconfig`. Check both in the build before submitting. If either is ever used, the policy and this
+answer change first.
 
 ## App Review
 

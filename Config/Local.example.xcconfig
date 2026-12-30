@@ -6,8 +6,3 @@ DEVELOPMENT_TEAM = ABCDE12345
 
 // A bundle id of your own: dev.metalcated.mirador belongs to Mirador's team.
 MIRADOR_BUNDLE_ID = com.example.mirador
-
-// Mirador's push server only pushes to Mirador's own bundle id. Empty: new mail comes with
-// the background refresh, and nothing is sent to that server.
-MIRADOR_PUSH_SERVER =
-MIRADOR_GMAIL_TOPIC =

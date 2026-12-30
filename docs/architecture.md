@@ -183,8 +183,9 @@ filters (or whose filters could not be read) is not pushed, like one that tells 
 (`pushTellsTooMuch`): the extension words its push and knows no filters. What filters say (saved, deleted with Undo)
 shows over Settings while it is open (`settingsToast`); every other toast stays in the window.
 
-**Push.** `AppModel+Push` keeps the push server in line with the notification settings: the device is registered when
-iOS gives its APNs token (`AppDelegate`) and it, the environment or the Gmail mode changed, or a day passed; each
+**Push** is off: Mirador removed Nimbra's push server and has none of its own (development.md, "Push"). In a build
+that names one, `AppModel+Push` keeps the push server in line with the notification settings: the device is
+registered when iOS gives its APNs token (`AppDelegate`) and it, the environment or the Gmail mode changed, or a day passed; each
 account whose notifications are on is pushed, renewed when less than three days are left or a renew push comes, and
 stopped when its switch or notifications go off and before it is removed. The device's id and secret, and each
 account's random hint and registration, are kept by `PushStore` (the secret in the Keychain). The Notification Service

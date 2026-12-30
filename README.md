@@ -73,7 +73,8 @@ Run the `Mirador` scheme on an iOS 26 simulator. Any address with an IMAP passwo
 
 ## Privacy
 
-- **Your mail stays on your iPhone.** Mirador talks straight to your mail provider, with no server of its own in between. For new mail the moment it arrives, Mirador's push server is told this iPhone's push token and, per account, an opaque random id and a hash of the address (Gmail) or Microsoft's subscription id; it never sees your mail or keeps a token. The notification's words are read on the iPhone.
+- **Your mail stays on your iPhone.** Mirador talks straight to your mail provider, with no server of its own in between.
+- **No push server: we removed Nimbra's.** Nimbra, the app Mirador is based on, can register your iPhone and accounts with a server its makers run (`push.nimbra.me`), to hear of new mail at once. Mirador took that server out and has none of its own. Your iPhone checks your accounts itself in the background, so an alert can come a little later than the mail, and no one else is told that you have mail.
 - **Secrets in the Keychain.** Sign-ins and passwords live only in the Keychain (after first unlock, this device only, never synced), and mail in the engine's encrypted store, excluded from backups: never in `UserDefaults`, logs or the repo.
 - **Your own resolver.** Finding an address's servers asks the system's DNS, never a DNS-over-HTTPS service.
 - **Senders' pictures, on your terms.** Brand logos show only on mail proven to come from its sender (DMARC), the other pictures on any mail that did not fail it, and all are kept encrypted on the iPhone. Each source says what it reveals, in Settings › Appearance › Profile Pictures:
@@ -83,35 +84,13 @@ Run the `Mirador` scheme on an iOS 26 simulator. Any address with an IMAP passwo
   - **Website Icons** (off until you turn it on): the sender's company website sees your IP address. Never asked of personal mail providers.
 - **Account pictures stay here.** A picture you choose for an account is kept encrypted on the iPhone and never sent anywhere.
 - **Apple Contacts, only if you want it.** Off until you turn it on in Settings › Privacy & Security, which is when iOS asks. Your contacts are read on the iPhone, kept encrypted there and never sent anywhere; turning it off forgets them. Contact photos show on mail unless it failed DMARC.
-- **Telemetry: two anonymous counts, nothing else.** See [Telemetry](#telemetry) for exactly what is sent and how to turn it off.
+- **No telemetry.** Mirador sends nothing about you, your mail or how you use the app.
+
+The [privacy policy](https://metalcated.dev/mirador/privacy) has every detail, and the [terms](https://metalcated.dev/mirador/terms) cover using the app.
 
 ## Telemetry
 
-Mirador counts two things, anonymously: how many iPhones and iPads open it each day, and how many times it's opened. Each time Mirador comes to the front, it sends this one event to [PostHog](https://posthog.com), hosted in the EU:
-
-```json
-{
-  "api_key": "<Mirador's PostHog project key: public, and can only send events>",
-  "event": "app_opened",
-  "distinct_id": "<random, new for every event>",
-  "properties": {
-    "first_today": true,
-    "app_version": "1.0",
-    "os": "ios",
-    "os_version": "26",
-    "$process_person_profile": false,
-    "$geoip_disable": true
-  }
-}
-```
-
-- `os` is `ios` (an iPad's too), as the desktop app's are `macos`, `windows` and `linux`, and `os_version` is the iOS major version.
-- `first_today` is true on the first open of the day on that device. Counting those gives daily users; counting every event gives opens. The day of the last open is kept on the device and never sent.
-- `distinct_id` is random and new every time, so two opens can't be linked to each other or to you. `$process_person_profile: false` tells PostHog to keep no profile, and `$geoip_disable: true` to skip working out where you are.
-- **Never sent:** your name, your addresses, your accounts or which providers you use, anything about your mail (senders, subjects, counts, labels), what you do in the app, crash data, or any ID that lasts beyond one event.
-- **Turn it off** in **Settings › Privacy & Security › Anonymous usage counts**. Nothing is sent from debug builds, test runs, builds made without `MIRADOR_POSTHOG_KEY` (any build you make yourself), or while you're offline.
-
-[`Mirador/Background/UsageCounts.swift`](Mirador/Background/UsageCounts.swift) is all of the code, and its tests fail if the event ever carries anything more.
+Mirador sends none. The code it is based on can count how often the app is opened, but only in a build made with a PostHog key (`MIRADOR_POSTHOG_KEY`), and metalcated builds Mirador without one. **Settings › Privacy & Security › Anonymous usage counts** is still there, and has nothing to send. [`Mirador/Background/UsageCounts.swift`](Mirador/Background/UsageCounts.swift) is all of that code.
 
 ## Documentation
 

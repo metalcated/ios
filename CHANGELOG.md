@@ -118,6 +118,9 @@ Mirador is a spin-off of [Nimbra](https://github.com/nimbra-mail/ios). What was 
 - New signature in Compose's signature menu, which opens Settings' signature editor; the signature made there signs the message.
 - A thread's notification goes away once it is read: read, marked Done or moved in Nimbra, the push's notification as well as Nimbra's own, with the badge following. Read on another device, it goes the next time Nimbra checks the inbox, in front or in the background. Only notifications shown before that check go, so a new reply to a thread read earlier stays; snoozes' returns stay too.
 
+### Removed
+- **Nimbra's push server.** Nimbra can register your iPhone and your accounts with a server its makers run (`push.nimbra.me`), to hear of new mail at once. Mirador no longer names that server and has none of its own, so the push told above under Nimbra's name is off: your iPhone checks for new mail itself in the background, and an alert can come a little later than the mail.
+
 ### Changed
 - **New mail has a button of its own.** In the bar at the bottom, the Inbox, Mailboxes and Calendar are together and new mail is a round button beside them, as on Android.
 - **Flat colors everywhere.** Initials, buttons, the welcome, adding an account, the first sync, pull to refresh, an empty Space and Inbox zero are each drawn in one clean color in every theme, light and dark, as on the Mac. The gradients are gone, and so are the glows behind them.
