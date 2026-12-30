@@ -6,12 +6,15 @@
 
   <h1>Mirador for iOS</h1>
 
-  <p><strong>Blazing fast mail. No bloat.</strong></p>
+  <p><strong>Email can do better.</strong></p>
 
   <p>
     A native email app for iPhone, and the companion to <a href="https://github.com/metalcated/mirador-desktop">Mirador for Mac</a>, written in SwiftUI with Liquid Glass.<br />
     Split inbox, snooze, signatures per account, and your mail kept on your iPhone.
   </p>
+
+  <p>© 2026 <a href="https://metalcated.dev">metalcated.dev</a><br />
+    Based on <a href="https://github.com/nimbra-mail/ios">Nimbra</a>, © 2026 Luan Gjokaj.</p>
 
   <p>
     <img src="https://img.shields.io/badge/iOS-26%2B-black?style=flat&logo=apple" alt="iOS 26 or newer" />
@@ -32,7 +35,7 @@
 </div>
 
 <p align="center">
-  <img src=".github/assets/showcase.png" alt="Mirador on iPhone: three screens under the line Blazing fast mail, no bloat. A conversation, the inbox with its split inbox chips and the floating glass tab bar, and the mailboxes with every account." />
+  <img src=".github/assets/showcase.png" alt="Mirador on iPhone: three screens come out of an open envelope, under the line For iPhone and iPad. A conversation in light mode, the inbox half in light and half in dark mode, and the calendar's month in dark mode." />
 </p>
 
 ## Features
@@ -125,7 +128,7 @@ Questions or ideas? Talk to us on [GitHub](https://github.com/metalcated/mirador
 
 ## Credits
 
-Mirador for iOS is a spin-off of [Nimbra](https://github.com/nimbra-mail/ios), made by Luan Gjokaj and its contributors. Most of what is here is their work: thank you. Mirador is developed on its own, and the Nimbra project has no part in it.
+Mirador for iOS is a spin-off of [Nimbra](https://github.com/nimbra-mail/ios), made by Luan Gjokaj and its contributors. Most of what is here is their work: thank you. Mirador is developed on its own by [metalcated.dev](https://metalcated.dev), and the Nimbra project has no part in it.
 
 ## License
 
