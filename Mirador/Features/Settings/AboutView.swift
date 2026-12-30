@@ -1,8 +1,8 @@
 import MiradorCore
 import SwiftUI
 
-/// 08 · Settings · About: the app and engine versions, its repository, privacy and terms, and
-/// the app it is made from.
+/// 08 · Settings · About: the app and engine versions, its repository, privacy and terms, who
+/// makes it, and the app it is made from.
 struct AboutView: View {
     var body: some View {
         SettingsScreen(title: Text("About")) {
@@ -30,8 +30,23 @@ struct AboutView: View {
                 link(Text("Privacy"), icon: .lock, to: "https://github.com/metalcated/mirador-desktop/blob/main/docs/privacy.md")
                 link(Text("Terms"), icon: .file, to: "https://github.com/metalcated/mirador-desktop/blob/main/LICENSE")
             }
-            GroupFootnote("Based on Nimbra, © 2026 Luan Gjokaj.")
+            VStack(spacing: 0) {
+                credit
+                GroupFootnote("Based on Nimbra, © 2026 Luan Gjokaj.")
+            }
         }
+    }
+
+    /// Who makes Mirador, the same in every language; as tall as a finger needs, its words
+    /// right above the next line's.
+    private var credit: some View {
+        Link(destination: URL(string: "https://metalcated.dev")!) {
+            GroupFootnote(Text(verbatim: "© 2026 metalcated.dev"))
+                .frame(minHeight: 44, alignment: .bottom)
+                .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(.isLink)
     }
 
     private func link(_ title: Text, icon: MiradorIcon, to address: String, value: String? = nil, divider: Bool = true) -> some View {
