@@ -347,6 +347,9 @@ extension AppModel {
             guard let cancel = toastUndos.removeValue(forKey: id) else { return }
             toast?.cancel = nil
             await cancel()
+        case .update:
+            dismissToast()
+            openUpdatePage()
         }
     }
 

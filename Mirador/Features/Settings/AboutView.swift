@@ -31,6 +31,7 @@ struct AboutView: View {
                 link(Text("Terms"), icon: .file, to: "https://metalcated.dev/mirador/terms")
                 link(Text("Source code"), icon: .code, to: "https://github.com/metalcated/mirador-ios", value: "GitHub")
             }
+            UpdateGroup()
             VStack(spacing: 0) {
                 credit
                 GroupFootnote("Based on Nimbra, © 2026 Luan Gjokaj.")

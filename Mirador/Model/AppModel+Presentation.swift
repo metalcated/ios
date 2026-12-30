@@ -31,6 +31,13 @@ extension AppModel {
             && composer == nil && addingAccount == nil && !showsSettings && !isSearching && !isAskingForNotifications
     }
 
+    /// Whether the window can say that a newer Mirador is there: the mail is in front, with
+    /// nothing over it and no other toast or first-sync card in its place.
+    var canTellOfUpdate: Bool {
+        phase == .signedIn && toast == nil && firstSync(for: inboxKey) == nil && alert == nil && composer == nil
+            && addingAccount == nil && !showsSettings && !isSearching && !isAskingForNotifications
+    }
+
     /// The toast Settings shows over its pages: only what its filters say, and what a paired
     /// computer sent. Any other (Undo send) stays in the window, where its action can open what
     /// it needs to.

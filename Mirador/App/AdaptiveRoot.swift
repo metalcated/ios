@@ -41,6 +41,7 @@ struct AdaptiveRoot: View {
             navigation.list = .calendar
             app.calendar.isAskedFor = false
         }
+        .tellsOfUpdate()
         // Search is an app-wide action, even with an empty inbox or when the layout changes.
         // Its own toast host: a thread opened from it shows the toast (Undo send) over its
         // action bar, as one opened in the tabs does (`ThreadToastHost`).

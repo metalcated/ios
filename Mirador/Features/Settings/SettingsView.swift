@@ -14,6 +14,18 @@ struct SettingsView: View {
 
     var body: some View {
         SettingsScreen(title: Text("Settings")) {
+            // MARK: Updates
+            // A newer version, for as long as it is there to take.
+            if let version = UpdateCheck.app.found {
+                GroupCard {
+                    Link(destination: UpdateCheck.page) {
+                        ListRow(Text("Mirador \(version) is available."), icon: .download, titleColor: .accent, divider: false) {
+                            ListRowChevron()
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
             SectionHeader("ACCOUNTS")
             GroupCard {
                 ForEach(Array(app.allAccounts.enumerated()), id: \.element.id) { index, account in

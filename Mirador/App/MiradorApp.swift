@@ -39,6 +39,8 @@ struct MiradorApp: App {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .background { flush() }
+            // MARK: Updates
+            if phase == .active { checkForUpdate() }
         }
         // The hardware keyboard's shortcuts, in the iPad's menu bar.
         .commands { MailCommands(app: app) }
@@ -46,6 +48,16 @@ struct MiradorApp: App {
         .backgroundTask(.appRefresh(BackgroundRefresh.identifier)) { [app] in
             await app.runBackgroundRefresh()
         }
+    }
+
+    /// Asks the App Store for a newer Mirador, every six hours at most (`UpdateCheck`); not in
+    /// the unit tests' host.
+    private func checkForUpdate() {
+        guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        #if DEBUG
+        if let version = DemoLaunch.string("UpdateFound") { return UpdateCheck.app.pretend(version) }
+        #endif
+        Task { await UpdateCheck.app.cameToFront() }
     }
 
     /// Debug builds open a sheet straight away, for screenshots: `-Present add-account`
