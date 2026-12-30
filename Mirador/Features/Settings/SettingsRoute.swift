@@ -32,6 +32,8 @@ nonisolated enum SettingsRoute: Hashable {
     case spaces
     /// The computers accounts come from.
     case computers
+    /// A computer that gets the accounts here.
+    case giveToComputer
     /// The accounts' filters, one of them or a new one (nil), and the mail one catches.
     case filters
     case filter(Account.ID, MailFilter.ID?)
@@ -53,7 +55,7 @@ nonisolated enum SettingsRoute: Hashable {
 
     #if DEBUG
     /// Debug builds open a screen of Settings at launch, for screenshots:
-    /// `-Present settings -SettingsScreen account|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|computers|notifications|filters|new-filter|appearance|app-icon|focused-inbox|profile-pictures|images-from|privacy|about`,
+    /// `-Present settings -SettingsScreen account|personal|signed-out|signature|addresses|addresses-imap|address|new-address|always-bcc|mailbox-behaviors|computers|set-up-computer|notifications|filters|new-filter|appearance|app-icon|focused-inbox|profile-pictures|images-from|privacy|about`,
     /// and `security|security-none|security-key|back-up-key|import-key|import-certificate|keys|key|key-changed`
     /// (`signed-out`: the account with its own servers, its password refused).
     static var atLaunch: [SettingsRoute] {
@@ -83,6 +85,7 @@ nonisolated enum SettingsRoute: Hashable {
         case "new-filter": [.filters, .filter(account, nil)]
         case "spaces": [.spaces]
         case "computers": [.computers]
+        case "set-up-computer": [.giveToComputer]
         case "appearance": [.appearance]
         case "focused-inbox": [.appearance, .focusedInbox]
         case "app-icon": [.appearance, .appIcon]

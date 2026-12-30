@@ -57,7 +57,9 @@ struct ComputerScanView: View {
         switch scan.step {
         case .looking: looking
         case .asking(let number): asking(number)
-        case .failed(let error): failed(error)
+        case .failed(let error): failed(error.help)
+        case .asksForAccounts:
+            failed(String(localized: "This computer has no accounts yet and asks for some. To send it the ones on this device, open Settings and choose Set up a computer."))
         case .review(let offer), .adding(let offer): ComputerReview(offer: offer)
         case .added(let added):
             if let signingIn, let account = app.allAccounts.first(where: { $0.id == signingIn }) {
@@ -74,13 +76,9 @@ struct ComputerScanView: View {
         Group {
             switch scan.step {
             case .looking:
-                if camera == .denied {
-                    PrimaryButton("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
-                    }
-                }
+                if camera == .denied { OpenSettingsButton() }
             case .asking: EmptyView()
-            case .failed: PrimaryButton("Scan again") { scan.again() }
+            case .failed, .asksForAccounts: PrimaryButton("Scan again") { scan.again() }
             case .review: PrimaryButton("Add") { Task { await scan.add(to: app) } }
             case .adding: PrimaryButton("Adding…") {}.disabled(true)
             case .added: PrimaryButton("Done", action: done)
@@ -102,7 +100,7 @@ struct ComputerScanView: View {
         case .looking: 0
         case .asking(nil): 1
         case .asking: 2
-        case .failed: 3
+        case .failed, .asksForAccounts: 3
         case .review: 4
         case .adding: 5
         case .added: 6
@@ -112,45 +110,10 @@ struct ComputerScanView: View {
     // MARK: The camera
 
     private var looking: some View {
-        VStack(spacing: 20) {
-            ZStack {
-                RoundedRectangle(cornerRadius: Self.corner).fill(Color.surfaceHover)
-                switch camera {
-                case .allowed:
-                    CodeCamera { text in Task { await scan.saw(text, for: app) } }
-                        .clipShape(.rect(cornerRadius: Self.corner))
-                        .accessibilityElement()
-                        .accessibilityLabel(Text("Camera"))
-                case .notAsked: EmptyView()
-                case .denied: noCamera(Text("Mirador needs the camera to read the code. Turn on Camera for Mirador in the Settings app."))
-                case .none: noCamera(Text("This device has no camera Mirador can use."))
-                }
-            }
-            .overlay(RoundedRectangle(cornerRadius: Self.corner).strokeBorder(Color.borderSubtle))
-            .aspectRatio(1, contentMode: .fit)
-            .frame(maxWidth: 380)
-            VStack(spacing: 8) {
-                Text("In Mirador on your computer, open Settings › Accounts and choose Show QR code under Set up your phone. Then point the camera at the code.")
-                    .foregroundStyle(Color.textSecondary)
-                Text("Both must be on the same network.")
-                    .foregroundStyle(Color.textTertiary)
-            }
-            .miradorText(.subhead)
-            .multilineTextAlignment(.center)
-            .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(.top, 8)
-    }
-
-    private func noCamera(_ why: Text) -> some View {
-        VStack(spacing: 12) {
-            Icon(.eyeOff, size: 28).foregroundStyle(Color.textTertiary)
-            why
-                .miradorText(.subhead)
-                .foregroundStyle(Color.textSecondary)
-                .multilineTextAlignment(.center)
-        }
-        .padding(28)
+        CodeScanner(
+            camera: camera,
+            how: Text("In Mirador on your computer, open Settings › Accounts and choose Show code… under Set up a phone or computer. Then point the camera at the code.")
+        ) { text in Task { await scan.saw(text, for: app) } }
     }
 
     // MARK: The computer
@@ -161,13 +124,7 @@ struct ComputerScanView: View {
                 Text("Does your computer show this number?")
                     .miradorText(.headline)
                     .foregroundStyle(Color.textPrimary)
-                Text(verbatim: number)
-                    .font(.system(size: 48, weight: .semibold, design: .rounded).monospacedDigit())
-                    .foregroundStyle(Color.textPrimary)
-                    .minimumScaleFactor(0.6)
-                    .lineLimit(1)
-                    // Read out digit by digit.
-                    .accessibilityLabel(Text(verbatim: number.map(String.init).joined(separator: " ")))
+                NumberToCompare(number: number)
                 Text("If it does, choose Send there. If it shows another number, choose Don’t send.")
                     .miradorText(.subhead)
                     .foregroundStyle(Color.textSecondary)
@@ -186,13 +143,13 @@ struct ComputerScanView: View {
         }
     }
 
-    private func failed(_ error: PhoneSetupError) -> some View {
+    private func failed(_ why: String) -> some View {
         VStack(spacing: 16) {
             Icon(.wifiOff, size: 32).foregroundStyle(Color.accentAmber)
             Text("Your accounts did not come over")
                 .miradorText(.headline)
                 .foregroundStyle(Color.textPrimary)
-            Text(verbatim: error.help)
+            Text(verbatim: why)
                 .miradorText(.subhead)
                 .foregroundStyle(Color.textSecondary)
         }
@@ -201,7 +158,6 @@ struct ComputerScanView: View {
     }
 
     private static let width: CGFloat = 440
-    private static let corner: CGFloat = 24
 
     #if DEBUG
     /// `-ScanDemo number|failed|review|new|added|paired`: a step on the sample accounts, for screenshots.
@@ -397,8 +353,8 @@ private struct ComputerResult: View {
     }
 }
 
-/// An account or a calendar that comes from the computer.
-private struct ScannedRow<Trailing: View>: View {
+/// An account or a calendar that comes from a computer, or goes to one.
+struct ScannedRow<Trailing: View>: View {
     let title: String
     let detail: Text?
     let icon: MiradorIcon

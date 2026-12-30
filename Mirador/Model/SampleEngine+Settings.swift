@@ -196,6 +196,11 @@ nonisolated extension SampleEngine {
 
     func importComputerSettings(bytes: Data) throws -> BackupReview { try importSettingsBackup(bytes: bytes) }
 
+    /// The sample accounts have no sign-in to give.
+    func offeredToComputer(setup: ComputerSetup) -> [ForComputer] { [] }
+
+    func giveToComputer(setup: ComputerSetup, ids: [String]) throws -> Bool { throw PhoneSetupError.Interrupted }
+
     /// `-SettingsScreen computers`: two of them, for screenshots.
     func pairedComputers() -> [PhoneComputer] {
         DemoLaunch.string("SettingsScreen") == "computers"

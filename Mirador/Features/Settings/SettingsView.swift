@@ -58,6 +58,15 @@ struct SettingsView: View {
                     }
                     .buttonStyle(.plain)
                 }
+                // MARK: Set up a computer
+                if !app.allAccounts.isEmpty {
+                    NavigationLink(value: SettingsRoute.giveToComputer) {
+                        ListRow(Text("Set up a computer", comment: "Settings: the row and page that send this device’s accounts to a computer."), icon: .qr) {
+                            ListRowChevron()
+                        }
+                    }
+                    .buttonStyle(.plain)
+                }
             }
 
             SectionHeader("MAIL")

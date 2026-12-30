@@ -373,6 +373,13 @@ nonisolated protocol MailEngine: AnyObject, Sendable {
     func reviewComputerSettings(bytes: Data) throws -> BackupReview
     /// Does what `reviewComputerSettings` said. Then `keepPhoneSignIns`. Disk and Keychain.
     func importComputerSettings(bytes: Data) throws -> BackupReview
+    /// What this device can give to the computer `setup` connected to, the mail accounts
+    /// first. Disk and Keychain the first time.
+    func offeredToComputer(setup: ComputerSetup) -> [ForComputer]
+    /// Sends it those with these ids, with their sign-ins, once the user said that both show
+    /// the same number. False: they went, but the computer did not say that it has them. Local
+    /// network; throws `PhoneSetupError`.
+    func giveToComputer(setup: ComputerSetup, ids: [String]) throws -> Bool
     /// The computers this device stays paired with. Memory only.
     func pairedComputers() -> [PhoneComputer]
     /// Ends the pairing with one; the accounts that came from it stay. Keychain and disk.

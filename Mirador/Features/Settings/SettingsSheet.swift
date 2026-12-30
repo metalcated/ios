@@ -75,6 +75,7 @@ struct SettingsPage: View {
         case .notifications: NotificationSettingsView()
         case .spaces: SpacesSettingsView()
         case .computers: PairedComputersView()
+        case .giveToComputer: ComputerHandoverView()
         case .filters: FiltersView()
         case .filter(let account, let filter): FilterPage(accountID: account, filterID: filter)
         case .caughtMail(let account, let found): CaughtMailView(accountID: account, found: found)
