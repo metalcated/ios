@@ -215,7 +215,7 @@ nonisolated enum InboxType: String, CaseIterable, Identifiable, Sendable {
 
 /// What Inbox zero shows over its sky (Settings › Appearance › Inbox Zero), as on the Mac:
 /// the sun or the moon where the clock puts it, or the Classic "Inbox zero." headline in
-/// the serif, with the line of the day in its italic. Kept on this device; a look this
+/// the heading font, with the line of the day in its italic. Kept on this device; a look this
 /// version doesn't know reads as the sun and the moon.
 nonisolated enum InboxZeroLook: String, CaseIterable, Identifiable, Sendable {
     case sunAndMoon = "daylight"

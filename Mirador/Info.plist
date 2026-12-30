@@ -9,8 +9,8 @@
 		<string>Geist-Medium.ttf</string>
 		<string>Geist-SemiBold.ttf</string>
 		<string>GeistMono-Medium.ttf</string>
-		<string>InstrumentSerif-Regular.ttf</string>
-		<string>InstrumentSerif-Italic.ttf</string>
+		<string>Heading-Regular.ttf</string>
+		<string>Heading-Italic.ttf</string>
 	</array>
 	<!-- bg/list, light or dark, so the first frame matches the app. -->
 	<key>UILaunchScreen</key>

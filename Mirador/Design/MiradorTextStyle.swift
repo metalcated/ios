@@ -1,23 +1,24 @@
 import SwiftUI
 
 /// The `iOS/…` text styles from the Figma file: Geist for the interface,
-/// Instrument Serif for titles, Geist Mono for overlines. Each one scales with
+/// Mirador's own heading font (a cut of Geologica, made by the desktop repo's
+/// scripts/heading-font) for titles, Geist Mono for overlines. Each one scales with
 /// Dynamic Type relative to the system style it stands in for.
 nonisolated enum MiradorTextStyle {
-    /// iOS/Large Title: a screen's serif title ("Inbox").
+    /// iOS/Large Title: a screen's big title ("Connect your inbox").
     case largeTitle
     /// iOS/Large Title Italic: the italic word in a large title.
     case largeTitleItalic
-    /// iOS/Title: a sheet's serif title.
+    /// iOS/Title: a sheet's big title.
     case title
     /// iOS/Title Italic: the italic words in a title.
     case titleItalic
     /// iOS/Subject: an open thread's subject, in Geist as on the Mac (22/28).
     case subject
-    /// The Inbox zero headline (64/66).
+    /// The Inbox zero headline (52/66).
     case display
     case displayItalic
-    /// The line under Inbox zero (20/26, serif italic).
+    /// The line under Inbox zero (18/26, the heading font's italic).
     case quote
     case headline
     case body
@@ -38,8 +39,8 @@ nonisolated enum MiradorTextStyle {
 
     var fontName: String {
         switch self {
-        case .largeTitle, .title, .display: "InstrumentSerif-Regular"
-        case .largeTitleItalic, .titleItalic, .displayItalic, .quote: "InstrumentSerif-Italic"
+        case .largeTitle, .title, .display: "LookoutHeading-Regular"
+        case .largeTitleItalic, .titleItalic, .displayItalic, .quote: "LookoutHeading-Italic"
         case .headline, .sender, .subject: "Geist-SemiBold"
         case .bodyMedium, .subheadMedium, .caption, .tab: "Geist-Medium"
         case .body, .reading, .subhead, .footnote: "Geist-Regular"
@@ -49,11 +50,11 @@ nonisolated enum MiradorTextStyle {
 
     var size: CGFloat {
         switch self {
-        case .display, .displayItalic: 64
-        case .largeTitle, .largeTitleItalic: 36
-        case .title, .titleItalic: 30
+        case .display, .displayItalic: 52
+        case .largeTitle, .largeTitleItalic: 32
+        case .title, .titleItalic: 26
         case .subject: 22
-        case .quote: 20
+        case .quote: 18
         case .headline, .body, .bodyMedium, .reading: 17
         case .sender: 16
         case .subhead, .subheadMedium: 15
@@ -68,7 +69,7 @@ nonisolated enum MiradorTextStyle {
         switch self {
         case .display, .displayItalic: 66
         case .largeTitle, .largeTitleItalic: 40
-        case .title, .titleItalic: 36
+        case .title, .titleItalic: 34
         case .subject: 28
         case .reading: 27
         case .quote: 26
@@ -83,17 +84,17 @@ nonisolated enum MiradorTextStyle {
         }
     }
 
-    /// Figma's letter spacing (a percentage of the size) in points.
+    /// Figma's letter spacing (a percentage of the size) in points; the heading font's own.
     var tracking: CGFloat {
         let percent: CGFloat = switch self {
-        case .display, .displayItalic: -1.5
-        case .largeTitle, .largeTitleItalic, .title, .titleItalic: -0.5
+        case .display, .displayItalic, .largeTitle, .largeTitleItalic, .title, .titleItalic: -3
         case .headline: -1
         case .body, .bodyMedium, .reading: -0.6
         case .sender: -0.8
         case .subhead, .subheadMedium: -0.4
         case .footnote, .caption: -0.2
-        case .quote, .tab, .mono, .subject: 0
+        case .quote: -1
+        case .tab, .mono, .subject: 0
         case .overline: 8
         }
         return size * percent / 100
