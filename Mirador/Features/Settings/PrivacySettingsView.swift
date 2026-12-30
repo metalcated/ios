@@ -14,8 +14,6 @@ struct PrivacySettingsView: View {
     @State private var confirmsClear = DemoLaunch.bool("ClearAlert")
     /// The system's picker of the cards Mirador may read, with limited access.
     @State private var picksContacts = false
-    /// Anonymous usage counts (`UsageCounts`): on unless turned off.
-    @AppStorage(UsageCounts.onKey) private var countsUsage = true
 
     var body: some View {
         SettingsScreen(title: Text("Privacy & Security")) {
@@ -49,12 +47,6 @@ struct PrivacySettingsView: View {
             }
 
             EncryptedDnsSettings()
-
-            SectionHeader("USAGE")
-            GroupCard {
-                SettingsToggleRow(title: Text("Anonymous usage counts"), icon: .activity, divider: false, isOn: $countsUsage)
-            }
-            GroupFootnote("Each time Mirador opens it sends one count with the app and iOS versions: no ID, no address, nothing about your mail. It tells us how many people use Mirador.")
 
             Color.clear.frame(height: 8)
             GroupCard {

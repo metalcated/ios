@@ -9,10 +9,6 @@ GOOGLE_IOS_CLIENT_ID =
 GOOGLE_REVERSED_CLIENT_ID =
 MICROSOFT_CLIENT_ID =
 
-// Anonymous usage counts' PostHog key: release builds are given it (scripts/serve-ipa.sh,
-// from ~/.config/mirador/build.env, as the Mac's releases); empty, nothing is counted.
-MIRADOR_POSTHOG_KEY =
-
 // Who signs the app, and as what: Mirador's team and bundle id. The App Group is
 // group.<bundle id>, the Keychain group <team>.<bundle id>, the extension
 // <bundle id>.NotificationService and Microsoft's redirect msauth.<bundle id>://auth.

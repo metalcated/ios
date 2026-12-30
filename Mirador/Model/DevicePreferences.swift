@@ -14,11 +14,10 @@ import Foundation
 /// use before (`PhoneNavigation.openedKey`), the first sync and the push
 /// registration (`FirstSyncStore`, `PushStore`, `NotificationLedger`), what notifications
 /// already asked or showed (`NotificationStore`'s asked flag, cursors, scheduled returns
-/// and waiting notes) and the day of the last open (`UsageCounts.lastOpenedKey`). Apple
-/// Contacts (`SystemContacts.isOnKey`) stays out too: turning it on reads this iPhone's
-/// address book, which only the person may allow here, with iOS's own question. Gatekeeper is
-/// the engine's, and stays out of its part of the file: each device has its own, with its
-/// own answers.
+/// and waiting notes). Apple Contacts (`SystemContacts.isOnKey`) stays out too: turning it on
+/// reads this iPhone's address book, which only the person may allow here, with iOS's own
+/// question. Gatekeeper is the engine's, and stays out of its part of the file: each device
+/// has its own, with its own answers.
 nonisolated struct DevicePreferences: Equatable, Sendable {
     var appearance: Appearance
     var themeColors: ThemeColors
@@ -35,7 +34,6 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
     var accountColors: Bool
     var inboxZero: InboxZeroLook
     var swipes: Swipes
-    var usageCounts: Bool
     /// The snooze time last picked, in minutes after midnight.
     var snoozeTime: Int
     var snoozeOnlyIfNoReply: Bool
@@ -62,7 +60,6 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         static let swipeRight = "right"
         static let swipeLeft = "left"
         static let swipeLeftFull = "leftFull"
-        static let usageCounts = "usageCounts"
         static let snoozeTime = "snoozeTime"
         static let snoozeOnlyIfNoReply = "snoozeOnlyIfNoReply"
         static let notificationButtons = "notificationButtons"
@@ -89,7 +86,6 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         accountColors = defaults.object(forKey: ListLook.accountColorsKey) as? Bool ?? ListLook.accountColorsByDefault
         inboxZero = defaults.string(forKey: InboxZeroLook.key).flatMap(InboxZeroLook.init(rawValue:)) ?? InboxZeroLook.byDefault
         swipes = Swipes(defaults: defaults)
-        usageCounts = defaults.object(forKey: UsageCounts.onKey) as? Bool ?? true
         snoozeTime = defaults.object(forKey: SnoozeDefaults.timeKey) as? Int ?? SnoozeDefaults.timeByDefault
         snoozeOnlyIfNoReply = defaults.object(forKey: SnoozeDefaults.onlyIfNoReplyKey) as? Bool ?? SnoozeDefaults.onlyIfNoReplyByDefault
         notificationButtons = notifications.buttons
@@ -110,7 +106,6 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
         defaults.set(accountColors, forKey: ListLook.accountColorsKey)
         defaults.set(inboxZero.rawValue, forKey: InboxZeroLook.key)
         swipes.save(to: defaults)
-        defaults.set(usageCounts, forKey: UsageCounts.onKey)
         defaults.set(snoozeTime, forKey: SnoozeDefaults.timeKey)
         defaults.set(snoozeOnlyIfNoReply, forKey: SnoozeDefaults.onlyIfNoReplyKey)
         let notifications = NotificationStore(defaults: defaults)
@@ -144,7 +139,6 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
                 Key.swipeLeft: swipes.left.rawValue,
                 Key.swipeLeftFull: swipes.leftFull.rawValue,
             ],
-            Key.usageCounts: usageCounts,
             Key.snoozeTime: snoozeTime,
             Key.snoozeOnlyIfNoReply: snoozeOnlyIfNoReply,
             Key.notificationButtons: notificationButtons.map(\.rawValue),
@@ -174,7 +168,6 @@ nonisolated struct DevicePreferences: Equatable, Sendable {
             if let value = Self.choice(swipes[Key.swipeLeft], SwipeChoice.self) { out.swipes.left = value }
             if let value = Self.choice(swipes[Key.swipeLeftFull], SwipeChoice.self) { out.swipes.leftFull = value }
         }
-        if let value = Self.bool(object[Key.usageCounts]) { out.usageCounts = value }
         if let value = Self.integer(object[Key.snoozeTime]), (0 ..< 24 * 60).contains(value) { out.snoozeTime = value }
         if let value = Self.bool(object[Key.snoozeOnlyIfNoReply]) { out.snoozeOnlyIfNoReply = value }
         // All of them or none: a list with one unknown name is not this version's to read.
