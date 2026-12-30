@@ -19,7 +19,7 @@ iPhones. Optional: without it, search shows the first screenshots.
 
 **Promotional text** (170 max, can change without a review):
 
-> Gmail, Outlook and any IMAP account in one calm, native inbox. Split Inbox, snooze and reminders, and your mail kept on your iPhone. Free and open-source.
+> Gmail, Outlook and any IMAP account in one calm, native inbox. Split Inbox, snooze and reminders, and your mail kept on your iPhone. Open source.
 
 ## App Information
 
@@ -31,9 +31,9 @@ iPhones. Optional: without it, search shows the first screenshots.
 | Secondary category | Business                       |
 | Price              | Free                           |
 | Copyright          | 2026 metalcated.dev            |
-| Marketing URL      | https://github.com/metalcated/mirador-desktop              |
-| Support URL        | https://github.com/metalcated/mirador-desktop         |
-| Privacy Policy URL | https://github.com/metalcated/mirador-desktop/blob/main/docs/privacy.md      |
+| Marketing URL      | https://metalcated.dev/mirador |
+| Support URL        | https://github.com/metalcated/mirador-desktop |
+| Privacy Policy URL | https://metalcated.dev/mirador/privacy |
 
 **Keywords** (100 max, commas, no spaces; the name's words are indexed already):
 
@@ -70,10 +70,10 @@ Mirador talks straight to your mail provider, with no server of its own in betwe
 MADE FOR iOS
 Liquid Glass, Dynamic Type, and light and dark throughout. When a list is empty, the sun or the moon and a line for the day.
 
-FREE AND OPEN-SOURCE
-Mirador is free software under the GPL, built in the open. It sends two anonymous counts (how many devices open it each day, and how many times), and you can turn them off in Settings.
+OPEN SOURCE
+Mirador is licensed under the GPL and built in the open. It sends no usage counts and no crash reports.
 
-Mirador is also on Mac: github.com/metalcated/mirador-desktop
+Mirador is also on Mac: metalcated.dev/mirador
 ```
 
 ## What's New in This Version (version 1.0)
@@ -101,24 +101,19 @@ Each picture shows its screen in light and in dark, cut on a slant; the last is 
 
 ## App Privacy (the nutrition label)
 
-From the README's Privacy and Telemetry sections. Nothing is used for tracking.
+From the [privacy policy](https://metalcated.dev/mirador/privacy): **Data Not Collected**. Mail, contacts and
+sign-ins stay on the device, and Mirador has no telemetry and no push server.
 
-| Data type                       | Why                                    | Linked to you | Tracking |
-| ------------------------------- | -------------------------------------- | ------------- | -------- |
-| Usage Data › Product Interaction | Analytics (the anonymous open counts) | No            | No       |
-| Identifiers › Device ID         | App Functionality (push token, push server) | No       | No       |
-| Contact Info › Email Address    | App Functionality (a hash of a Gmail address, push server) | No | No |
-
-Mail, contacts and sign-ins stay on the device and are not "collected" in Apple's sense (never
-sent to us). Decide the last two rows before submitting: Apple counts data sent off the device to
-the developer's server, hashed or not.
+That holds only for a build made without the usage counts' key and with `MIRADOR_PUSH_SERVER` empty. The default in
+`Config/Push.xcconfig` is Nimbra's push server, so check both in the build before submitting. If either is ever
+used, the policy and this answer change first.
 
 ## App Review
 
 - **Sign-in:** reviewers need a working account. Give a test Gmail or IMAP account in App Review
   Information (never a real one), or note that any IMAP address works.
-- **Notes:** say the app is an email client, mail stays on the device, and push goes through a
-  relay that never sees mail.
+- **Notes:** say the app is an email client, mail stays on the device, and new mail comes with the
+  background refresh, so an alert can be a little later than the mail.
 - **Encryption:** not exempt. The engine brings its own standard encryption instead of the
   system's (rustls on aws-lc-rs with ML-KEM for TLS, SQLCipher for the store, ChaCha20-Poly1305),
   so `ITSAppUsesNonExemptEncryption` is `YES` and each build gets App Store Connect's export
