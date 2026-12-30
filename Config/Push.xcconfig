@@ -1,13 +1,17 @@
 // Push (committed: nothing here is a secret). See docs/development.md, "Push".
 //
-// Gmail's Pub/Sub topic, projects/<project id>/topics/gmail-push, that Gmail's watch
-// publishes to and Mirador's push server listens on. Empty: Gmail accounts are not pushed
-// and stay on the background refresh (Microsoft accounts are pushed either way). Mirador/Info.plist puts it
-// in MiradorGmailTopic, read by Mirador/Background/PushStore.swift (PushConfig).
-MIRADOR_GMAIL_TOPIC = projects/mirador-515321/topics/gmail-push
+// Mirador has no push server, so both are empty: the app registers nothing anywhere,
+// sign-ins ask for nothing push needs, and every account stays on the background refresh.
+// Name a server here only once Mirador has its own, and change docs/privacy.md in
+// mirador-desktop first: it says that there is none.
 
-// The push server. It can only push to the app it holds Apple's key for, so a build under
-// another bundle id leaves this empty (Config/Local.xcconfig): nothing is registered there and
-// every account stays on the background refresh. The empty $() keeps the two slashes
-// from starting a comment. In Mirador/Info.plist as MiradorPushServer.
-MIRADOR_PUSH_SERVER = https:/$()/push.nimbra.me
+// Gmail's Pub/Sub topic, projects/<project id>/topics/gmail-push, that Gmail's watch
+// publishes to and the push server listens on. Empty: Gmail accounts are not pushed.
+// Mirador/Info.plist puts it in MiradorGmailTopic, read by
+// Mirador/Background/PushStore.swift (PushConfig).
+MIRADOR_GMAIL_TOPIC =
+
+// The push server, such as https:/$()/push.example.com (the empty $() keeps the two slashes
+// from starting a comment). It can only push to the app it holds Apple's key for. In
+// Mirador/Info.plist and NotificationService/Info.plist as MiradorPushServer.
+MIRADOR_PUSH_SERVER =

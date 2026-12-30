@@ -273,6 +273,13 @@ struct PushTests {
         #expect(app.pushStore.secrets.data("device-id") == nil)
     }
 
+    /// Mirador has no push server (its privacy policy says so): a build names none unless its
+    /// own Config/Local.xcconfig does.
+    @Test func theBuildHasNoPushServer() {
+        #expect(PushAddress.bundled == nil)
+        #expect(PushConfig.bundledGmailTopic == nil)
+    }
+
     @Test func onlyAWebAddressIsAPushServer() {
         #expect(PushAddress.checked("https://push.nimbra.me") == "https://push.nimbra.me")
         for value in [nil, "", "  ", "$(MIRADOR_PUSH_SERVER)", "https:", "https://", "http://push.nimbra.me", "push.nimbra.me"] {
