@@ -17,7 +17,7 @@ It prints the address, `https://<this Mac>.ts.net:8446`.
 1. **Archive:** a Release archive for `generic/platform=iOS` with automatic signing and `-allowProvisioningUpdates`
    (Xcode adds a new capability to the App ID by itself). It builds with `project.local.yml` while
    `scripts/local-core.sh` is on, else with `project.yml` and the released MiradorCore.
-2. **Export:** method `debugging` (development) for team `62TSR9B3L6`, with an over-the-air manifest whose URLs point
+2. **Export:** method `debugging` (development) for team `77Y6MT9465`, with an over-the-air manifest whose URLs point
    at the served address. The IPA installs only on the iPhones registered on the team.
 3. **Page:** `scripts/ota/index.html`, the app's icon, `Mirador.ipa` and `manifest.plist`, in `build/ota/site`
    (gitignored). The page's line under the title is `--note`, or by default the version, branch, commit and core
