@@ -361,6 +361,7 @@ struct ScannedRow<Trailing: View>: View {
     let tint: Color
     let divider: Bool
     @ViewBuilder var trailing: Trailing
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(
         title: String, detail: Text?, icon: MiradorIcon, tint: Color, divider: Bool,
@@ -382,8 +383,10 @@ struct ScannedRow<Trailing: View>: View {
                     Text(verbatim: title)
                         .miradorText(.body)
                         .foregroundStyle(Color.textPrimary)
-                        .lineLimit(1)
+                        // Whole at the largest sizes, where one line has room for a few letters.
+                        .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 1)
                         .truncationMode(.middle)
+                        .fixedSize(horizontal: false, vertical: true)
                     detail?
                         .miradorText(.footnote)
                         .foregroundStyle(tint == .accentAmber ? Color.accentAmber : Color.textTertiary)

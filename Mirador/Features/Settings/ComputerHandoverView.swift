@@ -22,7 +22,8 @@ struct ComputerHandoverView: View {
                 .frame(maxWidth: Self.width)
                 .frame(maxWidth: .infinity)
                 .padding(.horizontal, 20)
-                .padding(.vertical, 12)
+                .padding(.top, 12)
+                .padding(.bottom, 20)
                 .background(Color.surfaceRaised)
         }
         .animation(.smooth(duration: 0.3), value: place)
