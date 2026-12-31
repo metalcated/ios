@@ -8,6 +8,8 @@ build's name over that section when it uploads one.
 
 ## [Unreleased]
 
+## [1.0 (202612311951)] - 2026-12-31
+
 ### New
 
 - **Set up a computer from your iPhone or iPad.** The new computer shows a code, you scan it under Settings › Set up a
