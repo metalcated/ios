@@ -14,7 +14,7 @@ MICROSOFT_CLIENT_ID =
 // <bundle id>.NotificationService and Microsoft's redirect msauth.<bundle id>://auth.
 // To sign it for a team of your own, set both in Config/Local.xcconfig
 // (docs/development.md, "Signing it yourself").
-DEVELOPMENT_TEAM = 62TSR9B3L6
+DEVELOPMENT_TEAM = 77Y6MT9465
 MIRADOR_BUNDLE_ID = dev.metalcated.mirador
 
 #include "Push.xcconfig"

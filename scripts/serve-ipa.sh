@@ -17,7 +17,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 OUT="$ROOT/build/ota"
 SITE="$OUT/site"
-TEAM="62TSR9B3L6"
+TEAM="77Y6MT9465"
 HTTPS_PORT=8446
 LOCAL_PORT=8796
 NOTE=""
