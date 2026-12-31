@@ -1,6 +1,7 @@
 # App Store listing
 
-What goes into App Store Connect for **Mirador Mail** (iOS App Version 1.0). English (U.S.).
+What is in App Store Connect for **Mirador Mail** (iOS App Version 1.0), as a draft since 2026-12-31. English (U.S.).
+Change both together.
 
 The pictures are drawn by `scripts/store-images` in
 [mirador-desktop](https://github.com/metalcated/mirador-desktop/tree/main/scripts/store-images), at the sizes the
@@ -19,7 +20,7 @@ iPhones. Optional: without it, search shows the first screenshots.
 
 **Promotional text** (170 max, can change without a review):
 
-> Gmail, Outlook and any IMAP account in one calm, native inbox. Split Inbox, snooze and reminders, and your mail kept on your iPhone. Open source.
+> Your mail and your calendar in one calm app. Focused and Other, rules made from any email, snooze and reminders, and your mail kept on your device. Open source.
 
 ## App Information
 
@@ -35,45 +36,52 @@ iPhones. Optional: without it, search shows the first screenshots.
 | Support URL        | https://github.com/metalcated/mirador-desktop |
 | Privacy Policy URL | https://metalcated.dev/mirador/privacy |
 
-**Keywords** (100 max, commas, no spaces; the name's words are indexed already):
+**Keywords** (100 max, commas, no spaces; the name's words are indexed already; no other company's names, which
+Apple's guideline 2.3.7 turns down):
 
 ```
-email,gmail,outlook,imap,inbox,snooze,reminders,private,client,icloud,microsoft 365,open source
+email,mail app,calendar,inbox,imap,caldav,snooze,reminders,rules,newsletters,private,open source
 ```
 
 ## Description (4000 max)
 
 ```
-Mirador is a calm, fast email app for iPhone and iPad. It opens in an instant, keeps out of your way, and keeps your mail on your device.
+Email can do better.
 
-YOUR ACCOUNTS
-Gmail and Google Workspace, Outlook.com and Microsoft 365 through their own sign-in pages, and any other address with its IMAP and SMTP servers, found for you or typed in. Use several at once.
+Mirador puts your mail and your calendar in one app. It talks straight to your mail provider and keeps your mail on your iPhone or iPad.
 
-SPLIT INBOX
-A Gmail account's Primary, Updates and Promotions sit side by side as chips, each with its unread count, and threads fall under Today and Earlier.
+ALL YOUR ACCOUNTS
+Outlook.com and Microsoft 365 sign in on Microsoft's own page. Gmail uses an app password you make in your Google account. iCloud, Fastmail, Yahoo and other addresses work with their mail servers, found for you or typed in. See one account, or all of them in All inboxes.
 
-THREADS THAT READ WELL
-Earlier messages fold into one line each; the latest opens in full with its attachments. Done, Snooze, Reply and Forward float at the bottom of every thread.
+FOCUSED AND OTHER
+Mail from people and mail about you in one list, newsletters and offers in the other. One switch turns it on, and you decide who goes where.
+
+MAIL AND CALENDAR
+Month, days or agenda, with invitations answered where you read them. Works with Microsoft 365, Google, iCloud, Fastmail and other CalDAV calendars.
+
+A RULE FROM ANY EMAIL
+Touch and hold a message to make a rule from it: move it, label it, star it, mark it as read or skip the inbox. You see how much mail it catches before you save it.
 
 SNOOZE AND REMINDERS
-Later today, tomorrow, this weekend or next week, each with the time it comes back, or any date and time. Turn on "Only if nobody replies" and it becomes a reminder.
+Put a conversation away until later today, tomorrow or any time you pick. Or be reminded only if nobody replies.
 
 WRITING
-Write from any account, with recipients as chips, a signature per account under what you write, and a formatting bar.
+Templates for what you write often, signatures for each account, Undo after Send, and Send later.
 
-SEARCH, LABELS AND BLOCKING
-Search any account, with the people you write to suggested as you type. File threads under labels, and send a sender's mail straight to Blocked.
+ACCOUNTS FROM YOUR COMPUTER
+If you use Mirador on a computer, scan its code and your accounts come over, across your own network.
 
 PRIVATE BY DEFAULT
-Mirador talks straight to your mail provider, with no server of its own in between. Mail is kept encrypted on your device, and sign-ins live only in the Keychain. Remote images wait until you allow them, and scripts never run. Senders' pictures come only from the sources you turn on.
+There is no Mirador account, no ads and no usage counts, and no server of ours reads or passes on your mail. Your mail is kept encrypted on your device. Remote images wait until you ask for them. Mirador looks for new mail in the background, so an alert can come a little later than the mail.
 
-MADE FOR iOS
-Liquid Glass, Dynamic Type, and light and dark throughout. When a list is empty, the sun or the moon and a line for the day.
+MAKE IT YOURS
+Color themes in light and dark, a choice of app icons, and a sidebar or a bottom bar. On iPad, lists and conversations sit side by side. Mirador speaks 25 languages.
 
 OPEN SOURCE
-Mirador is licensed under the GPL and built in the open. It has no telemetry: no usage counts and no crash reports.
+Mirador is licensed under the GPL. Its source is at github.com/metalcated/mirador-ios.
 
-Mirador is also on Mac: metalcated.dev/mirador
+© 2026 metalcated.dev
+Based on Nimbra, © 2026 Luan Gjokaj.
 ```
 
 ## What's New in This Version (version 1.0)
@@ -111,7 +119,7 @@ counts anything, the policy and this answer change first.
 ## App Review
 
 - **Sign-in:** reviewers need a working account. Give a test Gmail or IMAP account in App Review
-  Information (never a real one), or note that any IMAP address works.
+  Information (never a real one). **Not filled in yet**, like the contact's name, phone and email.
 - **Notes:** say the app is an email client, mail stays on the device, and new mail comes with the
   background refresh, so an alert can be a little later than the mail.
 - **Encryption:** not exempt. The engine brings its own standard encryption instead of the
@@ -121,3 +129,12 @@ counts anything, the policy and this answer change first.
   ANSSI declaration, uploaded under App Encryption Documentation; until one is filed, leave France
   out of availability. The US may want a yearly self-classification report to BIS (due in
   February) unless the public open source exempts it: confirm before the first February.
+
+## Before the first public version
+
+Filled in and saved: the texts, the pictures, the categories, the privacy policy and **Data Not Collected** (press
+**Publish** there when it is time). The release is set to **Manually release this version**, so Apple's approval
+alone puts nothing in the store.
+
+Still to do: pick the build, the review contact and test account, Content Rights, Age Ratings, the price, and the
+countries (without France, see Encryption).
