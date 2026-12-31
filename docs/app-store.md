@@ -133,8 +133,8 @@ counts anything, the policy and this answer change first.
 ## Before the first public version
 
 Filled in and saved: the texts, the pictures, the categories, the privacy policy and **Data Not Collected** (press
-**Publish** there when it is time). The release is set to **Manually release this version**, so Apple's approval
-alone puts nothing in the store.
+**Publish** there when it is time). The release is set to **Automatically release this version**: once Apple approves
+a version that was sent for review, it goes out by itself. Sending one for review is metalcated's own step.
 
 Still to do: pick the build, the review contact and test account, Content Rights, Age Ratings, the price, and the
 countries (without France, see Encryption).
