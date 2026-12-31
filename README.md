@@ -61,7 +61,7 @@ Mirador for iOS is early, and every feature below runs on the same mail engine a
 
 ## Get it
 
-Mirador for iOS isn't on the App Store or TestFlight yet. To try it, build it with Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) on a Mac:
+Mirador for iOS isn't on the App Store yet. Test versions go to invited testers through TestFlight ([how](docs/fork-releases.md)). To try it yourself, build it with Xcode 26 and [XcodeGen](https://github.com/yonaskolb/XcodeGen) on a Mac:
 
 ```sh
 brew install xcodegen
