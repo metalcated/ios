@@ -49,6 +49,15 @@ struct ComputerHandoverView: View {
             ) { text in Task { await handover.saw(text, for: app) } }
         case .connecting:
             message { ProgressView().controlSize(.large) } detail: { Text("Connecting to your computer…") }
+        case .asking(let computer) where handover.hasNothingNew:
+            // No number to compare: there is nothing to say yes to.
+            message {
+                Icon(.check, size: 32).foregroundStyle(Color.accentMint)
+            } title: {
+                Text("Nothing to send to \(computer.title)")
+            } detail: {
+                Text("It has every account and calendar that can go there already.")
+            }
         case .asking(let computer), .sending(let computer): review(computer)
         case .sent(let computer, let hasThem): sent(computer, hasThem: hasThem)
         case .failed(let error):
@@ -127,11 +136,7 @@ struct ComputerHandoverView: View {
             SectionHeader("CALENDARS")
             GroupCard { rows(calendars) }
         }
-        GroupFootnote(
-            handover.hasNothingNew
-                ? Text("Everything that can go is on \(computer.title) already.")
-                : Text("Passwords and sign-ins go along: encrypted, straight to that computer, through no server.")
-        )
+        GroupFootnote("Passwords and sign-ins go along: encrypted, straight to that computer, through no server.")
     }
 
     private func rows(_ items: [ForComputer]) -> some View {
@@ -178,20 +183,20 @@ struct ComputerHandoverView: View {
 
     // MARK: Afterwards
 
-    @ViewBuilder
     private func sent(_ computer: AskingComputer, hasThem: Bool) -> some View {
-        message {
+        let again = hasThem ? handover.going.filter(\.signsInAgain).map(\.name) : []
+        return message {
             Icon(hasThem ? .check : .wifiOff, size: 32).foregroundStyle(hasThem ? Color.accentMint : Color.accentAmber)
         } title: {
             hasThem ? Text("Your accounts are on \(computer.title)") : Text("Look at \(computer.title)")
         } detail: {
+            if !again.isEmpty {
+                Text("On the computer, sign in again to \(AppModel.listed(again)).")
+                    .foregroundStyle(Color.textPrimary)
+            }
             hasThem
                 ? Text("They stay on this device too. An account you add here later does not go there by itself.")
                 : Text("Your accounts were sent, but the connection was lost before the computer said that it has them. If they are not there, scan a new code.")
-        }
-        let again = handover.going.filter(\.signsInAgain).map(\.name)
-        if hasThem, !again.isEmpty {
-            GroupFootnote(Text("On the computer, sign in again to \(AppModel.listed(again))."))
         }
     }
 
@@ -203,7 +208,8 @@ struct ComputerHandoverView: View {
             title()
                 .miradorText(.headline)
                 .foregroundStyle(Color.textPrimary)
-            detail()
+            // One line or more, each with the space between them.
+            Group { detail() }
                 .miradorText(.subhead)
                 .foregroundStyle(Color.textSecondary)
         }
