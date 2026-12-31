@@ -8,6 +8,8 @@ build's name over that section when it uploads one.
 
 ## [Unreleased]
 
+## [1.0 (202612311455)] - 2026-12-31
+
 The first test version of Mirador for iPhone and iPad. It has everything in Nimbra for iOS, and:
 
 ### New
