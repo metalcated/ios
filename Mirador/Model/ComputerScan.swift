@@ -4,7 +4,7 @@ import Observation
 import UIKit
 
 /// Setting this device up from a computer, step by step: the QR code Mirador shows there
-/// (Settings › Accounts › Set up your phone) read with the camera, what the computer gives
+/// (Settings › Accounts › Set up a phone or computer) read with the camera, what the computer gives
 /// over the local network once its user says yes, and its accounts added here. Nothing here
 /// changes before `add`. One for each time the page is opened.
 @Observable
@@ -16,6 +16,8 @@ final class ComputerScan {
         /// both screens show.
         case asking(number: String?)
         case failed(PhoneSetupError)
+        /// The code is of a computer without accounts, which asks for some (`ComputerHandover`).
+        case asksForAccounts
         /// What it gave, before anything is added.
         case review(ComputerOffer)
         case adding(ComputerOffer)
@@ -35,6 +37,10 @@ final class ComputerScan {
     /// over, and so is this one once it was taken.
     func saw(_ text: String, for app: AppModel) async {
         guard case .looking = step, isPhoneSetupCode(text: text) else { return }
+        guard !isComputerRequestCode(text: text) else {
+            step = .asksForAccounts
+            return
+        }
         let setup = makeSetup()
         self.setup = setup
         step = .asking(number: nil)

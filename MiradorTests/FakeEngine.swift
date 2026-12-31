@@ -218,6 +218,9 @@ nonisolated final class FakeEngine: MailEngine {
         }
         /// The computers this device is paired with.
         var computers: [PhoneComputer] = []
+        /// What `offeredToComputer` lists, and what `giveToComputer` comes to.
+        var forComputer: [ForComputer] = []
+        var given: Result<Bool, PhoneSetupError> = .success(true)
         /// The accounts `newFromComputers` adds the next time, and what it says then.
         var addedLater: [String] = []
         var fromComputers: @Sendable (_ id: (String) -> String?) -> [FromComputer] = { _ in [] }
@@ -430,6 +433,16 @@ nonisolated final class FakeEngine: MailEngine {
             state.add(review.added)
             return review
         }
+    }
+
+    func offeredToComputer(setup: ComputerSetup) -> [ForComputer] {
+        try? record("offeredToComputer", "offeredToComputer")
+        return state.withLock { $0.forComputer }
+    }
+
+    func giveToComputer(setup: ComputerSetup, ids: [String]) throws -> Bool {
+        try record("giveToComputer \(ids.joined(separator: " "))", "giveToComputer")
+        return try state.withLock { $0.given }.get()
     }
 
     func pairedComputers() -> [PhoneComputer] { state.withLock { $0.computers } }

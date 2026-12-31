@@ -8,6 +8,11 @@ build's name over that section when it uploads one.
 
 ## [Unreleased]
 
+### New
+
+- **Set up a computer from your iPhone or iPad.** The new computer shows a code, you scan it under Settings › Set up a
+  computer, and the accounts you pick arrive there signed in, over your own network and encrypted.
+
 ## [1.0 (202612311455)] - 2026-12-31
 
 The first test version of Mirador for iPhone and iPad. It has everything in Nimbra for iOS, and:

@@ -158,6 +158,23 @@ struct ComputerScanTests {
         #expect(!engine.calls.contains("newFromComputers"))
     }
 
+    @Test func theCodeOfAComputerWithoutAccountsIsNotAskedForAny() async {
+        let app = await app(FakeEngine(accounts: []))
+        let computer = FakeComputer()
+        let scan = ComputerScan { computer }
+        await scan.saw("mirador-setup:4:\(String(repeating: "A", count: 43)):9:192.168.1.20", for: app)
+        guard case .asksForAccounts = scan.step else {
+            Issue.record("\(scan.step)")
+            return
+        }
+        #expect(computer.code == nil)
+        scan.again()
+        guard case .looking = scan.step else {
+            Issue.record("\(scan.step)")
+            return
+        }
+    }
+
     // MARK: What a paired computer sends later
 
     @Test func anAccountSentLaterComesSignedInAndIsTold() async throws {
