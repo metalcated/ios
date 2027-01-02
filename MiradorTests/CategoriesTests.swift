@@ -242,11 +242,11 @@ struct CategoriesTests {
         #expect(app.inboxThreads.map(\.id.thread) == ["t2"])
         // The server is out of reach: what is kept here moves all the same.
         engine.fail("refreshMailbox", with: .Offline, times: 50)
-        engine.state.withLock { $0.sortedAgain = [ListingKey(account: "i1", mailbox: .priority): [Fixture.row("t9", from: "ana@example.com")]] }
+        engine.state.withLock { $0.sortedAgain = Self.sortedAgain("t9") }
         await app.setSortingStrength(.strict)
         #expect(app.inboxSorting?.strength == .strict && app.inboxSorting?.receipts == true)
         #expect(app.inboxThreads.map(\.id.thread) == ["t9"])
-        engine.state.withLock { $0.sortedAgain = [ListingKey(account: "i1", mailbox: .priority): [Fixture.row("t8", from: "ana@example.com")]] }
+        engine.state.withLock { $0.sortedAgain = Self.sortedAgain("t8") }
         await app.setGoesToOther(.lists, false)
         #expect(app.inboxSorting?.lists == false && app.inboxSorting?.newsletters == true)
         #expect(app.inboxThreads.map(\.id.thread) == ["t8"])
@@ -371,6 +371,13 @@ struct CategoriesTests {
         state.halved = true
         state.categories["i1"] = FakeEngine.categories(.importantOther, choices: [.updates, .forums])
         state.cached[ListingKey(account: "i1", mailbox: .priority)] = [Fixture.row("t2", from: "ben@example.com")]
+    }
+
+    /// The IMAP account's Focused is `id` alone once sorted again, as the engine sorts it: the
+    /// kept inbox with its halves.
+    private static func sortedAgain(_ id: String) -> [ListingKey: [MiradorCore.ThreadRow]] {
+        let rows = [Fixture.row(id, from: "ana@example.com")]
+        return [ListingKey(account: "i1", mailbox: .inbox): rows, ListingKey(account: "i1", mailbox: .priority): rows]
     }
 
     private static let sorted = FakeEngine.categories(.categories, choices: [.people, .forums, .newsletters])

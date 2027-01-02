@@ -30,6 +30,17 @@ nonisolated enum SplitCategory: String, CaseIterable, Identifiable, Hashable, Se
         }
     }
 
+    /// Whether this half of an inbox has a conversation with these labels, as the engine divides
+    /// it (`View::holds`): Other, what a category put there, and Focused all the rest of the
+    /// inbox, in no category yet or in several. False for a category that is no half.
+    func holdsHalf(_ labels: [String]) -> Bool {
+        // A shared mailbox's is in its own folders alone.
+        guard otherHalf != nil, labels.contains("INBOX"), !labels.contains("SHARED") else { return false }
+        let isOther = labels.contains { $0.hasPrefix("CATEGORY_") }
+            && !labels.contains("CATEGORY_PERSONAL") && !labels.contains("CATEGORY_UPDATES")
+        return isOther == (self == .other)
+    }
+
     var title: LocalizedStringResource {
         switch self {
         case .important: "Focused"

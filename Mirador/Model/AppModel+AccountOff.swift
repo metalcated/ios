@@ -62,7 +62,8 @@ extension AppModel {
     /// removed. What it keeps on disk is the engine's.
     func forgetMail(of id: Account.ID) {
         listings = listings.filter { $0.key.account != id }
-        allInboxesParts[id] = nil
+        allInboxesParts = allInboxesParts.filter { $0.key.account != id }
+        for key in allInboxesParts.keys { allInboxesParts[key]?[id] = nil }
         opened = opened.filter { $0.key.account != id }
         savedDrafts = savedDrafts.filter { $0.key.account != id }
         mailboxes[id] = nil
@@ -82,6 +83,7 @@ extension AppModel {
         accountKeys[id] = nil
         keysRefused[id] = nil
         inboxCurrentSince[id] = nil
+        inboxesBehind.remove(id)
         filesWanted[id] = nil
         filesAsking.removeValue(forKey: id)?.cancel()
         // What it left unsent, and the addresses in its mail, are looked at again if it

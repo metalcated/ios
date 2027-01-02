@@ -397,7 +397,7 @@ nonisolated final class SampleEngine: MailEngine {
                 (inboxes.map(\.thread) + filed.map(\.thread)).filter { $0.labels.map(Self.labelID).contains(id) }
             default: filed.filter { $0.mailbox == mailbox }.map(\.thread)
             }
-            let categories = Dictionary(state.items.map { ($0.thread.id, $0.category) }, uniquingKeysWith: { a, _ in a })
+            let categories = Dictionary(state.items.map { ($0.thread.id, book.named(by: $0)) }, uniquingKeysWith: { a, _ in a })
             let places = Dictionary(filed.map { ($0.thread.id, $0.mailbox) }, uniquingKeysWith: { a, _ in a })
             return threads
                 .sorted { $0.date > $1.date }

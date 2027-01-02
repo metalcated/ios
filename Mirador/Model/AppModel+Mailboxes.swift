@@ -150,7 +150,7 @@ extension AppModel {
         // Only while nothing lists it yet: a second reader, or a refresh, came first.
         guard let (rows, wasListed) = await engine(for: key.account, work: { engine in
             let wasListed = try !key.mailbox.isInboxHalf || engine.mailboxWasListed(accountId: key.account, mailbox: key.mailbox)
-            return (try engine.cachedThreads(accountId: key.account, mailbox: key.mailbox), wasListed)
+            return (try engine.keptThreads(key), wasListed)
         }), generation == rowsGeneration, listings[key] == nil else { return }
         var listing = Listing()
         let threads = rows.map { MailThread(row: $0, account: key.account, labelNames: names) }
@@ -183,15 +183,16 @@ extension AppModel {
         let started = clock.now()
         // MARK: First sync
         let isInbox = key.mailbox == .inbox
-        // Half of the inbox: all of it too, which notifications and the copies in Sent go by.
+        // Half of the inbox: all of it first, which notifications, the other half and the
+        // copies in Sent go by.
         let isHalf = key.mailbox.isInboxHalf
-        let revision = isInbox ? nextAllInboxesRevision() : 0
+        let revision = isInbox || isHalf ? nextAllInboxesRevision() : 0
         let space = spaceGeneration
         if isInbox || isHalf { await checkFirstSync(key.account) }
 
+        let wholeInbox = isHalf ? await refreshWholeInbox(key.account, revision: revision, generation: space) : true
         let labelIDs = countedLabels(key.account)
-        let fetched = await engine(for: key.account) { engine -> (ThreadPage, [MiradorCore.ThreadRow], [MailboxEntry], [LabelCount]) in
-            if isHalf { _ = try engine.refreshKept(ListingKey(account: key.account, mailbox: .inbox)) }
+        let fetched = !wholeInbox ? nil : await engine(for: key.account) { engine -> (ThreadPage, [MiradorCore.ThreadRow], [MailboxEntry], [LabelCount]) in
             let page = try engine.refreshKept(key)
             let rows = try engine.cachedThreads(accountId: key.account, mailbox: key.mailbox)
             let boxes = try engine.mailboxes(accountId: key.account)
@@ -202,12 +203,13 @@ extension AppModel {
         reached(key.account)
         if isInbox || isHalf {
             inboxCurrentSince[key.account] = started
+            inboxesBehind.remove(key.account)
             // A mail check got through: the Sent copies an IMAP account kept go in now.
             fileSentCopies(afterCheckOf: key.account)
         }
         mailboxes[key.account] = boxes
         // A newer merged response may already have published the inbox's unread count.
-        let keepInboxCount = isInbox && (allInboxesParts[key.account]?.revision ?? 0) > revision
+        let keepInboxCount = isInbox && (allInboxesParts[.allInboxes]?[key.account]?.revision ?? 0) > revision
         setCounts(keepInboxCount ? counts.filter { $0.labelId != "INBOX" } : counts, for: key.account)
         let names = labelNames(key.account)
         var listing = listings[key] ?? Listing()
@@ -216,9 +218,24 @@ extension AppModel {
         if !listing.isFresh || listing.nextPage == nil { listing.nextPage = page.nextPage }
         listing.isFresh = true
         listings[key] = listing
-        if isInbox { publishInbox(key.account, threads: threads, hasMore: page.nextPage != nil, revision: revision, generation: space) }
+        if isInbox { publishInbox(key.account, rows: rows, hasMore: page.nextPage != nil, revision: revision, generation: space) }
         askAttachmentFlags(key)
         await inboxRefreshed(key, answers: answers)
+    }
+
+    /// An account's whole inbox up to date behind the half shown, and in every list of it at
+    /// once: that half does not wait for its own listing, nor the other until it is shown.
+    /// Whether it got through. Network.
+    private func refreshWholeInbox(_ account: Account.ID, revision: Int, generation: Int) async -> Bool {
+        let inbox = ListingKey(account: account, mailbox: .inbox)
+        let fetched = await engine(for: account) { engine in
+            (try engine.refreshKept(inbox).nextPage != nil, try engine.cachedThreads(accountId: account, mailbox: .inbox))
+        }
+        guard let (hasMore, rows) = fetched else { return false }
+        if accounts.contains(where: { $0.id == account }) {
+            publishInbox(account, rows: rows, hasMore: hasMore, revision: revision, generation: generation)
+        }
+        return true
     }
 
     /// The next page of a mailbox, kept after what is listed. Network.
