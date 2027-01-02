@@ -78,9 +78,9 @@ extension AppModel {
                 continue
             }
             let (rowsNow, space) = (rowsGeneration, spaceGeneration)
-            let rows = await engine(for: key.isEveryAccount ? nil : key.account) { engine -> [MiradorCore.ThreadRow] in
-                guard key.isEveryAccount else { return try engine.cachedThreads(accountId: key.account, mailbox: key.mailbox) }
-                return try key.mailbox == .inbox ? engine.cachedAllInboxes() : engine.cachedEveryMailbox(mailbox: key.mailbox)
+            let having = accounts(with: key.mailbox)
+            let rows = await engine(for: key.isEveryAccount ? nil : key.account) {
+                try key.isEveryAccount ? $0.keptEvery(key.mailbox, of: having) : $0.keptThreads(key)
             }
             guard rowsNow == rowsGeneration, space == spaceGeneration else { return }
             guard let rows, listings[key] != nil else { continue }

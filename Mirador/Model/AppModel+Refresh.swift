@@ -38,6 +38,7 @@ extension AppModel {
         await afterRefresh()
         // Looking for what is new also finds who waits.
         await loadWaitingMail()
+        await refreshHiddenHalf()
         // MARK: Filters: what arrived while Mirador was closed, once the lists are up to date.
         startFilterSweep()
     }

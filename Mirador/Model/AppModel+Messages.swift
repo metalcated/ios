@@ -29,6 +29,45 @@ nonisolated extension MailEngine {
         }
     }
 
+    /// A mailbox as kept on the device. The whole inbox is brought up to date more often than
+    /// the half of it that is not shown, so a half is what the kept inbox has of it
+    /// (`keptHalf`). Disk.
+    func keptThreads(_ key: ListingKey) throws -> [MiradorCore.ThreadRow] {
+        let rows = try cachedThreads(accountId: key.account, mailbox: key.mailbox)
+        guard let half = SplitCategory(key.mailbox), half.otherHalf != nil else { return rows }
+        return Self.keptHalf(
+            half, of: try cachedThreads(accountId: key.account, mailbox: .inbox),
+            wasListed: try mailboxWasListed(accountId: key.account, mailbox: .inbox), over: rows
+        )
+    }
+
+    /// `keptThreads` of every account at once, newest first; `accounts`: those that have the
+    /// mailbox. Disk.
+    func keptEvery(_ mailbox: Mailbox, of accounts: [Account.ID]) throws -> [MiradorCore.ThreadRow] {
+        if mailbox == .inbox { return try cachedAllInboxes() }
+        let rows = try cachedEveryMailbox(mailbox: mailbox)
+        guard let half = SplitCategory(mailbox), half.otherHalf != nil else { return rows }
+        let kept = Dictionary(grouping: rows, by: { $0.accountId ?? "" })
+        let inboxes = Dictionary(grouping: try cachedAllInboxes(), by: { $0.accountId ?? "" })
+        return accounts.flatMap { account in
+            Self.keptHalf(
+                half, of: inboxes[account] ?? [],
+                wasListed: (try? mailboxWasListed(accountId: account, mailbox: .inbox)) == true, over: kept[account] ?? []
+            )
+        }.sorted { $0.timestampMs > $1.timestampMs }
+    }
+
+    /// Half of an inbox from the `inbox` kept, and what was kept of the half itself (`rows`)
+    /// only from before the oldest of that: what it has since then the inbox knows better. An
+    /// inbox never listed here says nothing of its halves.
+    private static func keptHalf(
+        _ half: SplitCategory, of inbox: [MiradorCore.ThreadRow], wasListed: Bool, over rows: [MiradorCore.ThreadRow]
+    ) -> [MiradorCore.ThreadRow] {
+        guard let oldest = inbox.map(\.timestampMs).min() else { return wasListed ? [] : rows }
+        let known = Set(inbox.map(\.id))
+        return inbox.filter { half.holdsHalf($0.labels) } + rows.filter { $0.timestampMs <= oldest && !known.contains($0.id) }
+    }
+
     /// The server's counts; what was kept when they cannot be fetched.
     func countsNow(_ account: String, _ labels: [String]) throws -> [LabelCount] {
         try (try? counts(accountId: account, labelIds: labels)) ?? cachedCounts(accountId: account)
@@ -151,17 +190,30 @@ extension AppModel {
         reached(key.account)
         if isInbox {
             inboxCurrentSince[key.account] = started
+            inboxesBehind.remove(key.account)
             fileSentCopies(afterCheckOf: key.account)
         }
         mailboxes[key.account] = boxes
         setCounts(counts, for: key.account)
     }
 
+    /// The half of the inbox that is not shown, while messages are listed one by one: no other
+    /// refresh brings it anything, as nothing keeps it on the device, and it would wait for the
+    /// network each time it is shown. Network.
+    func refreshHiddenHalf() async {
+        guard listsMessages(.inbox), isInboxHalved, let half = shownSplit?.otherHalf?.mailbox else { return }
+        if isInboxMerged {
+            await refreshEveryMessages(half)
+        } else if let accountID {
+            await refreshMessages(ListingKey(account: accountID, mailbox: half))
+        }
+    }
+
     // MARK: Every account's
 
     /// The accounts of the Space shown that have `mailbox`, as the engine's own every-account
     /// lists take them.
-    private func accounts(with mailbox: Mailbox) -> [Account.ID] {
+    func accounts(with mailbox: Mailbox) -> [Account.ID] {
         let split = SplitCategory(mailbox)
         return spaceAccounts.filter { account in
             if let split { return splits(account.id).contains(split) }

@@ -155,6 +155,7 @@ extension AppModel {
         // this result while the app still has time, rather than losing its cursor.
         guard accounts.contains(where: { $0.id == account }) else { return }
         reached(account)
+        if !result.changedThreads.isEmpty || result.expired { inboxesBehind.insert(account) }
         var notificationResult = result
         var notes = MailNotification.newMail(notificationResult, account: account, muted: isQuiet(account), sound: preferences.notificationSound, soundName: notificationStore.soundName)
         // MARK: Push: a live Microsoft push shows this account's new inbox mail itself;
@@ -413,16 +414,23 @@ extension AppModel {
         notifier.withdraw(pending: [], delivered: gone)
     }
 
-    /// In the background (a refresh, Gmail's push): the inboxes of the accounts with new
-    /// mail notifications showing are brought up to date, and those read elsewhere go.
-    /// Network, only when something shows.
+    /// In the background (a refresh, Gmail's push): the inboxes of the accounts with new mail
+    /// notifications showing, and of those the check found changes in, notified or not, are
+    /// brought up to date side by side, so the lists are as they should be when Mirador is
+    /// opened; and the notifications read elsewhere go. Network, only for those accounts.
     func withdrawReadNotificationsInBackground() async {
         let showing = Set(await notifier.delivered().filter { !$0.isReturn }.compactMap { MailNotification.parse($0.id)?.account })
-        guard !showing.isEmpty else { return }
-        for account in showing {
-            if Task.isCancelled { break }
-            if let key = shownInbox(of: account) { await refresh(key) }
+        let keys = accounts.map(\.id).filter { showing.contains($0) || inboxesBehind.contains($0) }.compactMap(shownInbox)
+        guard !keys.isEmpty, !Task.isCancelled else { return }
+        await withDiscardingTaskGroup { group in
+            for key in keys { group.addTask { await self.refresh(key) } }
         }
+        // Messages listed one by one: each list is fetched by itself.
+        if listsMessages(.inbox), !Task.isCancelled {
+            if let shown = inboxKey, shown.isEveryAccount { await refreshEveryMessages(shown.mailbox) }
+            await refreshHiddenHalf()
+        }
+        guard !showing.isEmpty else { return }
         await withdrawReadNotifications()
     }
 

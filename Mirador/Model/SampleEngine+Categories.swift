@@ -38,6 +38,14 @@ nonisolated struct SampleCategories: Sendable {
         }
     }
 
+    /// The category its row names, as the engine's labels do: one of the half it is in, also
+    /// where a choice put it there.
+    func named(by item: SampleData.Item) -> SplitCategory? {
+        let other = isInOther(item)
+        if other == (item.category == .promotions) { return item.category }
+        return other ? .promotions : .updates
+    }
+
     private func isInOther(_ item: SampleData.Item) -> Bool {
         let sender = item.thread.sender?.email.lowercased() ?? ""
         if let chosen = senders[item.thread.id.account]?[sender] { return !chosen.isFocused }

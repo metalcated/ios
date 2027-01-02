@@ -335,9 +335,10 @@ final class AppModel {
     /// How many of each account's threads an every-account mailbox lists (Starred, Sent…),
     /// growing a page at a time as All inboxes does.
     @ObservationIgnored var everyPerAccount: [Mailbox: UInt32] = [:]
-    /// Ordering and coverage of each account's latest merged-inbox response.
+    /// Ordering and coverage of each account's latest response in All inboxes and in the
+    /// halves of an inbox.
     @ObservationIgnored var allInboxesRevision = 0
-    @ObservationIgnored var allInboxesParts: [Account.ID: AllInboxesPart] = [:]
+    @ObservationIgnored var allInboxesParts: [ListingKey: [Account.ID: AllInboxesPart]] = [:]
     /// Where each account's next page starts in an every-account list of messages, for those
     /// that have more (`AppModel+Messages`).
     @ObservationIgnored var everyMessagesNext: [Mailbox: [Account.ID: String]] = [:]
@@ -465,6 +466,9 @@ final class AppModel {
     /// When each account's inbox was last brought up to date (its start): what it lists as
     /// read is the truth for notifications shown before then (`withdrawReadNotifications`).
     @ObservationIgnored var inboxCurrentSince: [Account.ID: Date] = [:]
+    /// The accounts a check found changes in that no list has yet: a background refresh
+    /// brings their inboxes up to date, whether they notified or not.
+    @ObservationIgnored var inboxesBehind: Set<Account.ID> = []
 
     // MARK: Push
 
