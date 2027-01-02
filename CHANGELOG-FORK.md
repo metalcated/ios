@@ -8,6 +8,8 @@ build's name over that section when it uploads one.
 
 ## [Unreleased]
 
+## [1.0 (202701020218)] - 2027-01-01
+
 ### Fixed
 
 - **Focused and Other keep up by themselves.** New mail a background check finds is in both lists when you open Mirador.
